@@ -776,7 +776,7 @@ def find_phrase_highlights(
 
     Raises:
         SourceTypeError: If the phrases are not a list of strings or a mapping of
-            strings, or note or normalize is not callable
+            strings, or note, normalize or is_match is not callable
     """
     _check_hooks(
         (note, "note"), (normalize, "normalization"), (is_match, "check of an occurrence")

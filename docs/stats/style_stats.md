@@ -280,7 +280,7 @@ The share of the nouns whose lemma is a verbal noun (`is_verbal_noun`) among the
 calc_phrase_density(text, phrases, *, expand=None, normalize=str.lower)
 ```
 
-The occurrences of the phrases of a list (`find_phrases`) per 100 words. The hook `expand` spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase. `StyleStats` counts its compound prepositions and cliches this way, on `forms` with `expand_phrases`.
+The occurrences of the phrases of a list (`find_phrases`) per 100 words. The hook `expand` spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase. `StyleStats` counts its compound prepositions and cliches this way, on `forms` with `expand_phrases`, only the occurrences that `is_phrase_match` accepts.
 
 $$
 100 \cdot \frac{\textrm{Number of phrases found}}{\textrm{Number of words}}
