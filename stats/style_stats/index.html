@@ -2929,7 +2929,7 @@ Officialese cliches (per 100 words)       |   7.69
 <!-- --8<-- [start:calc_phrase_density] -->
 <div class="signature highlight"><pre><span></span><code><span class="n">calc_phrase_density</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">expand</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">)</span>
 </code></pre></div>
-<p>The occurrences of the phrases of a list (<code>find_phrases</code>) per 100 words. The hook <code>expand</code> spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase. <code>StyleStats</code> counts its compound prepositions and cliches this way, on <code>forms</code> with <code>expand_phrases</code>.</p>
+<p>The occurrences of the phrases of a list (<code>find_phrases</code>) per 100 words. The hook <code>expand</code> spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase. <code>StyleStats</code> counts its compound prepositions and cliches this way, on <code>forms</code> with <code>expand_phrases</code>, only the occurrences that <code>is_phrase_match</code> accepts.</p>
 <div class="arithmatex">\[
 100 \cdot \frac{\textrm{Number of phrases found}}{\textrm{Number of words}}
 \]</div>
@@ -3150,6 +3150,11 @@ Officialese cliches (per 100 words)       |   7.69
 <td style="text-align: left;"><code>expand_phrases(text, phrases)</code></td>
 <td style="text-align: left;">method</td>
 <td style="text-align: left;">Variants of the phrases in the forms of a text (the forms of a verb, contractions), each with its phrase</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>is_phrase_match(text, phrase, start, end)</code></td>
+<td style="text-align: left;">method</td>
+<td style="text-align: left;">Whether an occurrence of a compound preposition or a cliche, the words <code>text[start:end]</code>, counts in its context; every one by default</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>nouns()</code></td>

@@ -2810,9 +2810,9 @@
 
 <h3 id="find_phrase_highlights">Phrases<a class="headerlink" href="#find_phrase_highlights" title="Permanent link">&para;</a></h3>
 <!-- --8<-- [start:find_phrase_highlights] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_phrase_highlights</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_phrase_highlights</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_match</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<p>A layer of the phrases of a list, such as compound prepositions, clichés or parentheticals. The phrases are matched by the normalized forms of their words, each normalized alone as in the text (<code>find_phrases</code>). A mapping gives their variants - contractions, forms of verbs - with the phrase each stands for; of the variants that normalize alike the first wins. A set of phrases is read in order (<code>in_order</code>). A fragment spans the phrase in the text; its note reads the phrase of the list, in quotes by default.</p>
+<p>A layer of the phrases of a list, such as compound prepositions, clichés or parentheticals. The phrases are matched by the normalized forms of their words, each normalized alone as in the text (<code>find_phrases</code>). A mapping gives their variants - contractions, forms of verbs - with the phrase each stands for; of the variants that normalize alike the first wins. A set of phrases is read in order (<code>in_order</code>). A fragment spans the phrase in the text; its note reads the phrase of the list, in quotes by default. An occurrence counts where <code>is_match</code> accepts it, as the hook <code>is_phrase_match</code> of <code>StyleStats</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2852,6 +2852,12 @@
 <td style="text-align: left;"><code>Callable[[str], str]</code></td>
 <td style="text-align: left;"><code>str.lower</code></td>
 <td style="text-align: left;">Normalized form of a word</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>is_match</code></td>
+<td style="text-align: left;"><code>Callable[[list[str], str, int, int], bool]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Whether an occurrence - the words of the text, the phrase of the list, the bounds of the occurrence - counts in its context; every one if not set</td>
 </tr>
 </tbody>
 </table>
