@@ -15,11 +15,13 @@ from .constants import (
     COMPLEX_NOMINAL_DEPS,
     MAIN_CLAUSE_DEPS,
     NOMINAL_CLAUSE_DEPS,
+    NOMINAL_FUNCTION_DEPS,
     NOMINAL_SUBJECT_DEPS,
     NONFINITE_CLAUSE_FORMS,
     NOUN_MODIFIER_DEPS,
     OBJECT_DEPS,
     PASSIVE_DEPS,
+    PHRASE_SKIPPED_DEPS,
     PREP_COMPLEMENT_DEPS,
     SUBJECT_DEPS,
     SUBORDINATE_CLAUSE_DEPS,
@@ -274,7 +276,7 @@ class SyntaxStats(Stats):
         nouns = [word for word in words if word.upos in ("NOUN", "PROPN")]
         self.n_nouns = len(nouns)
         participle_clauses = [
-            _subtree_len(word) for word in words if self.is_participle_clause(word)
+            _phrase_len(word) for word in words if self.is_participle_clause(word)
         ]
         self.n_participle_clauses = len(participle_clauses)
         self.n_verbs = sum(1 for word in words if word.upos == "VERB")
@@ -699,7 +701,9 @@ class SyntaxStats(Stats):
         Description:
             A participle (VerbForm=Part) that is not the head of the sentence,
             has no auxiliary or copula (has been built is a predicate) and has a
-            dependent besides cc, conj, parataxis and punct (calc_valency)
+            dependent besides cc, conj, parataxis and punct (calc_valency) and
+            besides the case and det of a participle used as a noun (between the
+            dying and the rising)
 
         Arguments:
             word (TreeWord): Word of the tree
@@ -711,7 +715,10 @@ class SyntaxStats(Stats):
             return False
         if any(_base_dep(child) in AUXILIARY_DEPS for child in word.children):
             return False
-        return _calc_valency(word) > 0
+        return any(
+            _base_dep(child) not in VALENCY_IGNORED_DEPS | NOMINAL_FUNCTION_DEPS
+            for child in _get_children(word)
+        )
 
     def is_passive(self, word: TreeWord) -> bool:
         """
@@ -1174,8 +1181,9 @@ def get_subtree(word: TreeWord) -> list[TreeWord]:
     return sorted(_subtree(word), key=lambda found: found.index)
 
 
-def _subtree(word: TreeWord) -> Iterator[TreeWord]:
-    """The word and its direct and indirect dependents, each once"""
+def _subtree(word: TreeWord, skip: Collection[str] = ()) -> Iterator[TreeWord]:
+    """The word and its direct and indirect dependents, each once, without the dependents of the
+    word itself by the base relations of skip"""
     words = [word]
     # A broken parse can link words in a loop
     seen = {word.index}
@@ -1183,9 +1191,56 @@ def _subtree(word: TreeWord) -> Iterator[TreeWord]:
         current = words.pop()
         yield current
         for child in current.children:
-            if child.index not in seen:
+            if child.index not in seen and not (current is word and _base_dep(child) in skip):
                 seen.add(child.index)
                 words.append(child)
+
+
+@_takes_word
+def phrase_len(word: TreeWord) -> int:
+    """
+    Computing the length of the phrase of a word in words
+
+    Description:
+        The words of get_phrase, punctuation left out
+
+    Arguments:
+        word (TreeWord): Word of the tree
+
+    Returns:
+        int: Number of words in the phrase
+
+    Raises:
+        SourceTypeError: If the word is not a TreeWord
+    """
+    return sum(map(_is_word, _subtree(word, PHRASE_SKIPPED_DEPS)))
+
+
+_phrase_len = unchecked(phrase_len)
+
+
+@_takes_word
+def get_phrase(word: TreeWord) -> list[TreeWord]:
+    """
+    Getting the phrase of a word
+
+    Description:
+        The subtree of the word (get_subtree) without its conjuncts and
+        coordinating conjunctions (conj, cc) with their subtrees, so each of
+        the homogeneous phrases (lifting the sword and starting to wave it)
+        stands alone
+
+    Arguments:
+        word (TreeWord): Word of the tree
+
+    Returns:
+        list[TreeWord]: Words of the phrase in the order of the text, punctuation
+            marks included
+
+    Raises:
+        SourceTypeError: If the word is not a TreeWord
+    """
+    return sorted(_subtree(word, PHRASE_SKIPPED_DEPS), key=lambda found: found.index)
 
 
 @_takes_words
@@ -1496,7 +1551,10 @@ def is_clause_head(
         The head of the sentence, or a word with a relation of CLAUSE_DEPS
         (ccomp, advcl, acl, csubj, parataxis and their subtypes) whose
         predicate (predicate_form) is not a participle, a converb or a gerund
-        (counted apart), nor an infinitive under acl (the wish to leave); under
+        (counted apart), nor an infinitive under acl (the wish to leave), nor a
+        word under acl or advcl, a relative clause (acl:relcl) aside, that is no
+        predicate (is_predicate) and has no mark of its own (events worthy of the
+        revolution); under
         xcomp, a finite predicate or an infinitive clause (is_infinitive_clause:
         wants to leave). A parataxis and a conjunct of a clause head count only
         as predicates (is_predicate), so a parenthetical adverb is no clause, and
@@ -1594,6 +1652,13 @@ def _climb_to_clause(
                 return _is_predicate(word) and not _is_parenthetical(word), False
             if dep == "csubj" and form == "Inf" and is_infinitive_periphrasis:
                 return not is_infinitive_periphrasis(word), False
+            if (
+                dep in ("acl", "advcl")
+                and word.deprel != "acl:relcl"
+                and not _is_predicate(word)
+                and not _has_mark(word, bool)
+            ):
+                return False, False
             return not (dep == "acl" and form == "Inf"), False
         if form == "Inf" and is_infinitive_periphrasis and is_infinitive_periphrasis(word):
             # Past the infinitive of a periphrasis, a part of the predicate of its head, goes only a

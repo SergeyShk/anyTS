@@ -103,6 +103,27 @@ def test_phrase_density():
     assert calc_phrase_density(["A", "Lot"], ["a lot"]) == 50.0
 
 
+def test_phrase_density_is_match():
+    """An occurrence counts where is_match accepts it, with the phrase of the list of its variant"""
+    words = ["we", "made", "a", "decision", "and", "makes", "a", "decision", "again"]
+    seen = []
+
+    def expand(text, phrases):
+        return {"made a decision": "make a decision", "makes a decision": "make a decision"}
+
+    def is_match(text, phrase, start, end):
+        seen.append((phrase, start, end))
+        return text[end] != "again"
+
+    density = calc_phrase_density(words, ["make a decision"], expand=expand, is_match=is_match)
+    assert density == pytest.approx(100 / 9)
+    assert seen == [("make a decision", 1, 4), ("make a decision", 5, 8)]
+    light = ["in", "the", "light", "of", "day"]
+    assert calc_phrase_density(light, ["in the light of"], is_match=lambda *_: False) == 0.0
+    with pytest.raises(SourceTypeError):
+        calc_phrase_density(light, ["in the light of"], is_match="yes")
+
+
 def test_check_params():
     check_params(1)
     with pytest.raises(ParameterError, match="greater than 0"):

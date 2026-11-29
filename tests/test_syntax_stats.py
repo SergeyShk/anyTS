@@ -26,6 +26,7 @@ from anyts.syntax_stats import (
     count_noun_modifiers,
     dependency_triples,
     get_children,
+    get_phrase,
     get_subtree,
     get_words,
     has_agent,
@@ -40,6 +41,7 @@ from anyts.syntax_stats import (
     is_root,
     is_subordinate_clause_head,
     is_subordinating_mark,
+    phrase_len,
     predicate_form,
     subtree_len,
 )
@@ -2741,3 +2743,76 @@ def test_error_of_a_hook_on_a_word():
     )[2]
     with pytest.raises(AttributeError):
         is_clause_head(leave, is_infinitive_periphrasis=lambda word: word.missing)
+
+
+def test_phrase_leaves_out_the_homogeneous_phrases():
+    """Each of the homogeneous participial clauses counts alone, without the conjunct and its cc"""
+    doc = document(
+        ["Letters", "written", "at", "home", "and", "sent", "by", "mail", "arrived", "."],
+        [9, 1, 4, 2, 6, 2, 8, 6, 0, 9],
+        ["nsubj", "acl", "case", "obl", "cc", "conj", "case", "obl", "root", "punct"],
+        ["NOUN", "VERB", "ADP", "NOUN", "CCONJ", "VERB", "ADP", "NOUN", "VERB", "PUNCT"],
+        ["", "VerbForm=Part", "", "", "", "VerbForm=Part", "", "", "VerbForm=Fin", ""],
+    )
+    words = tree(doc)
+    written, sent = words[1], words[5]
+    assert (subtree_len(written), phrase_len(written), phrase_len(sent)) == (7, 3, 3)
+    assert [word.form for word in get_phrase(written)] == ["written", "at", "home"]
+    assert SyntaxStats(doc).mean_participle_clause_len == 3.0
+
+
+def test_participle_used_as_a_noun_is_no_clause():
+    """A participle with only a preposition and a determiner is a noun, with an argument a clause"""
+    words = tree(
+        document(
+            ["He", "chose", "between", "the", "dying", "of", "hunger", "."],
+            [2, 0, 5, 5, 2, 7, 5, 2],
+            ["nsubj", "root", "case", "det", "obl", "case", "obl", "punct"],
+            ["PRON", "VERB", "ADP", "DET", "VERB", "ADP", "NOUN", "PUNCT"],
+            ["", "VerbForm=Fin", "", "", "VerbForm=Part", "", "", ""],
+        )
+    )
+    assert DEFAULT.is_participle_clause(words[4])
+    noun = tree(
+        document(
+            ["He", "chose", "between", "the", "dying", "."],
+            [2, 0, 5, 5, 2, 2],
+            ["nsubj", "root", "case", "det", "obl", "punct"],
+            ["PRON", "VERB", "ADP", "DET", "VERB", "PUNCT"],
+            ["", "VerbForm=Fin", "", "", "VerbForm=Part", ""],
+        )
+    )
+    assert not DEFAULT.is_participle_clause(noun[4])
+
+
+def test_attribute_under_acl_is_no_clause():
+    """An adjective of acl or advcl without a subject, a copula or a mark of its own is no clause"""
+    worthy = tree(
+        document(
+            ["events", "worthy", "of", "the", "revolution", "happened"],
+            [6, 1, 5, 5, 2, 0],
+            ["nsubj", "acl", "case", "det", "obl", "root"],
+            ["NOUN", "ADJ", "ADP", "DET", "NOUN", "VERB"],
+        )
+    )[1]
+    tired = tree(
+        document(
+            ["he", "left", ",", "though", "tired"],
+            [2, 0, 5, 5, 2],
+            ["nsubj", "root", "punct", "mark", "advcl"],
+            ["PRON", "VERB", "PUNCT", "SCONJ", "ADJ"],
+        )
+    )[4]
+    relative = tree(
+        document(
+            ["skiers", "whom", "cramped", "came"],
+            [4, 3, 1, 0],
+            ["nsubj", "obl", "acl:relcl", "root"],
+            ["NOUN", "PRON", "ADJ", "VERB"],
+        )
+    )[2]
+    assert (is_clause_head(worthy), is_clause_head(tired), is_clause_head(relative)) == (
+        False,
+        True,
+        True,
+    )

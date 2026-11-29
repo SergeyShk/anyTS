@@ -49,6 +49,10 @@ DIVERSITY_STATS_DESC = {
 
 # Relations that are not arguments of a word: coordination, parataxis, punctuation
 VALENCY_IGNORED_DEPS = frozenset({"cc", "conj", "parataxis", "punct"})
+# Relations of the homogeneous phrases of a word, which get_phrase leaves out
+PHRASE_SKIPPED_DEPS = frozenset({"cc", "conj"})
+# Relations of a preposition and a determiner of a word used as a noun
+NOMINAL_FUNCTION_DEPS = frozenset({"case", "det"})
 # Relations of an auxiliary and of a copula of Universal Dependencies; ClearNLP has no
 # copula relation, its copula heads the clause
 AUXILIARY_DEPS = frozenset({"aux", "cop"})
