@@ -1457,6 +1457,33 @@ _is_predicate = unchecked(is_predicate)
 
 
 @_takes_word
+def is_parenthetical(word: TreeWord) -> bool:
+    """
+    Checking whether a word is a parenthetical word rather than a parenthetical clause
+
+    Description:
+        A word of parataxis:discourse without a mark or a subject of its own, such as
+        seems or let us say; a parenthetical clause with one (as the minister said, as
+        it turned out) is a clause (is_clause_head)
+
+    Arguments:
+        word (TreeWord): Word of the tree
+
+    Returns:
+        bool: Result of the check
+
+    Raises:
+        SourceTypeError: If the word is not a TreeWord
+    """
+    return word.deprel == "parataxis:discourse" and not any(
+        _base_dep(child) in ("mark", "nsubj") for child in _get_children(word)
+    )
+
+
+_is_parenthetical = unchecked(is_parenthetical)
+
+
+@_takes_word
 def is_clause_head(
     word: TreeWord,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None = None,
@@ -1472,8 +1499,9 @@ def is_clause_head(
         (counted apart), nor an infinitive under acl (the wish to leave); under
         xcomp, a finite predicate or an infinitive clause (is_infinitive_clause:
         wants to leave). A parataxis and a conjunct of a clause head count only
-        as predicates (is_predicate), so a parenthetical word is no clause, nor
-        is an infinitive conjunct or an infinitive subject (csubj) by the check
+        as predicates (is_predicate), so a parenthetical word is no clause, and
+        neither is a parenthetical verb (is_parenthetical: seems), nor an
+        infinitive conjunct or an infinitive subject (csubj) by the check
         is_infinitive_periphrasis, since a model may attach the infinitive of a
         periphrasis to its verb as conj and to a modal word as csubj. A
         conjunct past such an infinitive is one only when a predicate on the
@@ -1563,7 +1591,7 @@ def _climb_to_clause(
             if dep not in CLAUSE_DEPS:
                 return False, False
             if dep == "parataxis":
-                return _is_predicate(word), False
+                return _is_predicate(word) and not _is_parenthetical(word), False
             if dep == "csubj" and form == "Inf" and is_infinitive_periphrasis:
                 return not is_infinitive_periphrasis(word), False
             return not (dep == "acl" and form == "Inf"), False
