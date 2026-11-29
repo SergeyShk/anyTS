@@ -118,6 +118,7 @@ class StyleStats(Stats):
         is_water_word: Whether a word is water
         is_parenthetical: Whether a word is a parenthetical expression by itself
         expand_phrases: Variants of phrases in the forms of a text
+        is_phrase_match: Whether an occurrence of a phrase counts in its context
         nouns: Nouns of the text with their lemmas
         is_verbal_noun: Whether the lemma of a noun is a verbal noun
         keyword_density: Density of keywords and phrases
@@ -299,6 +300,26 @@ class StyleStats(Stats):
         """
         return {phrase: phrase for phrase in in_order(phrases)}
 
+    def is_phrase_match(self, text: Sequence[str], phrase: str, start: int, end: int) -> bool:
+        """
+        Checking whether an occurrence of a phrase counts in its context
+
+        Description:
+            Every occurrence of a compound preposition or a cliche counts by default;
+            a library rejects one by the words around it, as a cliche only before
+            a genitive
+
+        Arguments:
+            text (list[str]): List of words
+            phrase (str): Phrase of the list that the occurrence matches
+            start (int): Index of the first word of the occurrence
+            end (int): Index after its last word
+
+        Returns:
+            bool: Result of the check
+        """
+        return True
+
     def nouns(self) -> list[tuple[str, str]]:
         """
         Getting the nouns of the text with their lemmas
@@ -397,13 +418,21 @@ class StyleStats(Stats):
 
     def _density(self, phrases: Collection[str]) -> float:
         """Occurrences of the phrases in the forms per 100 words"""
-        return calc_phrase_density(
-            self.forms, phrases, expand=self.expand_phrases, normalize=self.normalize
-        )
+        return safe_divide(len(self._phrase_spans(phrases)), len(self.forms)) * 100
 
     def _phrase_spans(self, phrases: Collection[str]) -> list[tuple[int, int]]:
-        """Bounds of the phrases in the forms, with their variants"""
-        return find_phrases(self.forms, self.expand_phrases(self.forms, phrases), self.normalize)
+        """Bounds of the phrases in the forms, with their variants, that is_phrase_match accepts"""
+        variants = self.expand_phrases(self.forms, phrases)
+        by_words = {
+            tuple(self.normalize(variant).split()): phrase for variant, phrase in variants.items()
+        }
+        return [
+            (start, end)
+            for start, end in find_phrases(self.forms, variants, self.normalize)
+            if self.is_phrase_match(
+                self.forms, by_words[tuple(map(self.normalize, self.forms[start:end]))], start, end
+            )
+        ]
 
     def keyword_density(self, *keywords: str) -> dict[str, float]:
         """
@@ -449,7 +478,8 @@ class StyleStats(Stats):
         Description:
             The words and phrases counted by verbal_nouns, compound_prepositions,
             parentheticals and cliches, in the order of the text as the forms
-            write them; a phrase is found with the variants of expand_phrases
+            write them; a phrase is found with the variants of expand_phrases, a compound
+            preposition or a cliche only where is_phrase_match accepts it
 
         Returns:
             dict[str, tuple[str, ...]]: Name of the metric - the words and phrases found

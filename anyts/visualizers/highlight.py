@@ -744,6 +744,8 @@ def find_phrase_highlights(
     layer: str,
     note: Callable[[str], str] | None = None,
     normalize: Callable[[str], str] = str.lower,
+    *,
+    is_match: Callable[[Sequence[str], str, int, int], bool] | None = None,
 ) -> list[Highlight]:
     """
     Finding the phrases of a list
@@ -754,7 +756,8 @@ def find_phrase_highlights(
         variants of the phrases - contractions, forms of verbs - with the
         phrase each stands for; of the variants that normalize alike the first
         wins. A set is read in order (in_order). A fragment covers the words
-        from the first to the last, and the note reads the phrase of the list
+        from the first to the last, and the note reads the phrase of the list. An
+        occurrence counts where is_match accepts it, as StyleStats.is_phrase_match
 
     Arguments:
         words (list[Word]): Words with their positions
@@ -764,6 +767,9 @@ def find_phrase_highlights(
         note (Callable[[str], str]): Note of a fragment by its phrase; the phrase in
             quotes if not set
         normalize (Callable[[str], str]): Normalized form of a word
+        is_match (Callable[[list[str], str, int, int], bool]): Whether an occurrence -
+            the words of the text, the phrase of the list, the bounds of the occurrence -
+            counts in its context; every one if not set
 
     Returns:
         list[Highlight]: Fragments of the layer
@@ -772,7 +778,9 @@ def find_phrase_highlights(
         SourceTypeError: If the phrases are not a list of strings or a mapping of
             strings, or note or normalize is not callable
     """
-    _check_hooks((note, "note"), (normalize, "normalization"))
+    _check_hooks(
+        (note, "note"), (normalize, "normalization"), (is_match, "check of an occurrence")
+    )
     note = note or (lambda phrase: f"\u00ab{phrase}\u00bb")
     check_words(phrases, "phrases", ordered=False)
     if isinstance(phrases, Mapping):
@@ -786,10 +794,14 @@ def find_phrase_highlights(
         if form := " ".join(" ".join(normalize(part) for part in variant.split()).split()):
             forms.setdefault(form, phrase)
     normalized = [normalize(word.text) for word in words]
+    texts = [word.text for word in words]
     highlights = []
     for start, end in find_phrases(normalized, forms, str):
         phrase = forms[" ".join(normalized[start:end])]
-        highlights.append(Highlight(words[start].start, words[end - 1].end, layer, note(phrase)))
+        if is_match is None or is_match(texts, phrase, start, end):
+            highlights.append(
+                Highlight(words[start].start, words[end - 1].end, layer, note(phrase))
+            )
     return highlights
 
 

@@ -165,6 +165,22 @@ def style():
     return EnglishStyle(TEXT)
 
 
+def test_phrase_match_in_context():
+    """An occurrence that is_phrase_match rejects counts neither in the density nor in the markers"""
+
+    class LightStyle(EnglishStyle):
+        cliches_list = ("in light",)
+
+        def is_phrase_match(self, text, phrase, start, end):
+            return end < len(text) and text[end] == "of"
+
+    text = "In light of the facts we sat in light and read"
+    style = LightStyle(text)
+    assert style.markers()["cliches"] == ("in light",)
+    assert style.cliches == pytest.approx(100 / 11)
+    assert EnglishStyle(text, cliches=["in light"]).cliches == pytest.approx(200 / 11)
+
+
 def test_metrics_of_a_subclass(style):
     words = style.words
     assert len(words) == 25 and words[0] == "in"
