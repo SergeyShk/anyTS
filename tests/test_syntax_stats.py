@@ -33,6 +33,7 @@ from anyts.syntax_stats import (
     is_clause_head,
     is_infinitive_clause,
     is_infinitive_clause_head,
+    is_parenthetical,
     is_passive,
     is_predicate,
     is_prep_complement,
@@ -675,6 +676,27 @@ def test_is_predicate():
         )
     )
     assert [word.form for word in words if is_predicate(word)] == ["is", "tall"]
+
+
+def test_is_parenthetical():
+    """A parenthetical verb of parataxis:discourse is no clause, a parenthetical clause with a
+    mark or a subject of its own is one"""
+    words = tree(
+        document(
+            ["He", ",", "seems", ",", "left", ",", "as", "said", ",", "I", "think", "."],
+            [5, 3, 5, 3, 0, 8, 8, 5, 11, 11, 5, 5],
+            [
+                "nsubj", "punct", "parataxis:discourse", "punct", "root", "punct", "mark",
+                "parataxis:discourse", "punct", "nsubj", "parataxis:discourse", "punct",
+            ],
+            upos=[
+                "PRON", "PUNCT", "VERB", "PUNCT", "VERB", "PUNCT", "SCONJ", "VERB", "PUNCT",
+                "PRON", "VERB", "PUNCT",
+            ],
+        )
+    )  # fmt: skip
+    assert [word.form for word in words if is_parenthetical(word)] == ["seems"]
+    assert [word.form for word in words if is_clause_head(word)] == ["left", "said", "think"]
 
 
 def test_count_noun_modifiers():
