@@ -423,16 +423,7 @@ class StyleStats(Stats):
     def _phrase_spans(self, phrases: Collection[str]) -> list[tuple[int, int]]:
         """Bounds of the phrases in the forms, with their variants, that is_phrase_match accepts"""
         variants = self.expand_phrases(self.forms, phrases)
-        by_words = {
-            tuple(self.normalize(variant).split()): phrase for variant, phrase in variants.items()
-        }
-        return [
-            (start, end)
-            for start, end in find_phrases(self.forms, variants, self.normalize)
-            if self.is_phrase_match(
-                self.forms, by_words[tuple(map(self.normalize, self.forms[start:end]))], start, end
-            )
-        ]
+        return _matched_phrases(self.forms, variants, self.normalize, self.is_phrase_match)
 
     def keyword_density(self, *keywords: str) -> dict[str, float]:
         """
@@ -834,6 +825,7 @@ def calc_phrase_density(
     *,
     expand: Expander | None = None,
     normalize: Callable[[str], str] = str.lower,
+    is_match: Callable[[Sequence[str], str, int, int], bool] | None = None,
 ) -> float:
     """
     Computing the density of the phrases of a list
@@ -841,7 +833,8 @@ def calc_phrase_density(
     Description:
         The occurrences of the phrases (find_phrases) per 100 words; expand
         spells the phrases out in the forms of the text (the forms of a verb,
-        contractions), every variant with its phrase
+        contractions), every variant with its phrase. An occurrence counts where
+        is_match accepts it, as StyleStats.is_phrase_match
 
     Arguments:
         text (list[str]): List of words
@@ -849,20 +842,43 @@ def calc_phrase_density(
         expand (callable): Variants of the phrases in the text, by the words and
             the phrases
         normalize (callable): Normalized form of a word, the lower case by default
+        is_match (callable): Whether an occurrence - the words, the phrase of the
+            list, the bounds of the occurrence - counts in its context; every one
+            if not set
 
     Returns:
         float: Occurrences per 100 words
 
     Raises:
         SourceTypeError: If the words or the phrases are not a list of strings, or
-            expand or normalize is not callable
+            expand, normalize or is_match is not callable
     """
     check_words(text)
     check_words(phrases, "phrases", ordered=False)
     if expand is not None:
         check_callable(expand, "expansion of the phrases")
-    variants = expand(text, phrases) if expand is not None else phrases
-    return safe_divide(len(find_phrases(text, variants, normalize)), len(text)) * 100
+    if is_match is None:
+        variants: Collection[str] = expand(text, phrases) if expand is not None else phrases
+        return safe_divide(len(find_phrases(text, variants, normalize)), len(text)) * 100
+    check_callable(normalize, "normalization")
+    check_callable(is_match, "check of an occurrence")
+    pairs = expand(text, phrases) if expand is not None else {p: p for p in in_order(phrases)}
+    return safe_divide(len(_matched_phrases(text, pairs, normalize, is_match)), len(text)) * 100
+
+
+def _matched_phrases(
+    text: Sequence[str],
+    variants: Mapping[str, str],
+    normalize: Callable[[str], str],
+    is_match: Callable[[Sequence[str], str, int, int], bool],
+) -> list[tuple[int, int]]:
+    """Bounds of the variants of the phrases in the words that is_match accepts for their phrase"""
+    by_words = {tuple(normalize(variant).split()): phrase for variant, phrase in variants.items()}
+    return [
+        (start, end)
+        for start, end in find_phrases(text, variants, normalize)
+        if is_match(text, by_words[tuple(map(normalize, text[start:end]))], start, end)
+    ]
 
 
 def find_parentheticals(

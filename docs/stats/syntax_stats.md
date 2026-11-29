@@ -285,7 +285,7 @@ The lengths of the coordination chains, in the order of their first words. A cha
 is_clause_head(word, is_infinitive_periphrasis=None, auxiliary_form=None)
 ```
 
-Checks whether a word heads a clause: the head of the sentence or a word with `ccomp`, `advcl`, `acl`, `csubj` or `parataxis` (`anyts.constants.CLAUSE_DEPS`, subtypes included) whose predicate (`predicate_form`, so `has been built` is finite) is not a participle, a converb or a gerund (`NONFINITE_CLAUSE_FORMS`, counted apart), nor an infinitive under `acl`; under `xcomp`, a finite predicate or an infinitive clause (`is_infinitive_clause`). A `parataxis` and a conjunct of a clause head count only as predicates (`is_predicate`), and a parenthetical verb (`is_parenthetical`: `seems`) is no clause; an infinitive conjunct and an infinitive subject (`csubj`) are no clause by the check `is_infinitive_periphrasis`, since a model may attach the infinitive of a periphrasis to its verb as `conj` and to a modal word as `csubj`. A conjunct past such an infinitive is a clause only when a predicate on the way that is no infinitive has a subject of its own (`he must leave and she stayed`); a loop of conjuncts is no clause.
+Checks whether a word heads a clause: the head of the sentence or a word with `ccomp`, `advcl`, `acl`, `csubj` or `parataxis` (`anyts.constants.CLAUSE_DEPS`, subtypes included) whose predicate (`predicate_form`, so `has been built` is finite) is not a participle, a converb or a gerund (`NONFINITE_CLAUSE_FORMS`, counted apart), nor an infinitive under `acl`, nor a word under `acl` or `advcl`, a relative clause (`acl:relcl`) aside, that is no predicate (`is_predicate`): an attribute (*events worthy of the revolution*) or a comparison (*scattered like peas*); under `xcomp`, a finite predicate or an infinitive clause (`is_infinitive_clause`). A `parataxis` and a conjunct of a clause head count only as predicates (`is_predicate`), and a parenthetical verb (`is_parenthetical`: `seems`) is no clause; an infinitive conjunct and an infinitive subject (`csubj`) are no clause by the check `is_infinitive_periphrasis`, since a model may attach the infinitive of a periphrasis to its verb as `conj` and to a modal word as `csubj`. A conjunct past such an infinitive is a clause only when a predicate on the way that is no infinitive has a subject of its own (`he must leave and she stayed`); a loop of conjuncts is no clause.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
@@ -464,7 +464,7 @@ Checks whether a word is a complement with a preposition: a word with the relati
 { .metric-meta }
 
 <!-- --8<-- [start:SyntaxStats-participle_clauses] -->
-The clauses headed by the words of the hook `is_participle_clause`; the length of a clause is the number of the words in the subtree of its head (`subtree_len`).
+The clauses headed by the words of the hook `is_participle_clause`; the length of a clause is the number of the words of the phrase of its head (`phrase_len`), so each of the homogeneous clauses counts alone.
 <!-- --8<-- [end:SyntaxStats-participle_clauses] -->
 
 </div>
@@ -717,6 +717,22 @@ get_subtree(word)
 The words of the subtree of a word in the order of the text: the word itself and all of its direct and indirect dependents, punctuation marks included; the argument is that of `get_children`.
 <!-- --8<-- [end:get_subtree] -->
 
+<!-- --8<-- [start:phrase_len] -->
+``` {.python .signature}
+phrase_len(word)
+```
+
+The number of words in the phrase of a word (`get_phrase`), punctuation left out; the argument is that of `get_children`.
+<!-- --8<-- [end:phrase_len] -->
+
+<!-- --8<-- [start:get_phrase] -->
+``` {.python .signature}
+get_phrase(word)
+```
+
+The words of the phrase of a word in the order of the text: its subtree (`get_subtree`) without its conjuncts and coordinating conjunctions (`conj`, `cc`, `anyts.constants.PHRASE_SKIPPED_DEPS`) with their subtrees, so each of the homogeneous phrases (*lifting the sword and starting to wave it*) stands alone; the argument is that of `get_children`.
+<!-- --8<-- [end:get_phrase] -->
+
 ## Verb form of a predicate { #verb-forms }
 
 <!-- --8<-- [start:predicate_form] -->
@@ -848,7 +864,7 @@ A language library subclasses `SyntaxStats`. The hooks of a word get a `TreeWord
 | `is_infinitive_clause_head(word)` | method | Whether a clause head heads an infinitive clause (*wants to leave*, *came to help*), counted apart from the subordinate ones; by default `is_infinitive_clause_head` of the module over the hooks `is_clause_head`, `auxiliary_form` and `is_subordinating_mark` |
 | `is_subordinating_mark(word)` | method | Whether a mark of a conjunct or a parataxis is a subordinating conjunction, which makes it a subordinate clause (an infinitive one with an infinitive); by default `is_subordinating_mark` of the module with `subordinating_marks`; a library reads the context of a word that is a conjunction and a pronoun |
 | `is_prep_complement(word)` | method | Whether a word is a link of a prepositional chain; by default `is_prep_complement` of the module. It gets the words of `sents` on first use |
-| `is_participle_clause(word)` | method | Whether a word heads a participial clause; by default a participle that is not the head of the sentence, has no auxiliary or copula and has a dependent (`calc_valency`) |
+| `is_participle_clause(word)` | method | Whether a word heads a participial clause; by default a participle that is not the head of the sentence, has no auxiliary or copula and has a dependent (`calc_valency`) besides the `case` and `det` of a participle used as a noun (`anyts.constants.NOMINAL_FUNCTION_DEPS`: *between the dying and the rising*) |
 | `is_passive(word)` | method | Whether a word is a passive verb form; by default `is_passive` of the module |
 | `is_agentless(word)` | method | Whether a passive form has no agent; by default the hook `is_passive` without an agent (`has_agent` of the module) |
 | `is_negation(word)` | method | Whether a word is a word of negation; by default `Polarity=Neg` or a word of `negation_words`, a conjunction excluded |

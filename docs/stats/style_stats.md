@@ -277,10 +277,10 @@ The share of the nouns whose lemma is a verbal noun (`is_verbal_noun`) among the
 
 <!-- --8<-- [start:calc_phrase_density] -->
 ``` {.python .signature}
-calc_phrase_density(text, phrases, *, expand=None, normalize=str.lower)
+calc_phrase_density(text, phrases, *, expand=None, normalize=str.lower, is_match=None)
 ```
 
-The occurrences of the phrases of a list (`find_phrases`) per 100 words. The hook `expand` spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase. `StyleStats` counts its compound prepositions and cliches this way, on `forms` with `expand_phrases`, only the occurrences that `is_phrase_match` accepts.
+The occurrences of the phrases of a list (`find_phrases`) per 100 words. The hook `expand` spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase, and an occurrence counts where `is_match` accepts it. `StyleStats` counts its compound prepositions and cliches this way, on `forms` with `expand_phrases` and `is_phrase_match`.
 
 $$
 100 \cdot \frac{\textrm{Number of phrases found}}{\textrm{Number of words}}
@@ -292,6 +292,7 @@ $$
 | `phrases` | `list[str]` | - | Phrases, words separated by spaces |
 | `expand` | `Callable` | `None` | Variants of the phrases in the text, by the words and the phrases |
 | `normalize` | `Callable` | `str.lower` | Normalized form of a word |
+| `is_match` | `Callable` | `None` | Whether an occurrence - the words, the phrase of the list, the bounds of the occurrence - counts in its context; every one if not set |
 <!-- --8<-- [end:calc_phrase_density] -->
 
 </div>
