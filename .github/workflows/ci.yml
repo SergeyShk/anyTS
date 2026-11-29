@@ -80,18 +80,17 @@ jobs:
     # follows a change of the core in them when it moves onto that core; they are skipped here
     name: libraries (${{ matrix.library }})
     runs-on: ubuntu-latest
-    # The libraries move onto a new minor of the core after its release: until then their
+    # A library moves onto a new minor of the core after its release: until then (pending) its
     # failure shows on the job and leaves the run, and its badge, green
-    continue-on-error: true
+    continue-on-error: ${{ matrix.pending }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - library: ruTS
-            # pymorphy3 installs the lemmatizer of a model, which ruTS does not use
-            sync: --no-install-package pymorphy3 --no-install-package pymorphy3-dicts-ru --no-install-package dawg2-python
+            pending: false
           - library: esTS
-            sync: ""
+            pending: true
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -110,7 +109,7 @@ jobs:
       - name: Install dependencies with the core of this branch
         working-directory: library
         run: |
-          uv sync --locked --no-default-groups --group test ${{ matrix.sync }}
+          uv sync --locked --no-default-groups --group test
           uv pip install ../anyTS
       - name: Run tests
         working-directory: library
