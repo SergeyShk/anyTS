@@ -1436,7 +1436,7 @@ def is_predicate(word: TreeWord) -> bool:
         A verb (VERB, AUX), a word with a subject of its own (nsubj, csubj and
         their subtypes) or with a copula (cop): the nominal predicate of he is
         tall and of a language that drops the subject (y estaba cansado) passes,
-        a parenthetical word does not
+        a parenthetical adverb (of course) does not
 
     Arguments:
         word (TreeWord): Word of the tree
@@ -1462,7 +1462,7 @@ def is_parenthetical(word: TreeWord) -> bool:
     Checking whether a word is a parenthetical word rather than a parenthetical clause
 
     Description:
-        A word of parataxis:discourse without a mark or a subject of its own, such as
+        A word of parataxis:discourse without a mark or an nsubj of its own, such as
         seems or let us say; a parenthetical clause with one (as the minister said, as
         it turned out) is a clause (is_clause_head)
 
@@ -1499,7 +1499,7 @@ def is_clause_head(
         (counted apart), nor an infinitive under acl (the wish to leave); under
         xcomp, a finite predicate or an infinitive clause (is_infinitive_clause:
         wants to leave). A parataxis and a conjunct of a clause head count only
-        as predicates (is_predicate), so a parenthetical word is no clause, and
+        as predicates (is_predicate), so a parenthetical adverb is no clause, and
         neither is a parenthetical verb (is_parenthetical: seems), nor an
         infinitive conjunct or an infinitive subject (csubj) by the check
         is_infinitive_periphrasis, since a model may attach the infinitive of a

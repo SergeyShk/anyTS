@@ -683,17 +683,20 @@ def test_is_parenthetical():
     mark or a subject of its own is one"""
     words = tree(
         document(
-            ["He", ",", "seems", ",", "left", ",", "as", "Ann", "said", "."],
-            [5, 3, 5, 3, 0, 9, 9, 9, 5, 5],
+            ["He", ",", "seems", ",", "left", ",", "as", "said", ",", "I", "think", "."],
+            [5, 3, 5, 3, 0, 8, 8, 5, 11, 11, 5, 5],
             [
                 "nsubj", "punct", "parataxis:discourse", "punct", "root", "punct", "mark",
-                "nsubj", "parataxis:discourse", "punct",
+                "parataxis:discourse", "punct", "nsubj", "parataxis:discourse", "punct",
             ],
-            upos=["PRON", "PUNCT", "VERB", "PUNCT", "VERB", "PUNCT", "SCONJ", "PROPN", "VERB", "PUNCT"],
+            upos=[
+                "PRON", "PUNCT", "VERB", "PUNCT", "VERB", "PUNCT", "SCONJ", "VERB", "PUNCT",
+                "PRON", "VERB", "PUNCT",
+            ],
         )
     )  # fmt: skip
     assert [word.form for word in words if is_parenthetical(word)] == ["seems"]
-    assert [word.form for word in words if is_clause_head(word)] == ["left", "said"]
+    assert [word.form for word in words if is_clause_head(word)] == ["left", "said", "think"]
 
 
 def test_count_noun_modifiers():

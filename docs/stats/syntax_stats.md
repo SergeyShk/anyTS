@@ -771,7 +771,7 @@ A hook that is not callable raises `SourceTypeError`.
 is_predicate(word)
 ```
 
-Checks whether a word can be the predicate of its clause: a verb (`VERB`, `AUX`), a word with a subject of its own (`nsubj`, `csubj` and their subtypes, `anyts.constants.SUBJECT_DEPS`) or with a copula (`cop`), so the nominal predicate of `he is tall` and of a language that drops the subject passes and a parenthetical word does not.
+Checks whether a word can be the predicate of its clause: a verb (`VERB`, `AUX`), a word with a subject of its own (`nsubj`, `csubj` and their subtypes, `anyts.constants.SUBJECT_DEPS`) or with a copula (`cop`), so the nominal predicate of `he is tall` and of a language that drops the subject passes and a parenthetical adverb (`of course`) does not.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
@@ -785,7 +785,7 @@ Checks whether a word can be the predicate of its clause: a verb (`VERB`, `AUX`)
 is_parenthetical(word)
 ```
 
-Checks whether a word is a parenthetical word rather than a parenthetical clause: a word of `parataxis:discourse` without a mark or a subject of its own (`seems`, `let us say`). A parenthetical clause with one (`as the minister said`, `as it turned out`) is a clause.
+Checks whether a word is a parenthetical word rather than a parenthetical clause: a word of `parataxis:discourse` without a `mark` or an `nsubj` of its own (`seems`, `let us say`). A parenthetical clause with one (`as the minister said`, `as it turned out`) is a clause.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
