@@ -2786,7 +2786,8 @@ def test_participle_used_as_a_noun_is_no_clause():
 
 
 def test_attribute_under_acl_is_no_clause():
-    """An adjective of acl or advcl without a subject, a copula or a mark of its own is no clause"""
+    """An attribute or a comparison under acl or advcl without a subject or a copula is no clause,
+    a relative clause is one"""
     worthy = tree(
         document(
             ["events", "worthy", "of", "the", "revolution", "happened"],
@@ -2795,14 +2796,14 @@ def test_attribute_under_acl_is_no_clause():
             ["NOUN", "ADJ", "ADP", "DET", "NOUN", "VERB"],
         )
     )[1]
-    tired = tree(
+    peas = tree(
         document(
-            ["he", "left", ",", "though", "tired"],
-            [2, 0, 5, 5, 2],
-            ["nsubj", "root", "punct", "mark", "advcl"],
-            ["PRON", "VERB", "PUNCT", "SCONJ", "ADJ"],
+            ["they", "scattered", "like", "peas"],
+            [2, 0, 4, 2],
+            ["nsubj", "root", "mark", "advcl"],
+            ["PRON", "VERB", "SCONJ", "NOUN"],
         )
-    )[4]
+    )[3]
     relative = tree(
         document(
             ["skiers", "whom", "cramped", "came"],
@@ -2811,8 +2812,8 @@ def test_attribute_under_acl_is_no_clause():
             ["NOUN", "PRON", "ADJ", "VERB"],
         )
     )[2]
-    assert (is_clause_head(worthy), is_clause_head(tired), is_clause_head(relative)) == (
+    assert (is_clause_head(worthy), is_clause_head(peas), is_clause_head(relative)) == (
         False,
-        True,
+        False,
         True,
     )

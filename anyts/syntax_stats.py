@@ -1553,8 +1553,8 @@ def is_clause_head(
         predicate (predicate_form) is not a participle, a converb or a gerund
         (counted apart), nor an infinitive under acl (the wish to leave), nor a
         word under acl or advcl, a relative clause (acl:relcl) aside, that is no
-        predicate (is_predicate) and has no mark of its own (events worthy of the
-        revolution); under
+        predicate (is_predicate): an attribute (events worthy of the revolution) or
+        a comparison (scattered like peas); under
         xcomp, a finite predicate or an infinitive clause (is_infinitive_clause:
         wants to leave). A parataxis and a conjunct of a clause head count only
         as predicates (is_predicate), so a parenthetical adverb is no clause, and
@@ -1652,12 +1652,7 @@ def _climb_to_clause(
                 return _is_predicate(word) and not _is_parenthetical(word), False
             if dep == "csubj" and form == "Inf" and is_infinitive_periphrasis:
                 return not is_infinitive_periphrasis(word), False
-            if (
-                dep in ("acl", "advcl")
-                and word.deprel != "acl:relcl"
-                and not _is_predicate(word)
-                and not _has_mark(word, bool)
-            ):
+            if dep in ("acl", "advcl") and word.deprel != "acl:relcl" and not _is_predicate(word):
                 return False, False
             return not (dep == "acl" and form == "Inf"), False
         if form == "Inf" and is_infinitive_periphrasis and is_infinitive_periphrasis(word):

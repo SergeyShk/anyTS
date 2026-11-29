@@ -122,6 +122,8 @@ def test_phrase_density_is_match():
     assert calc_phrase_density(light, ["in the light of"], is_match=lambda *_: False) == 0.0
     with pytest.raises(SourceTypeError):
         calc_phrase_density(light, ["in the light of"], is_match="yes")
+    with pytest.raises(SourceTypeError):
+        calc_phrase_density(light, ["in the light of"], normalize="x", is_match=lambda *_: True)
 
 
 def test_check_params():

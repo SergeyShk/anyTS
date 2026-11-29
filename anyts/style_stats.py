@@ -860,6 +860,7 @@ def calc_phrase_density(
     if is_match is None:
         variants: Collection[str] = expand(text, phrases) if expand is not None else phrases
         return safe_divide(len(find_phrases(text, variants, normalize)), len(text)) * 100
+    check_callable(normalize, "normalization")
     check_callable(is_match, "check of an occurrence")
     pairs = expand(text, phrases) if expand is not None else {p: p for p in in_order(phrases)}
     return safe_divide(len(_matched_phrases(text, pairs, normalize, is_match)), len(text)) * 100
