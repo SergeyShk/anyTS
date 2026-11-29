@@ -464,6 +464,20 @@ def test_find_phrase_highlights():
         words, variants, "phrases", lambda p: f"phrase: {p}", normalize=str.upper
     )
     assert [h.note for h in found] == ["phrase: in front of"]
+    # An occurrence is_match rejects is no fragment; it gets the words, the phrase and the bounds
+    seen = []
+
+    def before_mat(text, phrase, start, end):
+        seen.append((phrase, start, end))
+        return text[end + 1 : end + 2] == ["mat"]
+
+    found = find_phrase_highlights(
+        words, ["in front of", "in fact"], "phrases", is_match=before_mat
+    )
+    assert [h.note for h in found] == ["\u00abin front of\u00bb"]
+    assert seen == [("in fact", 0, 2), ("in front of", 5, 8)]
+    with pytest.raises(SourceTypeError):
+        find_phrase_highlights(words, ["in fact"], "phrases", is_match=5)
 
 
 class Connectors(ConnectorMatcher):

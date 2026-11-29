@@ -240,10 +240,10 @@ A layer of single words, such as stopwords, rare words or verbal nouns: the word
 
 <!-- --8<-- [start:find_phrase_highlights] -->
 ``` {.python .signature}
-find_phrase_highlights(words, phrases, layer, note=None, normalize=str.lower)
+find_phrase_highlights(words, phrases, layer, note=None, normalize=str.lower, *, is_match=None)
 ```
 
-A layer of the phrases of a list, such as compound prepositions, clichés or parentheticals. The phrases are matched by the normalized forms of their words, each normalized alone as in the text (`find_phrases`). A mapping gives their variants - contractions, forms of verbs - with the phrase each stands for; of the variants that normalize alike the first wins. A set of phrases is read in order (`in_order`). A fragment spans the phrase in the text; its note reads the phrase of the list, in quotes by default.
+A layer of the phrases of a list, such as compound prepositions, clichés or parentheticals. The phrases are matched by the normalized forms of their words, each normalized alone as in the text (`find_phrases`). A mapping gives their variants - contractions, forms of verbs - with the phrase each stands for; of the variants that normalize alike the first wins. A set of phrases is read in order (`in_order`). A fragment spans the phrase in the text; its note reads the phrase of the list, in quotes by default. An occurrence counts where `is_match` accepts it, as the hook `is_phrase_match` of `StyleStats`.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
@@ -252,6 +252,7 @@ A layer of the phrases of a list, such as compound prepositions, clichés or par
 | `layer` | `str` | - | Layer of the highlighting |
 | `note` | `Callable[[str], str]` | `None` | Note of a fragment by its phrase |
 | `normalize` | `Callable[[str], str]` | `str.lower` | Normalized form of a word |
+| `is_match` | `Callable[[list[str], str, int, int], bool]` | `None` | Whether an occurrence - the words of the text, the phrase of the list, the bounds of the occurrence - counts in its context; every one if not set |
 
 Phrases that are not a collection of strings or a mapping of strings raise `SourceTypeError`.
 <!-- --8<-- [end:find_phrase_highlights] -->
