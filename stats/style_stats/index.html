@@ -2927,9 +2927,9 @@ Officialese cliches (per 100 words)       |   7.69
 <h3 id="phrase_density">Compound prepositions and cliches<a class="headerlink" href="#phrase_density" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>compound_prepositions</code> · <code>cliches</code></p>
 <!-- --8<-- [start:calc_phrase_density] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_phrase_density</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">expand</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_phrase_density</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">expand</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">,</span> <span class="n">is_match</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<p>The occurrences of the phrases of a list (<code>find_phrases</code>) per 100 words. The hook <code>expand</code> spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase. <code>StyleStats</code> counts its compound prepositions and cliches this way, on <code>forms</code> with <code>expand_phrases</code>, only the occurrences that <code>is_phrase_match</code> accepts.</p>
+<p>The occurrences of the phrases of a list (<code>find_phrases</code>) per 100 words. The hook <code>expand</code> spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase, and an occurrence counts where <code>is_match</code> accepts it. <code>StyleStats</code> counts its compound prepositions and cliches this way, on <code>forms</code> with <code>expand_phrases</code> and <code>is_phrase_match</code>.</p>
 <div class="arithmatex">\[
 100 \cdot \frac{\textrm{Number of phrases found}}{\textrm{Number of words}}
 \]</div>
@@ -2966,6 +2966,12 @@ Officialese cliches (per 100 words)       |   7.69
 <td style="text-align: left;"><code>Callable</code></td>
 <td style="text-align: left;"><code>str.lower</code></td>
 <td style="text-align: left;">Normalized form of a word</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>is_match</code></td>
+<td style="text-align: left;"><code>Callable</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Whether an occurrence - the words, the phrase of the list, the bounds of the occurrence - counts in its context; every one if not set</td>
 </tr>
 </tbody>
 </table>
