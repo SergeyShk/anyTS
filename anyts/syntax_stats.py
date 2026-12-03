@@ -584,9 +584,10 @@ class SyntaxStats(Stats):
         Description:
             A periphrasis of a modal or phasal verb with an infinitive (can
             leave, begins to leave) is one clause and one verb phrase of L2SCA, and
-            no coordinate phrase; the check gets an infinitive under xcomp, an
-            infinitive conjunct and an infinitive subject (csubj) of a modal word
-            (is_clause_head); none by default
+            no coordinate phrase; the check gets an infinitive or a finite form
+            under xcomp (the Russian давай пойдём), an infinitive conjunct and an
+            infinitive subject (csubj) of a modal word (is_clause_head); none by
+            default
 
         Arguments:
             word (TreeWord): Word of the tree
@@ -1595,8 +1596,9 @@ def is_clause_head(
         word under acl or advcl, a relative clause (acl:relcl) aside, that is no
         predicate (is_predicate): an attribute (events worthy of the revolution) or
         a comparison (scattered like peas); under
-        xcomp, a finite predicate or an infinitive clause (is_infinitive_clause:
-        wants to leave). A parataxis and a conjunct of a clause head count only
+        xcomp, a finite predicate, unless it makes one predicate with its head by
+        is_infinitive_periphrasis (the Russian давай пойдём), or an infinitive clause
+        (is_infinitive_clause: wants to leave). A parataxis and a conjunct of a clause head count only
         as predicates (is_predicate), so a parenthetical adverb is no clause, and
         neither is a parenthetical verb (is_parenthetical: seems), nor an
         infinitive conjunct or an infinitive subject (csubj) by the check
@@ -1668,7 +1670,10 @@ def _climb_to_clause(
         if dep != "conj":
             if dep == "xcomp":
                 if form == "Fin":
-                    return True, False
+                    # A finite form of a periphrasis is part of the predicate of its head (давай пойдём)
+                    return not (
+                        is_infinitive_periphrasis and is_infinitive_periphrasis(word)
+                    ), False
                 completed = (
                     _completed_word(
                         word,

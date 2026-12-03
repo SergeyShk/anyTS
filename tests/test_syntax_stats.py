@@ -2810,6 +2810,21 @@ def test_short_forms_by_the_hook():
         is_participle_clause(short[1], "Fin")
 
 
+def test_finite_complement_of_a_periphrasis():
+    # Давай пойдём: a finite form under xcomp heads a clause unless the hook of periphrases takes it
+    words = tree(
+        document(
+            ["Давай", "пойдём"],
+            [0, 1],
+            ["root", "xcomp"],
+            upos=["VERB", "VERB"],
+            feats=["VerbForm=Fin", "VerbForm=Fin"],
+        )
+    )
+    assert is_clause_head(words[1])
+    assert not is_clause_head(words[1], lambda word: word.head.form == "Давай")
+
+
 def test_participle_used_as_a_noun_is_no_clause():
     """A participle with only a preposition and a determiner is a noun, with an argument a clause"""
     words = tree(
