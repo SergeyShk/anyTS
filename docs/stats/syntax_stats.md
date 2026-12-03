@@ -282,23 +282,23 @@ The lengths of the coordination chains, in the order of their first words. A cha
 
 <!-- --8<-- [start:is_clause_head] -->
 ``` {.python .signature}
-is_clause_head(word, is_infinitive_periphrasis=None, auxiliary_form=None)
+is_clause_head(word, is_infinitive_periphrasis=None, verb_form=None)
 ```
 
-Checks whether a word heads a clause: the head of the sentence or a word with `ccomp`, `advcl`, `acl`, `csubj` or `parataxis` (`anyts.constants.CLAUSE_DEPS`, subtypes included) whose predicate (`predicate_form`, so `has been built` is finite) is not a participle, a converb or a gerund (`NONFINITE_CLAUSE_FORMS`, counted apart), nor an infinitive under `acl`, nor a word under `acl` or `advcl`, a relative clause (`acl:relcl`) aside, that is no predicate (`is_predicate`): an attribute (*events worthy of the revolution*) or a comparison (*scattered like peas*); under `xcomp`, a finite predicate or an infinitive clause (`is_infinitive_clause`). A `parataxis` and a conjunct of a clause head count only as predicates (`is_predicate`), and a parenthetical verb (`is_parenthetical`: `seems`) is no clause; an infinitive conjunct and an infinitive subject (`csubj`) are no clause by the check `is_infinitive_periphrasis`, since a model may attach the infinitive of a periphrasis to its verb as `conj` and to a modal word as `csubj`. A conjunct past such an infinitive is a clause only when a predicate on the way that is no infinitive has a subject of its own (`he must leave and she stayed`); a loop of conjuncts is no clause.
+Checks whether a word heads a clause: the head of the sentence or a word with `ccomp`, `advcl`, `acl`, `csubj` or `parataxis` (`anyts.constants.CLAUSE_DEPS`, subtypes included) whose predicate (`predicate_form`, so `has been built` is finite) is not a participle, a converb or a gerund (`NONFINITE_CLAUSE_FORMS`, counted apart), nor an infinitive under `acl`, nor a word under `acl` or `advcl`, a relative clause (`acl:relcl`) aside, that is no predicate (`is_predicate`): an attribute (*events worthy of the revolution*) or a comparison (*scattered like peas*); under `xcomp`, a finite predicate, unless it makes one predicate with its head by `is_infinitive_periphrasis` (the Russian *давай пойдём*), or an infinitive clause (`is_infinitive_clause`). A `parataxis` and a conjunct of a clause head count only as predicates (`is_predicate`), and a parenthetical verb (`is_parenthetical`: `seems`) is no clause; an infinitive conjunct and an infinitive subject (`csubj`) are no clause by the check `is_infinitive_periphrasis`, since a model may attach the infinitive of a periphrasis to its verb as `conj` and to a modal word as `csubj`. A conjunct past such an infinitive is a clause only when a predicate on the way that is no infinitive has a subject of its own (`he must leave and she stayed`); a loop of conjuncts is no clause.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
 | `is_infinitive_periphrasis` | `Callable[[TreeWord], bool]` | `None` | Whether an infinitive makes one predicate with its head; none by default |
-| `auxiliary_form` | `Callable[[TreeWord], str]` | `None` | Verb form of an auxiliary without `VerbForm` (`predicate_form`); none by default |
+| `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word (`predicate_form`); the feature `VerbForm` by default |
 
-A check of a periphrasis or a form of an auxiliary that is not callable raises `SourceTypeError`.
+A check of a periphrasis or a verb form that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:is_clause_head] -->
 
 <!-- --8<-- [start:is_infinitive_clause] -->
 ``` {.python .signature}
-is_infinitive_clause(word, is_infinitive_periphrasis=None, is_clause_head=None, auxiliary_form=None)
+is_infinitive_clause(word, is_infinitive_periphrasis=None, is_clause_head=None, verb_form=None)
 ```
 
 Checks whether an infinitive complement heads a clause of its own: an infinitive (`predicate_form`, so `to be chosen` is one) under `xcomp` (*wants to leave*), unless the language check `is_infinitive_periphrasis` says it makes one predicate with its head (*can leave*, *begins to leave*), or the word it completes, the first one up its chain of non-finite complements under `xcomp` (*kept trying to leave*, *seemed able to leave*) and of the infinitives of a periphrasis that a model attaches as `conj` or `csubj`, heads no clause by the check `is_clause_head`: an infinitive in a participial phrase or under an infinitive under `acl` (*trying to leave*, *the wish to try to leave*) belongs to that phrase. A ClearNLP parse hangs an infinitive after a predicative adjective on an `acomp` or `oprd` (*is ready to leave*), which heads no clause, so that infinitive is none.
@@ -308,9 +308,9 @@ Checks whether an infinitive complement heads a clause of its own: an infinitive
 | `word` | `TreeWord` | - | Word of the tree |
 | `is_infinitive_periphrasis` | `Callable[[TreeWord], bool]` | `None` | Whether an infinitive makes one predicate with its head; none by default |
 | `is_clause_head` | `Callable[[TreeWord], bool]` | `None` | Whether a word heads a clause; `is_clause_head` of the module with the hooks of this check if not given |
-| `auxiliary_form` | `Callable[[TreeWord], str]` | `None` | Verb form of an auxiliary without `VerbForm` (`predicate_form`); none by default |
+| `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word (`predicate_form`); the feature `VerbForm` by default |
 
-A check or a form of an auxiliary that is not callable raises `SourceTypeError`.
+A check or a verb form that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:is_infinitive_clause] -->
 
 </div>
@@ -324,7 +324,7 @@ A check or a form of an auxiliary that is not callable raises `SourceTypeError`.
 
 <!-- --8<-- [start:is_subordinate_clause_head] -->
 ``` {.python .signature}
-is_subordinate_clause_head(word, is_clause_head=None, auxiliary_form=None, subordinating_marks=(), is_subordinating_mark=None)
+is_subordinate_clause_head(word, is_clause_head=None, verb_form=None, subordinating_marks=(), is_subordinating_mark=None)
 ```
 
 Checks whether a word heads a subordinate clause: a clause head by the check `is_clause_head` with `ccomp`, `advcl`, `acl` or `csubj` (`SUBORDINATE_CLAUSE_DEPS`), or `xcomp` (a complement a model attaches as `xcomp`), or a conjunct of one, by the relation of the first word up its chain of conjuncts; neither the predicate of that word nor its own is an infinitive, which heads an infinitive clause, counted apart, and a finite conjunct with a subject of its own of an infinitive takes the kind of the clause of the first word above the infinitives that is none. A conjunct or a parataxis with a subordinating mark (`is_subordinating_mark`) heads a subordinate clause, since a model may attach a clause of *because* as `conj`, and so do its conjuncts with a subject and a coordinating conjunction of their own (*for he was tired and she slept*) - the conjunction may hang on the clause before them, as ClearNLP attaches it; the others take the kind of the clause the marked one hangs on, as a model attaches the predicates of that clause to it as well.
@@ -333,11 +333,11 @@ Checks whether a word heads a subordinate clause: a clause head by the check `is
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
 | `is_clause_head` | `Callable[[TreeWord], bool]` | `None` | Whether a word heads a clause; `is_clause_head` of the module with the hooks of this check if not given |
-| `auxiliary_form` | `Callable[[TreeWord], str]` | `None` | Verb form of an auxiliary without `VerbForm` (`predicate_form`); none by default |
+| `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word (`predicate_form`); the feature `VerbForm` by default |
 | `subordinating_marks` | `Collection[str]` | `()` | Subordinating conjunctions in lower case, the words of a fixed expression after a space; none by default |
 | `is_subordinating_mark` | `Callable[[TreeWord], bool]` | `None` | Whether a mark is a subordinating conjunction; `is_subordinating_mark` of the module with `subordinating_marks` if not given |
 
-A check or a form of an auxiliary that is not callable and marks that are not a collection of strings raise `SourceTypeError`.
+A check or a verb form that is not callable and marks that are not a collection of strings raise `SourceTypeError`.
 <!-- --8<-- [end:is_subordinate_clause_head] -->
 
 <!-- --8<-- [start:is_subordinating_mark] -->
@@ -366,7 +366,7 @@ Marks that are not a collection of strings raise `SourceTypeError`.
 
 <!-- --8<-- [start:is_infinitive_clause_head] -->
 ``` {.python .signature}
-is_infinitive_clause_head(word, is_clause_head=None, auxiliary_form=None, subordinating_marks=(), is_subordinating_mark=None)
+is_infinitive_clause_head(word, is_clause_head=None, verb_form=None, subordinating_marks=(), is_subordinating_mark=None)
 ```
 
 Checks whether a word heads an infinitive clause: a clause head by the check `is_clause_head` whose own predicate is an infinitive, under `xcomp` or a relation of `SUBORDINATE_CLAUSE_DEPS` (*wants to leave*, *asked him to leave*, *came to help*, *it is hard to say*) or a conjunct of one, the first word up its chain of conjuncts deciding as in `is_subordinate_clause_head`; an infinitive under `conj` or `parataxis` with a subordinating mark, or an infinitive conjunct of it, heads one too (*came , in order to help*). Such a clause is counted apart from the subordinate ones, as grammars of many languages take it for a part of a simple sentence.
@@ -375,11 +375,11 @@ Checks whether a word heads an infinitive clause: a clause head by the check `is
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
 | `is_clause_head` | `Callable[[TreeWord], bool]` | `None` | Whether a word heads a clause; `is_clause_head` of the module with the hooks of this check if not given |
-| `auxiliary_form` | `Callable[[TreeWord], str]` | `None` | Verb form of an auxiliary without `VerbForm` (`predicate_form`); none by default |
+| `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word (`predicate_form`); the feature `VerbForm` by default |
 | `subordinating_marks` | `Collection[str]` | `()` | Subordinating conjunctions in lower case, the words of a fixed expression after a space; none by default |
 | `is_subordinating_mark` | `Callable[[TreeWord], bool]` | `None` | Whether a mark is a subordinating conjunction; `is_subordinating_mark` of the module with `subordinating_marks` if not given |
 
-A check or a form of an auxiliary that is not callable and marks that are not a collection of strings raise `SourceTypeError`.
+A check or a verb form that is not callable and marks that are not a collection of strings raise `SourceTypeError`.
 <!-- --8<-- [end:is_infinitive_clause_head] -->
 
 </div>
@@ -466,6 +466,21 @@ Checks whether a word is a complement with a preposition: a word with the relati
 <!-- --8<-- [start:SyntaxStats-participle_clauses] -->
 The clauses headed by the words of the hook `is_participle_clause`; the length of a clause is the number of the words of the phrase of its head (`phrase_len`), so each of the homogeneous clauses counts alone.
 <!-- --8<-- [end:SyntaxStats-participle_clauses] -->
+
+<!-- --8<-- [start:is_participle_clause] -->
+``` {.python .signature}
+is_participle_clause(word, verb_form=None)
+```
+
+Checks whether a word heads a participial clause: a participle (`Part` by the language hook `verb_form`) that is not the head of the sentence, has no auxiliary or copula (*has been built* is a predicate) and has a dependent besides `cc`, `conj`, `parataxis` and `punct` and besides the `case` and `det` of a participle used as a noun (`anyts.constants.NOMINAL_FUNCTION_DEPS`: *between the dying and the rising*). `SyntaxStats.is_participle_clause` calls it with its hook `verb_form`.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `word` | `TreeWord` | - | Word of the tree |
+| `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word; the feature `VerbForm` by default |
+
+A hook that is not callable raises `SourceTypeError`.
+<!-- --8<-- [end:is_participle_clause] -->
 
 </div>
 
@@ -737,15 +752,15 @@ The words of the phrase of a word in the order of the text: its subtree (`get_su
 
 <!-- --8<-- [start:predicate_form] -->
 ``` {.python .signature}
-predicate_form(word, auxiliary_form=None)
+predicate_form(word, verb_form=None)
 ```
 
-The verb form of a predicate by the forms (`VerbForm`) of its auxiliaries and copulas (`aux` and `cop` with their subtypes, `anyts.constants.AUXILIARY_DEPS`), as Universal Dependencies annotates them. A finite auxiliary makes the predicate finite wherever it stands (*had arrived*, the German *gekommen sein wird*); otherwise the first auxiliary decides (*to have gone* is an infinitive, *being chosen* a gerund), and without auxiliaries the word itself. A past participle auxiliary counts as finite, since it follows a finite one the parser may attach to another word (*had been chosen*); a present participle (*having eaten*) does not. A ClearNLP parse has no copula relation: its copula heads the clause with its own form, and its passive auxiliary `auxpass` is not read. An auxiliary the model leaves without a form is read by the language hook `auxiliary_form`, which gives its form or an empty string to skip it; without the hook it is skipped. A word with no verb form gives an empty string.
+The verb form of a predicate by the forms (`VerbForm`) of its auxiliaries and copulas (`aux` and `cop` with their subtypes, `anyts.constants.AUXILIARY_DEPS`), as Universal Dependencies annotates them. A finite auxiliary makes the predicate finite wherever it stands (*had arrived*, the German *gekommen sein wird*); otherwise the first auxiliary decides (*to have gone* is an infinitive, *being chosen* a gerund), and without auxiliaries the word itself. A past participle auxiliary counts as finite, since it follows a finite one the parser may attach to another word (*had been chosen*); a present participle (*having eaten*) does not. A ClearNLP parse has no copula relation: its copula heads the clause with its own form, and its passive auxiliary `auxpass` is not read. The forms are read by the language hook `verb_form`, the feature `VerbForm` by default: a language gives the form of an auxiliary the model leaves without one, or reads a form otherwise (a Russian short participle is finite); an auxiliary with no form is skipped. A word with no verb form gives an empty string.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
-| `auxiliary_form` | `Callable[[TreeWord], str]` | `None` | Verb form of an auxiliary without `VerbForm` |
+| `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word; the feature `VerbForm` by default |
 
 A hook that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:predicate_form] -->
@@ -755,6 +770,11 @@ A hook that is not callable raises `SourceTypeError`.
     ``` python
     from anyts.document import get_tree, to_document
     from anyts.syntax_stats import predicate_form
+
+
+    def verb_form(word):
+        return word.feats.get("VerbForm", "") or ("Inf" if word.form.lower() == "have" else "")
+
 
     document = to_document("She had been chosen")
     document.set_columns(
@@ -770,7 +790,7 @@ A hook that is not callable raises `SourceTypeError`.
         feats=[None, None, "VerbForm=Part"], head=[3, 3, 0], deprel=["mark", "aux", "root"]
     )
     gone = get_tree(document).words[2]
-    predicate_form(gone), predicate_form(gone, lambda aux: "Inf" if aux.form.lower() == "have" else "")
+    predicate_form(gone), predicate_form(gone, verb_form)
     ```
 
 === "Result"
@@ -784,14 +804,17 @@ A hook that is not callable raises `SourceTypeError`.
 
 <!-- --8<-- [start:is_predicate] -->
 ``` {.python .signature}
-is_predicate(word)
+is_predicate(word, verb_form=None)
 ```
 
-Checks whether a word can be the predicate of its clause: a verb (`VERB`, `AUX`), a word with a subject of its own (`nsubj`, `csubj` and their subtypes, `anyts.constants.SUBJECT_DEPS`) or with a copula (`cop`), so the nominal predicate of `he is tall` and of a language that drops the subject passes and a parenthetical adverb (`of course`) does not.
+Checks whether a word can be the predicate of its clause: a verb (`VERB`, `AUX`), a word in a finite form by the language hook `verb_form` (a Russian short form), a word with a subject of its own (`nsubj`, `csubj` and their subtypes, `anyts.constants.SUBJECT_DEPS`) or with a copula (`cop`), so the nominal predicate of `he is tall` and of a language that drops the subject passes and a parenthetical adverb (`of course`) does not.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word; the feature `VerbForm` by default |
+
+A hook that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:is_predicate] -->
 
 ## Parenthetical words { #is_parenthetical }
@@ -857,14 +880,14 @@ A language library subclasses `SyntaxStats`. The hooks of a word get a `TreeWord
 | Hook | Kind | Description |
 | :--- | :--- | :---------- |
 | `parse(source)` | method | Document of the source, from `Stats`; a library sets it to parse and annotate a string in its language |
-| `is_clause_head(word)` | method | Whether a word heads a clause; by default `is_clause_head` of the module with the hooks `is_infinitive_periphrasis` and `auxiliary_form` |
-| `is_infinitive_periphrasis(word)` | method | Whether an infinitive under `xcomp`, an infinitive conjunct or an infinitive subject (`csubj`) of a modal word makes one predicate with its head, a modal or phasal verb (*can leave*, *begins to leave*): one clause and one verb phrase, and no coordinate phrase; none by default |
-| `auxiliary_form(word)` | method | Verb form the checks of the clauses read for an auxiliary or a copula without `VerbForm` (`predicate_form`); by default an empty string, which skips it |
-| `is_subordinate_clause_head(word)` | method | Whether a clause head heads a subordinate clause, asked only of the words of `is_clause_head`; by default `is_subordinate_clause_head` of the module over the hooks `is_clause_head`, `auxiliary_form` and `is_subordinating_mark` |
-| `is_infinitive_clause_head(word)` | method | Whether a clause head heads an infinitive clause (*wants to leave*, *came to help*), counted apart from the subordinate ones; by default `is_infinitive_clause_head` of the module over the hooks `is_clause_head`, `auxiliary_form` and `is_subordinating_mark` |
+| `is_clause_head(word)` | method | Whether a word heads a clause; by default `is_clause_head` of the module with the hooks `is_infinitive_periphrasis` and `verb_form` |
+| `is_infinitive_periphrasis(word)` | method | Whether an infinitive or a finite form under `xcomp`, an infinitive conjunct or an infinitive subject (`csubj`) of a modal word makes one predicate with its head, a modal or phasal verb (*can leave*, *begins to leave*): one clause and one verb phrase, and no coordinate phrase; none by default |
+| `verb_form(word)` | method | Verb form the checks of predicates and clauses read for a word and its auxiliaries (`predicate_form`, `is_predicate`, `is_participle_clause`): by default the feature `VerbForm`; an empty string is no verb form |
+| `is_subordinate_clause_head(word)` | method | Whether a clause head heads a subordinate clause, asked only of the words of `is_clause_head`; by default `is_subordinate_clause_head` of the module over the hooks `is_clause_head`, `verb_form` and `is_subordinating_mark` |
+| `is_infinitive_clause_head(word)` | method | Whether a clause head heads an infinitive clause (*wants to leave*, *came to help*), counted apart from the subordinate ones; by default `is_infinitive_clause_head` of the module over the hooks `is_clause_head`, `verb_form` and `is_subordinating_mark` |
 | `is_subordinating_mark(word)` | method | Whether a mark of a conjunct or a parataxis is a subordinating conjunction, which makes it a subordinate clause (an infinitive one with an infinitive); by default `is_subordinating_mark` of the module with `subordinating_marks`; a library reads the context of a word that is a conjunction and a pronoun |
 | `is_prep_complement(word)` | method | Whether a word is a link of a prepositional chain; by default `is_prep_complement` of the module. It gets the words of `sents` on first use |
-| `is_participle_clause(word)` | method | Whether a word heads a participial clause; by default a participle that is not the head of the sentence, has no auxiliary or copula and has a dependent (`calc_valency`) besides the `case` and `det` of a participle used as a noun (`anyts.constants.NOMINAL_FUNCTION_DEPS`: *between the dying and the rising*) |
+| `is_participle_clause(word)` | method | Whether a word heads a participial clause; by default `is_participle_clause` of the module with the hook `verb_form` |
 | `is_passive(word)` | method | Whether a word is a passive verb form; by default `is_passive` of the module |
 | `is_agentless(word)` | method | Whether a passive form has no agent; by default the hook `is_passive` without an agent (`has_agent` of the module) |
 | `is_negation(word)` | method | Whether a word is a word of negation; by default `Polarity=Neg` or a word of `negation_words`, a conjunction excluded |
