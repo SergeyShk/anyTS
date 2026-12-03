@@ -603,11 +603,11 @@ class SyntaxStats(Stats):
 
         Description:
             The form the checks of predicates and clauses read for a word and its
-            auxiliaries and copulas (predicate_form, is_predicate): the feature
-            VerbForm by default; a language gives the form of an auxiliary the
-            model leaves without one, or reads a form otherwise (a short participle
-            is a finite predicate in Russian). An empty string is no verb form: an
-            auxiliary with it is skipped
+            auxiliaries and copulas (predicate_form, is_predicate,
+            is_participle_clause): the feature VerbForm by default; a language
+            gives the form of an auxiliary the model leaves without one, or reads a
+            form otherwise (a short participle is a finite predicate in Russian). An
+            empty string is no verb form: an auxiliary with it is skipped
 
         Arguments:
             word (TreeWord): Word of the tree
@@ -1851,7 +1851,10 @@ def _in_periphrasis(
     verb_form: Callable[[TreeWord], str] | None,
 ) -> bool:
     """Whether an infinitive makes one predicate with its head (is_infinitive_periphrasis),
-    itself or through the infinitive conjuncts above it, as is_clause_head asks"""
+    itself or through the infinitive conjuncts above it, or a finite form under xcomp does,
+    as is_clause_head asks"""
+    if _base_dep(word) == "xcomp" and _predicate_form(word, verb_form) == "Fin":
+        return is_infinitive_periphrasis(word)
     seen = set()
     current: TreeWord | None = word
     while (

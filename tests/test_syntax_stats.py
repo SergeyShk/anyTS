@@ -2812,17 +2812,53 @@ def test_short_forms_by_the_hook():
 
 def test_finite_complement_of_a_periphrasis():
     # Давай пойдём: a finite form under xcomp heads a clause unless the hook of periphrases takes it
-    words = tree(
-        document(
-            ["Давай", "пойдём"],
-            [0, 1],
-            ["root", "xcomp"],
-            upos=["VERB", "VERB"],
-            feats=["VerbForm=Fin", "VerbForm=Fin"],
-        )
+    doc = document(
+        ["Давай", "пойдём"],
+        [0, 1],
+        ["root", "xcomp"],
+        upos=["VERB", "VERB"],
+        feats=["VerbForm=Fin", "VerbForm=Fin"],
     )
+    words = tree(doc)
     assert is_clause_head(words[1])
     assert not is_clause_head(words[1], lambda word: word.head.form == "Давай")
+
+    class Russian(SyntaxStats):
+        def is_infinitive_periphrasis(self, word):
+            return word.head.form == "Давай"
+
+    stats = Russian(doc)
+    assert (stats.n_clauses, stats.n_verb_phrases) == (1, 1)
+
+
+def test_short_forms_of_a_parataxis_and_an_adverbial_clause():
+    # Не могу: высок очень; пришёл, хоть и болен: a short form is a predicate by the hook
+    words = tree(
+        document(
+            ["Не", "могу", "высок", "пришёл", "хоть", "болен"],
+            [2, 0, 2, 2, 6, 4],
+            ["advmod", "root", "parataxis", "conj", "mark", "advcl"],
+            upos=["PART", "VERB", "ADJ", "VERB", "SCONJ", "ADJ"],
+            feats=["", "VerbForm=Fin", "Variant=Short", "VerbForm=Fin", "", "Variant=Short"],
+        )
+    )
+    assert not is_clause_head(words[2]) and is_clause_head(words[2], verb_form=short_is_finite)
+    assert not is_clause_head(words[5]) and is_clause_head(words[5], verb_form=short_is_finite)
+
+
+def test_participle_clauses_by_the_hook_of_the_class():
+    class Russian(SyntaxStats):
+        def verb_form(self, word):
+            return short_is_finite(word)
+
+    doc = document(
+        ["дом", "построен", "в", "лесу"],
+        [0, 1, 4, 2],
+        ["root", "acl", "case", "obl"],
+        upos=["NOUN", "VERB", "ADP", "NOUN"],
+        feats=["Case=Nom", "Variant=Short|VerbForm=Part", "", ""],
+    )
+    assert (SyntaxStats(doc).n_participle_clauses, Russian(doc).n_participle_clauses) == (1, 0)
 
 
 def test_participle_used_as_a_noun_is_no_clause():
