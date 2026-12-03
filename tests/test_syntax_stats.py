@@ -35,6 +35,7 @@ from anyts.syntax_stats import (
     is_infinitive_clause,
     is_infinitive_clause_head,
     is_parenthetical,
+    is_participle_clause,
     is_passive,
     is_predicate,
     is_prep_complement,
@@ -185,19 +186,21 @@ def test_predicate_form_of_a_finite_auxiliary_after_another():
     assert predicate_form(words[2]) == "Fin"
 
 
-def test_predicate_form_of_an_auxiliary_without_a_form():
+def test_predicate_form_by_the_hook():
+    # The hook reads every form: an auxiliary the model leaves without one, a form read otherwise
     word = predicate(["habéis", "llegado"], ["aux"], ["", "VerbForm=Part"])
-    assert predicate_form(word, lambda aux: "Fin") == "Fin"
-    assert predicate_form(word, lambda aux: "") == "Part"
+    assert predicate_form(word, finite_by_ending) == "Fin"
+    assert predicate_form(word, infinitive_by_form) == "Part"
     word = predicate(["á", "haber", "llegado"], ["aux", "aux"], ["", "VerbForm=Inf", ""])
-    assert predicate_form(word, lambda aux: "Fin" if aux.form == "habéis" else "") == "Inf"
-    with_form = predicate(["had", "arrived"], ["aux"], ["VerbForm=Fin", "VerbForm=Part"])
-    assert predicate_form(with_form, lambda aux: pytest.fail("read by its form")) == "Fin"
+    assert predicate_form(word, finite_by_ending) == "Inf"
+    short = predicate(["построен"], [], ["VerbForm=Part|Variant=Short"])
+    assert predicate_form(short) == "Part"
+    assert predicate_form(short, short_is_finite) == "Fin"
 
 
 def test_predicate_form_hook_must_be_callable():
     with pytest.raises(
-        SourceTypeError, match=r"^The verb form of an auxiliary must be callable, not str$"
+        SourceTypeError, match=r"^The verb form of a word must be callable, not str$"
     ):
         predicate_form(predicate(["arrived"], [], ["VerbForm=Part"]), "Fin")
 
@@ -678,6 +681,9 @@ def test_is_predicate():
         )
     )
     assert [word.form for word in words if is_predicate(word)] == ["is", "tall"]
+    # A short form is a predicate by the hook of the language: упитаны
+    word = tree(parse(["упитаны"], [0], ["ROOT"], ["Variant=Short"], pos=["ADJ"]))[0]
+    assert not is_predicate(word) and is_predicate(word, short_is_finite)
 
 
 def test_is_parenthetical():
@@ -2016,8 +2022,13 @@ def test_default_clause_heads_by_the_form_of_the_predicate():
 
 
 def finite_by_ending(word):
-    """Form of an auxiliary without VerbForm: habéis is finite"""
-    return "Fin" if word.form == "habéis" else ""
+    """Verb form of a word: VerbForm, and habéis, which the model leaves without one, finite"""
+    return word.feats.get("VerbForm", "") or ("Fin" if word.form == "habéis" else "")
+
+
+def short_is_finite(word):
+    """Verb form of a word as Russian reads it: a short form is finite"""
+    return "Fin" if word.feats.get("Variant") == "Short" else word.feats.get("VerbForm", "")
 
 
 def test_clause_heads_by_the_form_of_an_auxiliary():
@@ -2031,24 +2042,24 @@ def test_clause_heads_by_the_form_of_an_auxiliary():
     )
     words = tree(doc)
     assert not is_clause_head(words[4]) and not is_subordinate_clause_head(words[4])
-    assert is_clause_head(words[4], auxiliary_form=finite_by_ending)
-    assert is_subordinate_clause_head(words[4], auxiliary_form=finite_by_ending)
+    assert is_clause_head(words[4], verb_form=finite_by_ending)
+    assert is_subordinate_clause_head(words[4], verb_form=finite_by_ending)
     assert is_subordinate_clause_head(
-        words[4], lambda word: is_clause_head(word, auxiliary_form=finite_by_ending)
+        words[4], lambda word: is_clause_head(word, verb_form=finite_by_ending)
     )
 
     class Spanish(SyntaxStats):
-        def auxiliary_form(self, word):
+        def verb_form(self, word):
             return finite_by_ending(word)
 
-    assert DEFAULT.auxiliary_form(words[3]) == ""
+    assert DEFAULT.verb_form(words[3]) == ""
     assert (SyntaxStats(doc).n_clauses, SyntaxStats(doc).n_subordinate_clauses) == (1, 0)
     assert (Spanish(doc).n_clauses, Spanish(doc).n_subordinate_clauses) == (2, 1)
 
 
 def infinitive_by_form(word):
-    """Form of an auxiliary without VerbForm: haber is an infinitive"""
-    return "Inf" if word.form == "haber" else ""
+    """Verb form of a word: VerbForm, and haber, which the model leaves without one, an infinitive"""
+    return word.feats.get("VerbForm", "") or ("Inf" if word.form == "haber" else "")
 
 
 def test_infinitive_clauses_by_the_form_of_an_auxiliary():
@@ -2063,9 +2074,9 @@ def test_infinitive_clauses_by_the_form_of_an_auxiliary():
         )
     )
     assert not is_infinitive_clause(words[2]) and not is_infinitive_clause_head(words[2])
-    assert is_infinitive_clause(words[2], auxiliary_form=infinitive_by_form)
-    assert is_infinitive_clause_head(words[2], auxiliary_form=infinitive_by_form)
-    assert is_clause_head(words[2], auxiliary_form=infinitive_by_form)
+    assert is_infinitive_clause(words[2], verb_form=infinitive_by_form)
+    assert is_infinitive_clause_head(words[2], verb_form=infinitive_by_form)
+    assert is_clause_head(words[2], verb_form=infinitive_by_form)
     # a complement of a non-finite complement: llegado completes the word above it
     words = tree(
         parse(
@@ -2076,7 +2087,7 @@ def test_infinitive_clauses_by_the_form_of_an_auxiliary():
             pos=["VERB", "VERB", "AUX", "VERB"],
         )
     )
-    assert is_infinitive_clause(words[3], auxiliary_form=infinitive_by_form)
+    assert is_infinitive_clause(words[3], verb_form=infinitive_by_form)
     # Sé que habéis querido ir: ir completes querido, finite by habéis without a form
     words = tree(
         parse(
@@ -2088,8 +2099,8 @@ def test_infinitive_clauses_by_the_form_of_an_auxiliary():
         )
     )
     assert not is_infinitive_clause(words[4]) and not is_infinitive_clause_head(words[4])
-    assert is_infinitive_clause(words[4], auxiliary_form=finite_by_ending)
-    assert is_infinitive_clause_head(words[4], auxiliary_form=finite_by_ending)
+    assert is_infinitive_clause(words[4], verb_form=finite_by_ending)
+    assert is_infinitive_clause_head(words[4], verb_form=finite_by_ending)
     # ir completes querido under xcomp of a participle, finite by habéis without a form
     words = tree(
         parse(
@@ -2101,8 +2112,8 @@ def test_infinitive_clauses_by_the_form_of_an_auxiliary():
         )
     )
     assert not is_infinitive_clause(words[5]) and not is_clause_head(words[5])
-    assert is_infinitive_clause(words[5], auxiliary_form=finite_by_ending)
-    assert is_clause_head(words[5], auxiliary_form=finite_by_ending)
+    assert is_infinitive_clause(words[5], verb_form=finite_by_ending)
+    assert is_clause_head(words[5], verb_form=finite_by_ending)
 
 
 def test_infinitive_clauses_by_the_hook_of_the_class():
@@ -2114,10 +2125,10 @@ def test_infinitive_clauses_by_the_hook_of_the_class():
         ["VerbForm=Fin", "", "VerbForm=Part"],
         pos=["VERB", "AUX", "VERB"],
     )
-    assert not is_subordinate_clause_head(tree(doc)[2], auxiliary_form=infinitive_by_form)
+    assert not is_subordinate_clause_head(tree(doc)[2], verb_form=infinitive_by_form)
 
     class Hooked(SyntaxStats):
-        def auxiliary_form(self, word):
+        def verb_form(self, word):
             return infinitive_by_form(word)
 
     stats = Hooked(doc)
@@ -2127,15 +2138,15 @@ def test_infinitive_clauses_by_the_hook_of_the_class():
 @pytest.mark.parametrize(
     "check",
     [
-        lambda word: is_clause_head(word, auxiliary_form="Fin"),
-        lambda word: is_infinitive_clause(word, auxiliary_form="Fin"),
-        lambda word: is_subordinate_clause_head(word, auxiliary_form="Fin"),
-        lambda word: is_infinitive_clause_head(word, auxiliary_form="Fin"),
+        lambda word: is_clause_head(word, verb_form="Fin"),
+        lambda word: is_infinitive_clause(word, verb_form="Fin"),
+        lambda word: is_subordinate_clause_head(word, verb_form="Fin"),
+        lambda word: is_infinitive_clause_head(word, verb_form="Fin"),
     ],
 )
 def test_form_of_an_auxiliary_must_be_callable(check):
     with pytest.raises(
-        SourceTypeError, match=r"^The verb form of an auxiliary must be callable, not str$"
+        SourceTypeError, match=r"^The verb form of a word must be callable, not str$"
     ):
         check(tree(parse(["Yes"], [0], ["ROOT"]))[0])
 
@@ -2759,6 +2770,44 @@ def test_phrase_leaves_out_the_homogeneous_phrases():
     assert (subtree_len(written), phrase_len(written), phrase_len(sent)) == (7, 3, 3)
     assert [word.form for word in get_phrase(written)] == ["written", "at", "home"]
     assert SyntaxStats(doc).mean_participle_clause_len == 3.0
+
+
+def test_short_forms_by_the_hook():
+    # Они бегают и упитаны, дом, построенный в лесу: a short form heads a clause of its own and no
+    # participial clause, by the verb form the language reads
+    words = tree(
+        document(
+            ["Они", "бегают", "и", "упитаны", "дом", "построенный", "в", "лесу"],
+            [2, 0, 4, 2, 2, 5, 8, 6],
+            ["nsubj", "root", "cc", "conj", "obj", "acl", "case", "obl"],
+            upos=["PRON", "VERB", "CCONJ", "ADJ", "NOUN", "VERB", "ADP", "NOUN"],
+            feats=[
+                "Case=Nom",
+                "VerbForm=Fin",
+                "",
+                "Variant=Short",
+                "Case=Acc",
+                "VerbForm=Part",
+                "",
+                "",
+            ],
+        )
+    )
+    assert not is_clause_head(words[3]) and is_clause_head(words[3], verb_form=short_is_finite)
+    assert is_participle_clause(words[5]) and is_participle_clause(words[5], short_is_finite)
+    short = tree(
+        document(
+            ["дом", "построен", "в", "лесу"],
+            [0, 1, 4, 2],
+            ["root", "acl", "case", "obl"],
+            upos=["NOUN", "VERB", "ADP", "NOUN"],
+            feats=["Case=Nom", "Variant=Short|VerbForm=Part", "", ""],
+        )
+    )
+    assert is_participle_clause(short[1]) and not is_participle_clause(short[1], short_is_finite)
+    assert not is_clause_head(short[1]) and is_clause_head(short[1], verb_form=short_is_finite)
+    with pytest.raises(SourceTypeError, match=r"^The verb form of a word must be callable"):
+        is_participle_clause(short[1], "Fin")
 
 
 def test_participle_used_as_a_noun_is_no_clause():

@@ -179,7 +179,7 @@ class SyntaxStats(Stats):
     Methods:
         is_clause_head: Whether a word heads a clause
         is_infinitive_periphrasis: Whether an infinitive makes one predicate with its head
-        auxiliary_form: Verb form of an auxiliary without the feature VerbForm
+        verb_form: Verb form the language reads for a word
         is_subordinate_clause_head: Whether a clause head heads a subordinate clause
         is_infinitive_clause_head: Whether a clause head heads an infinitive clause
         is_subordinating_mark: Whether a mark is a subordinating conjunction
@@ -430,9 +430,7 @@ class SyntaxStats(Stats):
                 for i in predicates
                 if i in word_of
                 and _base_dep(word_of[i]) not in AUXILIARY_DEPS | {"auxpass"}
-                and not _in_periphrasis(
-                    word_of[i], self.is_infinitive_periphrasis, self.auxiliary_form
-                )
+                and not _in_periphrasis(word_of[i], self.is_infinitive_periphrasis, self.verb_form)
             ),
         }
 
@@ -445,8 +443,8 @@ class SyntaxStats(Stats):
         (_inherits_mark), the one whose periphrasis the conjunct hangs on (he must leave and
         she stayed); None for another"""
         if first.index in self._infinitive_heads:
-            return _infinitive_owner(first, self.auxiliary_form)
-        if first.index in marked and not _inherits_mark(word, self.auxiliary_form):
+            return _infinitive_owner(first, self.verb_form)
+        if first.index in marked and not _inherits_mark(word, self.verb_form):
             return _chain_parent(first)
         parent = _chain_parent(word)
         seen = {word.index}
@@ -463,15 +461,15 @@ class SyntaxStats(Stats):
         """Whether an infinitive conjunct makes one predicate with its head by the language check,
         a part of the verb phrase of the first conjunct a model attaches as conj (must leave),
         no member of a coordination"""
-        return _predicate_form(
-            word, self.auxiliary_form
-        ) == "Inf" and self.is_infinitive_periphrasis(word)
+        return _predicate_form(word, self.verb_form) == "Inf" and self.is_infinitive_periphrasis(
+            word
+        )
 
     def _is_attributive(self, word: TreeWord, firsts: Mapping[int, TreeWord | None]) -> bool:
         """Whether a non-finite verb form is an attribute of a noun: under amod or acl, or
         coordinated to one, without an auxiliary or a copula, which L2SCA takes for a part of
         the noun phrase; one with a subject of its own stays a predicate (is_predicate)"""
-        if _predicate_form(word, self.auxiliary_form) not in NONFINITE_CLAUSE_FORMS:
+        if _predicate_form(word, self.verb_form) not in NONFINITE_CLAUSE_FORMS:
             return False
         first = firsts[word.index]
         return _base_dep(first if first is not None else word) in ("acl", "amod") and not any(
@@ -567,7 +565,7 @@ class SyntaxStats(Stats):
 
         Description:
             is_clause_head of the module with the hooks is_infinitive_periphrasis
-            and auxiliary_form
+            and verb_form
 
         Arguments:
             word (TreeWord): Word of the tree
@@ -576,7 +574,7 @@ class SyntaxStats(Stats):
             bool: Result of the check
         """
         return _is_clause_head(
-            word, self.is_infinitive_periphrasis, self.auxiliary_form, self.__dict__.get("_climbs")
+            word, self.is_infinitive_periphrasis, self.verb_form, self.__dict__.get("_climbs")
         )
 
     def is_infinitive_periphrasis(self, word: TreeWord) -> bool:
@@ -598,22 +596,25 @@ class SyntaxStats(Stats):
         """
         return False
 
-    def auxiliary_form(self, word: TreeWord) -> str:
+    def verb_form(self, word: TreeWord) -> str:
         """
-        Getting the verb form of an auxiliary without the feature VerbForm
+        Getting the verb form the language reads for a word
 
         Description:
-            The form the checks of the clauses read for an auxiliary or a copula
-            the model leaves without one (predicate_form); an empty string, which
-            skips the auxiliary, by default
+            The form the checks of predicates and clauses read for a word and its
+            auxiliaries and copulas (predicate_form, is_predicate): the feature
+            VerbForm by default; a language gives the form of an auxiliary the
+            model leaves without one, or reads a form otherwise (a short participle
+            is a finite predicate in Russian). An empty string is no verb form: an
+            auxiliary with it is skipped
 
         Arguments:
-            word (TreeWord): Auxiliary or copula
+            word (TreeWord): Word of the tree
 
         Returns:
-            str: Value of VerbForm, an empty string to skip the auxiliary
+            str: Value of VerbForm, an empty string for no verb form
         """
-        return ""
+        return _verb_form(word)
 
     def is_subordinate_clause_head(self, word: TreeWord) -> bool:
         """
@@ -621,7 +622,7 @@ class SyntaxStats(Stats):
 
         Description:
             is_subordinate_clause_head of the module over the hooks is_clause_head,
-            auxiliary_form and is_subordinating_mark
+            verb_form and is_subordinating_mark
 
         Arguments:
             word (TreeWord): Word of the tree
@@ -633,7 +634,7 @@ class SyntaxStats(Stats):
             word,
             self.is_clause_head,
             self.is_subordinating_mark,
-            self.auxiliary_form,
+            self.verb_form,
             self.__dict__.get("_climbs"),
         )
 
@@ -643,7 +644,7 @@ class SyntaxStats(Stats):
 
         Description:
             is_infinitive_clause_head of the module over the hooks is_clause_head,
-            auxiliary_form and is_subordinating_mark
+            verb_form and is_subordinating_mark
 
         Arguments:
             word (TreeWord): Word of the tree
@@ -655,7 +656,7 @@ class SyntaxStats(Stats):
             word,
             self.is_clause_head,
             self.is_subordinating_mark,
-            self.auxiliary_form,
+            self.verb_form,
             self.__dict__.get("_climbs"),
         )
 
@@ -699,11 +700,7 @@ class SyntaxStats(Stats):
         Checking whether a word heads a participial clause
 
         Description:
-            A participle (VerbForm=Part) that is not the head of the sentence,
-            has no auxiliary or copula (has been built is a predicate) and has a
-            dependent besides cc, conj, parataxis and punct (calc_valency) and
-            besides the case and det of a participle used as a noun (between the
-            dying and the rising)
+            is_participle_clause of the module with the hook verb_form
 
         Arguments:
             word (TreeWord): Word of the tree
@@ -711,14 +708,7 @@ class SyntaxStats(Stats):
         Returns:
             bool: Result of the check
         """
-        if not _has_feature(word, "VerbForm", "Part") or _is_root(word):
-            return False
-        if any(_base_dep(child) in AUXILIARY_DEPS for child in word.children):
-            return False
-        return any(
-            _base_dep(child) not in VALENCY_IGNORED_DEPS | NOMINAL_FUNCTION_DEPS
-            for child in _get_children(word)
-        )
+        return _is_participle_clause(word, self.verb_form)
 
     def is_passive(self, word: TreeWord) -> bool:
         """
@@ -1338,7 +1328,7 @@ def _word_parents(words: Sequence[TreeWord]) -> list[int | None]:
 
 
 @_takes_word
-def predicate_form(word: TreeWord, auxiliary_form: Callable[[TreeWord], str] | None = None) -> str:
+def predicate_form(word: TreeWord, verb_form: Callable[[TreeWord], str] | None = None) -> str:
     """
     Getting the verb form of a predicate
 
@@ -1347,21 +1337,21 @@ def predicate_form(word: TreeWord, auxiliary_form: Callable[[TreeWord], str] | N
         as Universal Dependencies annotates them: Fin when one of them is
         finite or the first one is a past participle (had been chosen),
         otherwise the form of the first one (to have gone is an infinitive),
-        and without them the form of the word itself. An auxiliary without
-        VerbForm is read by the language hook auxiliary_form, which gives its
-        form or an empty string to skip it; without the hook it is skipped
+        and without them the form of the word itself. The forms are read by the
+        language hook verb_form (the feature VerbForm by default); an auxiliary
+        with no form is skipped
 
     Arguments:
         word (TreeWord): Word of the tree
-        auxiliary_form (callable): Verb form of an auxiliary without the feature
-            VerbForm
+        verb_form (callable): Verb form a language reads for a word; the
+            feature VerbForm by default
 
     Returns:
         str: Value of VerbForm (Fin, Inf, Ger, Part and the others of the model),
             an empty string for a word with no verb form
 
     Raises:
-        SourceTypeError: If the word is not a TreeWord or auxiliary_form is not callable
+        SourceTypeError: If the word is not a TreeWord or verb_form is not callable
 
     Example:
         >>> from anyts.document import get_tree, to_document
@@ -1376,16 +1366,16 @@ def predicate_form(word: TreeWord, auxiliary_form: Callable[[TreeWord], str] | N
         >>> predicate_form(arrived), predicate_form(she)
         ('Fin', '')
     """
-    if auxiliary_form is not None:
-        check_callable(auxiliary_form, "verb form of an auxiliary")
+    if verb_form is not None:
+        check_callable(verb_form, "verb form of a word")
+    form_of = verb_form or _verb_form
     auxiliaries = [
         (child, form)
         for child in word.children
-        if _base_dep(child) in AUXILIARY_DEPS
-        and (form := _verb_form(child) or (auxiliary_form(child) if auxiliary_form else ""))
+        if _base_dep(child) in AUXILIARY_DEPS and (form := form_of(child))
     ]
     if not auxiliaries:
-        return _verb_form(word)
+        return form_of(word)
     if any(form == "Fin" for _, form in auxiliaries):
         return "Fin"
     auxiliary, form = auxiliaries[0]
@@ -1483,32 +1473,82 @@ def _chain_sizes(nodes: Iterable[int], links: Iterable[tuple[int, int]]) -> list
 
 
 @_takes_word
-def is_predicate(word: TreeWord) -> bool:
+def is_predicate(word: TreeWord, verb_form: Callable[[TreeWord], str] | None = None) -> bool:
     """
     Checking whether a word can be the predicate of its clause
 
     Description:
-        A verb (VERB, AUX), a word with a subject of its own (nsubj, csubj and
-        their subtypes) or with a copula (cop): the nominal predicate of he is
-        tall and of a language that drops the subject (y estaba cansado) passes,
-        a parenthetical adverb (of course) does not
+        A verb (VERB, AUX), a word in a finite form by the language hook
+        verb_form (a short form in Russian: organized, worthy), a word with a
+        subject of its own (nsubj, csubj and their subtypes) or with a copula
+        (cop): the nominal predicate of he is tall and of a language that drops
+        the subject (y estaba cansado) passes, a parenthetical adverb (of
+        course) does not
 
     Arguments:
         word (TreeWord): Word of the tree
+        verb_form (callable): Verb form a language reads for a word; the
+            feature VerbForm by default
 
     Returns:
         bool: Result of the check
 
     Raises:
-        SourceTypeError: If the word is not a TreeWord
+        SourceTypeError: If the word is not a TreeWord or verb_form is not callable
     """
-    return word.upos in ("VERB", "AUX") or any(
-        _base_dep(child) in SUBJECT_DEPS or _base_dep(child) == "cop"
-        for child in _get_children(word)
+    if verb_form is not None:
+        check_callable(verb_form, "verb form of a word")
+    return (
+        word.upos in ("VERB", "AUX")
+        or (verb_form or _verb_form)(word) == "Fin"
+        or any(
+            _base_dep(child) in SUBJECT_DEPS or _base_dep(child) == "cop"
+            for child in _get_children(word)
+        )
     )
 
 
 _is_predicate = unchecked(is_predicate)
+
+
+@_takes_word
+def is_participle_clause(
+    word: TreeWord, verb_form: Callable[[TreeWord], str] | None = None
+) -> bool:
+    """
+    Checking whether a word heads a participial clause
+
+    Description:
+        A participle (Part by the language hook verb_form) that is not the head
+        of the sentence, has no auxiliary or copula (has been built is a
+        predicate) and has a dependent besides cc, conj, parataxis and punct
+        (calc_valency) and besides the case and det of a participle used as a
+        noun (between the dying and the rising)
+
+    Arguments:
+        word (TreeWord): Word of the tree
+        verb_form (callable): Verb form a language reads for a word; the
+            feature VerbForm by default
+
+    Returns:
+        bool: Result of the check
+
+    Raises:
+        SourceTypeError: If the word is not a TreeWord or verb_form is not callable
+    """
+    if verb_form is not None:
+        check_callable(verb_form, "verb form of a word")
+    if (verb_form or _verb_form)(word) != "Part" or _is_root(word):
+        return False
+    if any(_base_dep(child) in AUXILIARY_DEPS for child in word.children):
+        return False
+    return any(
+        _base_dep(child) not in VALENCY_IGNORED_DEPS | NOMINAL_FUNCTION_DEPS
+        for child in _get_children(word)
+    )
+
+
+_is_participle_clause = unchecked(is_participle_clause)
 
 
 @_takes_word
@@ -1542,7 +1582,7 @@ _is_parenthetical = unchecked(is_parenthetical)
 def is_clause_head(
     word: TreeWord,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None = None,
-    auxiliary_form: Callable[[TreeWord], str] | None = None,
+    verb_form: Callable[[TreeWord], str] | None = None,
 ) -> bool:
     """
     Checking whether a word heads a clause
@@ -1570,34 +1610,32 @@ def is_clause_head(
         word (TreeWord): Word of the tree
         is_infinitive_periphrasis (callable): Whether an infinitive makes one
             predicate with its head (is_infinitive_clause); none by default
-        auxiliary_form (callable): Verb form of an auxiliary without the feature
-            VerbForm (predicate_form); none by default
+        verb_form (callable): Verb form a language reads for a word
+            (predicate_form); the feature VerbForm by default
 
     Returns:
         bool: Result of the check
 
     Raises:
         SourceTypeError: If the word is not a TreeWord, or is_infinitive_periphrasis
-            or auxiliary_form is not callable
+            or verb_form is not callable
     """
     if is_infinitive_periphrasis is not None:
         check_callable(is_infinitive_periphrasis, "check of an infinitive periphrasis")
-    if auxiliary_form is not None:
-        check_callable(auxiliary_form, "verb form of an auxiliary")
-    return _is_clause_head(word, is_infinitive_periphrasis, auxiliary_form)
+    if verb_form is not None:
+        check_callable(verb_form, "verb form of a word")
+    return _is_clause_head(word, is_infinitive_periphrasis, verb_form)
 
 
 def _is_clause_head(
     word: TreeWord,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None,
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
     climbs: _Climbs | None = None,
 ) -> bool:
     """is_clause_head with checked hooks and the memo of the climbs of a document"""
     steps: list[tuple[int, bool]] = []
-    answer, looped = _climb_to_clause(
-        word, is_infinitive_periphrasis, auxiliary_form, climbs, steps
-    )
+    answer, looped = _climb_to_clause(word, is_infinitive_periphrasis, verb_form, climbs, steps)
     if climbs is not None and not looped:
         climbs.clause_heads.update(dict.fromkeys(steps, answer))
     return answer
@@ -1606,7 +1644,7 @@ def _is_clause_head(
 def _climb_to_clause(
     word: TreeWord,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None,
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
     climbs: _Climbs | None,
     steps: list[tuple[int, bool]],
 ) -> tuple[bool, bool]:
@@ -1623,7 +1661,7 @@ def _climb_to_clause(
         head = word.head
         if head is None:
             return True, False
-        form = _predicate_form(word, auxiliary_form)
+        form = _predicate_form(word, verb_form)
         if form in NONFINITE_CLAUSE_FORMS:
             return False, False
         dep = _base_dep(word)
@@ -1635,10 +1673,10 @@ def _climb_to_clause(
                     _completed_word(
                         word,
                         is_infinitive_periphrasis,
-                        auxiliary_form,
+                        verb_form,
                         None if climbs is None else climbs.completions,
                     )
-                    if _is_infinitive_complement(word, is_infinitive_periphrasis, auxiliary_form)
+                    if _is_infinitive_complement(word, is_infinitive_periphrasis, verb_form)
                     else None
                 )
                 if completed is None:
@@ -1649,10 +1687,14 @@ def _climb_to_clause(
             if dep not in CLAUSE_DEPS:
                 return False, False
             if dep == "parataxis":
-                return _is_predicate(word) and not _is_parenthetical(word), False
+                return _is_predicate(word, verb_form) and not _is_parenthetical(word), False
             if dep == "csubj" and form == "Inf" and is_infinitive_periphrasis:
                 return not is_infinitive_periphrasis(word), False
-            if dep in ("acl", "advcl") and word.deprel != "acl:relcl" and not _is_predicate(word):
+            if (
+                dep in ("acl", "advcl")
+                and word.deprel != "acl:relcl"
+                and not _is_predicate(word, verb_form)
+            ):
                 return False, False
             return not (dep == "acl" and form == "Inf"), False
         if form == "Inf" and is_infinitive_periphrasis and is_infinitive_periphrasis(word):
@@ -1660,7 +1702,7 @@ def _climb_to_clause(
             # chain with a predicate of a subject of its own (he must leave and she stayed)
             if not own:
                 return False, False
-        elif not _is_predicate(word):
+        elif not _is_predicate(word, verb_form):
             return False, False
         own = own or (form != "Inf" and not _shares_subject(word))
         seen.add(word.index)
@@ -1673,7 +1715,7 @@ def is_infinitive_clause(
     word: TreeWord,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None = None,
     is_clause_head: Callable[[TreeWord], bool] | None = None,
-    auxiliary_form: Callable[[TreeWord], str] | None = None,
+    verb_form: Callable[[TreeWord], str] | None = None,
 ) -> bool:
     """
     Checking whether an infinitive complement heads a clause of its own
@@ -1695,35 +1737,35 @@ def is_infinitive_clause(
             predicate with its head; none by default
         is_clause_head (callable): Whether a word heads a clause; by default
             is_clause_head of the module with the hooks of this check
-        auxiliary_form (callable): Verb form of an auxiliary without the feature
-            VerbForm (predicate_form); none by default
+        verb_form (callable): Verb form a language reads for a word
+            (predicate_form); the feature VerbForm by default
 
     Returns:
         bool: Result of the check
 
     Raises:
         SourceTypeError: If the word is not a TreeWord, or is_infinitive_periphrasis,
-            is_clause_head or auxiliary_form is not callable
+            is_clause_head or verb_form is not callable
     """
     if is_infinitive_periphrasis is not None:
         check_callable(is_infinitive_periphrasis, "check of an infinitive periphrasis")
-    if auxiliary_form is not None:
-        check_callable(auxiliary_form, "verb form of an auxiliary")
+    if verb_form is not None:
+        check_callable(verb_form, "verb form of a word")
     if is_clause_head is None:
-        is_clause_head = _clause_head_check(is_infinitive_periphrasis, auxiliary_form)
+        is_clause_head = _clause_head_check(is_infinitive_periphrasis, verb_form)
     check_callable(is_clause_head, "check of a clause head")
-    return _is_infinitive_clause(word, is_infinitive_periphrasis, is_clause_head, auxiliary_form)
+    return _is_infinitive_clause(word, is_infinitive_periphrasis, is_clause_head, verb_form)
 
 
 def _clause_head_check(
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None,
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
 ) -> Callable[[TreeWord], bool]:
     """is_clause_head of the module with checked hooks"""
     return partial(
         _is_clause_head,
         is_infinitive_periphrasis=is_infinitive_periphrasis,
-        auxiliary_form=auxiliary_form,
+        verb_form=verb_form,
     )
 
 
@@ -1731,22 +1773,22 @@ def _is_infinitive_clause(
     word: TreeWord,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None,
     is_clause_head: Callable[[TreeWord], bool],
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
 ) -> bool:
     """is_infinitive_clause with checked hooks"""
-    if not _is_infinitive_complement(word, is_infinitive_periphrasis, auxiliary_form):
+    if not _is_infinitive_complement(word, is_infinitive_periphrasis, verb_form):
         return False
-    completed = _completed_word(word, is_infinitive_periphrasis, auxiliary_form)
+    completed = _completed_word(word, is_infinitive_periphrasis, verb_form)
     return completed is not None and is_clause_head(completed)
 
 
 def _is_infinitive_complement(
     word: TreeWord,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None,
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
 ) -> bool:
     """Infinitive under xcomp that makes no periphrasis with its head"""
-    if _base_dep(word) != "xcomp" or _predicate_form(word, auxiliary_form) != "Inf":
+    if _base_dep(word) != "xcomp" or _predicate_form(word, verb_form) != "Inf":
         return False
     return not (is_infinitive_periphrasis is not None and is_infinitive_periphrasis(word))
 
@@ -1754,7 +1796,7 @@ def _is_infinitive_complement(
 def _completed_word(
     word: TreeWord,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None,
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
     completions: dict[int, TreeWord] | None = None,
 ) -> TreeWord | None:
     """
@@ -1772,14 +1814,11 @@ def _completed_word(
         and completed.head is not None
         and completed.index not in seen
         and (
-            (
-                _base_dep(completed) == "xcomp"
-                and _predicate_form(completed, auxiliary_form) != "Fin"
-            )
+            (_base_dep(completed) == "xcomp" and _predicate_form(completed, verb_form) != "Fin")
             or (
                 is_infinitive_periphrasis is not None
                 and _base_dep(completed) in ("conj", "csubj")
-                and _in_periphrasis(completed, is_infinitive_periphrasis, auxiliary_form)
+                and _in_periphrasis(completed, is_infinitive_periphrasis, verb_form)
             )
         )
     ):
@@ -1804,7 +1843,7 @@ def _completed_word(
 def _in_periphrasis(
     word: TreeWord,
     is_infinitive_periphrasis: Callable[[TreeWord], bool],
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
 ) -> bool:
     """Whether an infinitive makes one predicate with its head (is_infinitive_periphrasis),
     itself or through the infinitive conjuncts above it, as is_clause_head asks"""
@@ -1813,7 +1852,7 @@ def _in_periphrasis(
     while (
         current is not None
         and current.index not in seen
-        and _predicate_form(current, auxiliary_form) == "Inf"
+        and _predicate_form(current, verb_form) == "Inf"
     ):
         dep = _base_dep(current)
         if dep in ("xcomp", "csubj", "conj") and is_infinitive_periphrasis(current):
@@ -1829,7 +1868,7 @@ def _in_periphrasis(
 def is_subordinate_clause_head(
     word: TreeWord,
     is_clause_head: Callable[[TreeWord], bool] | None = None,
-    auxiliary_form: Callable[[TreeWord], str] | None = None,
+    verb_form: Callable[[TreeWord], str] | None = None,
     subordinating_marks: Collection[str] = (),
     is_subordinating_mark: Callable[[TreeWord], bool] | None = None,
 ) -> bool:
@@ -1855,8 +1894,8 @@ def is_subordinate_clause_head(
         word (TreeWord): Word of the tree
         is_clause_head (callable): Whether a word heads a clause; by default
             is_clause_head of the module with the hooks of this check
-        auxiliary_form (callable): Verb form of an auxiliary without the feature
-            VerbForm (predicate_form); none by default
+        verb_form (callable): Verb form a language reads for a word
+            (predicate_form); the feature VerbForm by default
         subordinating_marks (list[str]): Subordinating conjunctions in lower case, with
             the words of their fixed expression after a space; none by default
         is_subordinating_mark (callable): Whether a mark is a subordinating
@@ -1867,37 +1906,37 @@ def is_subordinate_clause_head(
         bool: Result of the check
 
     Raises:
-        SourceTypeError: If the word is not a TreeWord, is_clause_head, auxiliary_form
+        SourceTypeError: If the word is not a TreeWord, is_clause_head, verb_form
             or is_subordinating_mark is not callable, or subordinating_marks is not a
             collection of strings
     """
     is_clause_head, is_marked = _clause_kind_hooks(
-        is_clause_head, auxiliary_form, subordinating_marks, is_subordinating_mark
+        is_clause_head, verb_form, subordinating_marks, is_subordinating_mark
     )
-    return _subordinate_clause_head(word, is_clause_head, is_marked, auxiliary_form)
+    return _subordinate_clause_head(word, is_clause_head, is_marked, verb_form)
 
 
 def _subordinate_clause_head(
     word: TreeWord,
     is_clause_head: Callable[[TreeWord], bool],
     is_marked: Callable[[TreeWord], bool],
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
     climbs: _Climbs | None = None,
 ) -> bool:
     """is_subordinate_clause_head with checked hooks and the memo of the climbs of a document"""
     if _is_root(word) or not is_clause_head(word):
         return False
-    first, dep = _clause_relation(word, is_marked, auxiliary_form, climbs)
-    if _predicate_form(word, auxiliary_form) == "Inf":
+    first, dep = _clause_relation(word, is_marked, verb_form, climbs)
+    if _predicate_form(word, verb_form) == "Inf":
         return False
-    if _predicate_form(first, auxiliary_form) == "Inf":
+    if _predicate_form(first, verb_form) == "Inf":
         # A finite conjunct with a subject of its own, which a model attaches to an infinitive,
         # takes the kind of the clause the chain of infinitives completes
-        owner = None if _shares_subject(word) else _infinitive_owner(first, auxiliary_form)
+        owner = None if _shares_subject(word) else _infinitive_owner(first, verb_form)
         if owner is None:
             return False
-        first, dep = _clause_relation(owner, is_marked, auxiliary_form, climbs)
-        if _predicate_form(first, auxiliary_form) == "Inf":
+        first, dep = _clause_relation(owner, is_marked, verb_form, climbs)
+        if _predicate_form(first, verb_form) == "Inf":
             return False
     return dep == "xcomp" or (not _is_root(first) and dep in SUBORDINATE_CLAUSE_DEPS)
 
@@ -1906,7 +1945,7 @@ def _subordinate_clause_head(
 def is_infinitive_clause_head(
     word: TreeWord,
     is_clause_head: Callable[[TreeWord], bool] | None = None,
-    auxiliary_form: Callable[[TreeWord], str] | None = None,
+    verb_form: Callable[[TreeWord], str] | None = None,
     subordinating_marks: Collection[str] = (),
     is_subordinating_mark: Callable[[TreeWord], bool] | None = None,
 ) -> bool:
@@ -1927,8 +1966,8 @@ def is_infinitive_clause_head(
         word (TreeWord): Word of the tree
         is_clause_head (callable): Whether a word heads a clause; by default
             is_clause_head of the module with the hooks of this check
-        auxiliary_form (callable): Verb form of an auxiliary without the feature
-            VerbForm (predicate_form); none by default
+        verb_form (callable): Verb form a language reads for a word
+            (predicate_form); the feature VerbForm by default
         subordinating_marks (list[str]): Subordinating conjunctions in lower case, with
             the words of their fixed expression after a space; none by default
         is_subordinating_mark (callable): Whether a mark is a subordinating
@@ -1939,39 +1978,39 @@ def is_infinitive_clause_head(
         bool: Result of the check
 
     Raises:
-        SourceTypeError: If the word is not a TreeWord, is_clause_head, auxiliary_form
+        SourceTypeError: If the word is not a TreeWord, is_clause_head, verb_form
             or is_subordinating_mark is not callable, or subordinating_marks is not a
             collection of strings
     """
     is_clause_head, is_marked = _clause_kind_hooks(
-        is_clause_head, auxiliary_form, subordinating_marks, is_subordinating_mark
+        is_clause_head, verb_form, subordinating_marks, is_subordinating_mark
     )
-    return _infinitive_clause_head(word, is_clause_head, is_marked, auxiliary_form)
+    return _infinitive_clause_head(word, is_clause_head, is_marked, verb_form)
 
 
 def _infinitive_clause_head(
     word: TreeWord,
     is_clause_head: Callable[[TreeWord], bool],
     is_marked: Callable[[TreeWord], bool],
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
     climbs: _Climbs | None = None,
 ) -> bool:
     """is_infinitive_clause_head with checked hooks and the memo of the climbs of a document"""
     if _is_root(word) or not is_clause_head(word):
         return False
-    _, dep = _clause_relation(word, is_marked, auxiliary_form, climbs)
-    return _predicate_form(word, auxiliary_form) == "Inf" and (
+    _, dep = _clause_relation(word, is_marked, verb_form, climbs)
+    return _predicate_form(word, verb_form) == "Inf" and (
         dep == "xcomp" or dep in SUBORDINATE_CLAUSE_DEPS
     )
 
 
 def _infinitive_owner(
-    word: TreeWord, auxiliary_form: Callable[[TreeWord], str] | None
+    word: TreeWord, verb_form: Callable[[TreeWord], str] | None
 ) -> TreeWord | None:
     """Word a chain of infinitives completes: the first word above an infinitive that is no
     infinitive, or the head of the sentence; None in a loop"""
     seen = {word.index}
-    while _predicate_form(word, auxiliary_form) == "Inf" and word.head is not None:
+    while _predicate_form(word, verb_form) == "Inf" and word.head is not None:
         word = word.head
         if word.index in seen:
             return None
@@ -1981,20 +2020,20 @@ def _infinitive_owner(
 
 def _clause_kind_hooks(
     is_clause_head: Callable[[TreeWord], bool] | None,
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
     subordinating_marks: Collection[str],
     is_subordinating_mark: Callable[[TreeWord], bool] | None,
 ) -> tuple[Callable[[TreeWord], bool], Callable[[TreeWord], bool]]:
     """Checked hooks of the checks of the kind of a clause: the check of a clause head, the
     one of the module by default, and the check of a subordinating mark"""
-    if auxiliary_form is not None:
-        check_callable(auxiliary_form, "verb form of an auxiliary")
+    if verb_form is not None:
+        check_callable(verb_form, "verb form of a word")
     check_words(subordinating_marks, "subordinating_marks", ordered=False)
     if is_subordinating_mark is None:
         is_subordinating_mark = partial(_is_subordinating_mark, marks=subordinating_marks)
     check_callable(is_subordinating_mark, "check of a subordinating mark")
     if is_clause_head is None:
-        is_clause_head = _clause_head_check(None, auxiliary_form)
+        is_clause_head = _clause_head_check(None, verb_form)
     check_callable(is_clause_head, "check of a clause head")
     return is_clause_head, is_subordinating_mark
 
@@ -2002,7 +2041,7 @@ def _clause_kind_hooks(
 def _clause_relation(
     word: TreeWord,
     is_subordinating_mark: Callable[[TreeWord], bool],
-    auxiliary_form: Callable[[TreeWord], str] | None,
+    verb_form: Callable[[TreeWord], str] | None,
     climbs: _Climbs | None = None,
 ) -> tuple[TreeWord, str]:
     """First word up the chain of conjuncts of a clause head and its relation, advcl for a
@@ -2012,7 +2051,7 @@ def _clause_relation(
     from that clause, to the clause it hangs on"""
     if _base_dep(word) in MAIN_CLAUSE_DEPS and _has_mark(word, is_subordinating_mark):
         return word, "advcl"
-    inherits = _inherits_mark(word, auxiliary_form)
+    inherits = _inherits_mark(word, verb_form)
     relations = None if climbs is None else climbs.relations
     seen: set[int] = set()
     steps: list[tuple[int, bool, bool]] = []
@@ -2040,9 +2079,9 @@ def _clause_relation(
             relation = word, "advcl"
             break
         inherits = (
-            _inherits_mark(word, auxiliary_form)
+            _inherits_mark(word, verb_form)
             if passed
-            else inherits and (_shares_subject(word) or _inherits_mark(word, auxiliary_form))
+            else inherits and (_shares_subject(word) or _inherits_mark(word, verb_form))
         )
     else:
         relation = word, _base_dep(word)
@@ -2054,13 +2093,13 @@ def _clause_relation(
     return relation
 
 
-def _inherits_mark(word: TreeWord, auxiliary_form: Callable[[TreeWord], str] | None) -> bool:
+def _inherits_mark(word: TreeWord, verb_form: Callable[[TreeWord], str] | None) -> bool:
     """Whether a conjunct takes the subordinating mark of the clause it is coordinated to: an
     infinitive, or a predicate with a subject and a coordinating conjunction of its own (because
     he was tired and she slept) - its child, or a child of the clause it hangs on between the two,
     as ClearNLP attaches it; one sharing the subject or without a conjunction may be a predicate
     of the main clause a model attaches to the marked one"""
-    if _predicate_form(word, auxiliary_form) == "Inf":
+    if _predicate_form(word, verb_form) == "Inf":
         return True
     if _shares_subject(word):
         return False
