@@ -2829,6 +2829,8 @@ def test_finite_complement_of_a_periphrasis():
 
     stats = Russian(doc)
     assert (stats.n_clauses, stats.n_verb_phrases) == (1, 1)
+    stats = SyntaxStats(doc)
+    assert (stats.n_clauses, stats.n_verb_phrases) == (2, 2)
 
 
 def test_short_forms_of_a_parataxis_and_an_adverbial_clause():
