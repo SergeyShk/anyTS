@@ -410,3 +410,12 @@ def test_junctions_of_composed_letters():
     # A vowel with a grave, composed or not, is the vowel
     assert Cyrillic("все\u0300 ушло").p_junction_hiatus == 1.0
     assert Cyrillic("вс\u0450 ушло").p_junction_hiatus == 1.0
+    # The sounds of the words in NFD are those of the words in NFC (fold_form)
+    text = "Мой край, твой дом, её ёлка."
+    nfd = unicodedata.normalize("NFD", text)
+    assert Cyrillic(nfd).p_vowels == Cyrillic(text).p_vowels
+    extractor = WordsExtractor()
+    assert (
+        Cyrillic(nfd, words_extractor=extractor).p_vowels
+        == Cyrillic(text, words_extractor=extractor).p_vowels
+    )

@@ -37,7 +37,7 @@ Checks whether a token consists only of punctuation marks and symbols: the chara
 fold_form(word)
 ```
 
-The form of a word for its comparisons with other forms and with lists: the composed form (NFC) in lower case. A text in NFD, as the names of the files of macOS and some PDF give it, writes a letter with a mark as two characters, so without it the words with marks miss the lists of a language. The checks of the core compare their words by it: the connectors, the phrases and the words of style, the stop words of `WordsExtractor`, the negations and the subordinating conjunctions, the unique words, the lemmas of cohesion, the alliteration.
+The form of a word for its comparisons with other forms and with lists: the composed form (NFC) in lower case. A text in NFD, as the names of the files of macOS and some PDF give it, writes a letter with a mark as two characters, so without it the words with marks miss the lists of a language. The checks of the core compare their words by it.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |

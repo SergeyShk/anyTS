@@ -129,6 +129,8 @@ def test_substring_filter_fold():
         for hyphen in ("\u2010", "\u2011"):
             title = {"title": f"Вопросы социал{hyphen}демократия"}
             assert substring_filter("title", "социал-демократия", fold=fold)(title)
+            typed = {"title": "Вопросы социал-демократия"}
+            assert substring_filter("title", f"социал{hyphen}демократия", fold=fold)(typed)
 
 
 def test_substring_filter_not_a_string():

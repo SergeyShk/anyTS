@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from typing import ClassVar
 
 import pandas as pd
@@ -577,6 +578,9 @@ def test_calc_alliteration_runs():
     # A transparent word neither breaks nor continues a run, a word without the consonant breaks it
     assert calc_alliteration_runs(["Zoo", "of", "zebra"], FREQUENCIES) == [(0, 3, "z")]
     assert calc_alliteration_runs(["zoo", "cat", "zebra"], FREQUENCIES) == []
+    # A consonant in NFD is the letter of its class (fold_form)
+    words = [unicodedata.normalize("NFD", word) for word in ("ñoño", "ñandú", "ñame")]
+    assert calc_alliteration_runs(words, {"ñ": 0.002}) == [(0, 3, "ñ")]
     opaque = calc_alliteration_runs(["zoo", "of", "zebra"], FREQUENCIES, is_transparent=bool)
     assert opaque == []
     # The stem of a language: here the first letter alone, so a repetition is less likely

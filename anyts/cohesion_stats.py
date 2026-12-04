@@ -289,7 +289,7 @@ class ConnectorMatcher:
         Getting the normalized form of a word or a connector
 
         Description:
-            The lower case by default; a library overrides the method for the
+            fold_form by default; a library overrides the method for the
             letters its texts write in two ways
 
         Arguments:
@@ -933,7 +933,7 @@ class CohesionStats(Stats):
             demonstrative or personal determiner (my book, this book, but not
             the book); a demonstrative carries PronType=Dem; an argument is
             NOUN, PROPN or PRON; a content word is one of CONTENT_UD_POS and no
-            demonstrative; the lemma is that of the word in lower case, its form
+            demonstrative; the lemma is that of the word folded by fold_form, its form
             without one; the tense, the mood and the aspect are the features
             Tense, Mood and Aspect. Any word may start a connector; a library
             sets connector_blocked where its parse rules one out

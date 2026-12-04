@@ -744,7 +744,7 @@ def find_phrase_highlights(
     phrases: Mapping[str, str] | Collection[str],
     layer: str,
     note: Callable[[str], str] | None = None,
-    normalize: Callable[[str], str] = str.lower,
+    normalize: Callable[[str], str] = fold_form,
     *,
     is_match: Callable[[Sequence[str], str, int, int], bool] | None = None,
 ) -> list[Highlight]:

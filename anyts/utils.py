@@ -93,7 +93,6 @@ def _separators() -> str:
     )
 
 
-@lru_cache(maxsize=1 << 16)
 def fold_form(word: str) -> str:
     """
     Folding a form for its comparisons with other forms and with lists
@@ -117,6 +116,7 @@ def fold_form(word: str) -> str:
     return unicodedata.normalize("NFC", word).lower()
 
 
+@lru_cache(maxsize=1 << 16)
 def is_punctuation(token: str) -> bool:
     """
     Checking whether a token consists only of punctuation marks and symbols
@@ -361,7 +361,7 @@ def in_order(words: Collection[str]) -> tuple[str, ...]:
 
 
 def find_phrases(
-    words: Sequence[str], phrases: Collection[str], normalize: Callable[[str], str] = str.lower
+    words: Sequence[str], phrases: Collection[str], normalize: Callable[[str], str] = fold_form
 ) -> list[tuple[int, int]]:
     """
     Finding phrases in a sequence of words

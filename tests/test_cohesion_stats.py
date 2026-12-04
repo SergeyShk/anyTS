@@ -3,6 +3,7 @@ import random
 import re
 import subprocess
 import sys
+import unicodedata
 from fractions import Fraction
 from itertools import combinations, pairwise
 from math import isnan
@@ -949,6 +950,18 @@ def test_default_analysis_marks_the_words():
         False,
         False,
     ]
+
+
+def test_lemma_of_a_word_in_nfc_and_in_nfd():
+    # The same lemma in NFC and in NFD is one lemma (fold_form)
+    words = ["Café", "frío", ".", unicodedata.normalize("NFD", "Café"), "caliente", "."]
+    document = parsed(
+        words,
+        pos=["NOUN", "ADJ", "PUNCT", "NOUN", "ADJ", "PUNCT"],
+        lemmas=[word.lower() for word in words],
+        sent_starts=[True, False, False, True, False, False],
+    )
+    assert CohesionStats(document).noun_overlap_adjacent == 1.0
 
 
 def test_word_info_keeps_its_own_mark_and_its_wrong_result():

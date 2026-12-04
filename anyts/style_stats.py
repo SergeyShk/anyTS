@@ -77,7 +77,7 @@ class StyleStats(Stats):
         taken (see the functions). A language library subclasses the class and
         sets its hooks: the lists of phrases, the stopwords, the spelling of
         phrases, the nouns and the norms of the services (level_scales)
-        The words are those of the document of parse in lower case (doc_words),
+        The words are those of the document of parse folded by fold_form (doc_words),
         or those of an extractor given on its text. The markers are counted on
         the words of the document (forms), whatever the extractor. The flags of
         doc_flags replace the predicates on the forms and on the words that are
@@ -113,7 +113,7 @@ class StyleStats(Stats):
 
     Methods:
         normalize: Normalized form of a word
-        doc_words: Words of a document in lower case
+        doc_words: Words of a document folded by fold_form
         doc_flags: Flags of the words of a document
         is_stopword: Whether a word is a stopword of the academic nausea
         is_water_word: Whether a word is water
@@ -193,7 +193,7 @@ class StyleStats(Stats):
         Getting the normalized form of a word or a phrase
 
         Description:
-            The lower case by default; a library overrides it for letters
+            fold_form by default; a library overrides it for letters
             written in two ways. The stopwords, the phrases and the keywords are
             compared by it
 
@@ -207,10 +207,10 @@ class StyleStats(Stats):
 
     def doc_words(self, document: Document) -> tuple[str, ...]:
         """
-        Getting the words of a document in lower case
+        Getting the words of a document folded by fold_form
 
         Description:
-            The words of document_words in lower case; a language library
+            The words of document_words folded by fold_form; a language library
             overrides it to normalize the forms of its words
 
         Arguments:
@@ -533,7 +533,7 @@ def find_nausea_words(
     *,
     is_stopword: Callable[[str], bool] | None = None,
     flags: Sequence[bool] | None = None,
-    normalize: Callable[[str], str] = str.lower,
+    normalize: Callable[[str], str] = fold_form,
     messages: Mapping[str, str] = MESSAGES,
 ) -> dict[str, int]:
     """
@@ -551,7 +551,7 @@ def find_nausea_words(
         stopwords (list[str]|set[str]): Stopwords
         is_stopword (callable): Whether a word is a stopword
         flags (list[bool]): Whether every word is a stopword, in place of is_stopword
-        normalize (callable): Normalized form of a word, the lower case by default
+        normalize (callable): Normalized form of a word, fold_form by default
         messages (dict[str, str]): Messages of the errors by key (MESSAGES)
 
     Returns:
@@ -619,7 +619,7 @@ def calc_academic_nausea(
     *,
     is_stopword: Callable[[str], bool] | None = None,
     flags: Sequence[bool] | None = None,
-    normalize: Callable[[str], str] = str.lower,
+    normalize: Callable[[str], str] = fold_form,
     messages: Mapping[str, str] = MESSAGES,
 ) -> float:
     """
@@ -638,7 +638,7 @@ def calc_academic_nausea(
         stopwords (list[str]|set[str]): Stopwords
         is_stopword (callable): Whether a word is a stopword, without the list
         flags (list[bool]): Whether every word is a stopword, in place of is_stopword
-        normalize (callable): Normalized form of a word, the lower case by default
+        normalize (callable): Normalized form of a word, fold_form by default
         messages (dict[str, str]): Messages of the errors by key (MESSAGES)
 
     Returns:
@@ -669,7 +669,7 @@ def calc_water(
     *,
     is_water_word: Callable[[str], bool] | None = None,
     flags: Sequence[bool] | None = None,
-    normalize: Callable[[str], str] = str.lower,
+    normalize: Callable[[str], str] = fold_form,
 ) -> float:
     """
     Computing the water content
@@ -687,7 +687,7 @@ def calc_water(
         stopwords (list[str]|set[str]): Words of water
         is_water_word (callable): Whether a word is water, without the list
         flags (list[bool]): Whether every word is water, in place of is_water_word
-        normalize (callable): Normalized form of a word, the lower case by default
+        normalize (callable): Normalized form of a word, fold_form by default
 
     Returns:
         float: Value of the water content in percent
@@ -771,7 +771,7 @@ def calc_zipf_naturalness(
 
 
 def calc_keyword_density(
-    text: Sequence[str], keywords: Collection[str], normalize: Callable[[str], str] = str.lower
+    text: Sequence[str], keywords: Collection[str], normalize: Callable[[str], str] = fold_form
 ) -> dict[str, float]:
     """
     Computing the density of keywords
@@ -825,7 +825,7 @@ def calc_phrase_density(
     phrases: Collection[str],
     *,
     expand: Expander | None = None,
-    normalize: Callable[[str], str] = str.lower,
+    normalize: Callable[[str], str] = fold_form,
     is_match: Callable[[Sequence[str], str, int, int], bool] | None = None,
 ) -> float:
     """
@@ -842,7 +842,7 @@ def calc_phrase_density(
         phrases (list[str]|set[str]): Phrases, words separated by spaces
         expand (callable): Variants of the phrases in the text, by the words and
             the phrases
-        normalize (callable): Normalized form of a word, the lower case by default
+        normalize (callable): Normalized form of a word, fold_form by default
         is_match (callable): Whether an occurrence - the words, the phrase of the
             list, the bounds of the occurrence - counts in its context; every one
             if not set
@@ -889,7 +889,7 @@ def find_parentheticals(
     is_parenthetical: Callable[[str], bool] | None = None,
     flags: Sequence[bool] | None = None,
     expand: Expander | None = None,
-    normalize: Callable[[str], str] = str.lower,
+    normalize: Callable[[str], str] = fold_form,
 ) -> list[tuple[int, int]]:
     """
     Finding the parenthetical expressions of a text
@@ -959,7 +959,7 @@ def calc_parentheticals(
     is_parenthetical: Callable[[str], bool] | None = None,
     flags: Sequence[bool] | None = None,
     expand: Expander | None = None,
-    normalize: Callable[[str], str] = str.lower,
+    normalize: Callable[[str], str] = fold_form,
 ) -> float:
     """
     Computing the density of the parenthetical expressions

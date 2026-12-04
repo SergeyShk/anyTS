@@ -283,6 +283,12 @@ def test_parameters():
         EnglishStyle(nfd, cliches={"café crème"}).cliches
         == EnglishStyle(text, cliches={"café crème"}).cliches
     )
+    # normalize folds the words of an extractor, which doc_words does not see
+    extractor = WordsExtractor()
+    extracted = EnglishStyle(nfd, words_extractor=extractor, stopwords=["café"]).water
+    assert extracted == EnglishStyle(text, words_extractor=extractor, stopwords=["café"]).water
+    # doc_words folds the forms of the markers
+    assert EnglishStyle(nfd).forms == EnglishStyle(text).forms
 
 
 @pytest.mark.parametrize(
