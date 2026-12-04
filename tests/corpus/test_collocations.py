@@ -45,7 +45,7 @@ def test_measures():
     assert calc_log_likelihood(3, 3, 3, 12) == pytest.approx(
         BigramAssocMeasures.likelihood_ratio(3, (3, 3), 12), rel=1e-6
     )
-    assert calc_log_likelihood(5, 5, 4, 6) == pytest.approx(0.40271027101377704)
+    assert calc_log_likelihood(5, 5, 4, 6) == pytest.approx(-0.40271027101377704)
 
 
 @pytest.mark.parametrize("calc", [calc_mi, calc_mi3, calc_t_score, calc_logdice, calc_npmi])
@@ -111,7 +111,10 @@ def test_collocations_against_nltk(window):
     }
     assert {pair: c.freq_pair for pair, c in found.items()} == dict(finder.ngram_fd)
     for (left, right), score in finder.score_ngrams(BigramAssocMeasures.likelihood_ratio):
-        assert found[left, right].score == pytest.approx(score, rel=1e-6)
+        pair = found[left, right]
+        # NLTK gives G² without its sign: negative for a pair rarer than under independence
+        rarer = pair.freq_pair / window < pair.freq_left * pair.freq_right / len(tokens)
+        assert pair.score == pytest.approx(-score if rarer else score, rel=1e-6)
     mi = {
         (c.left, c.right): c.score
         for c in collocations(tokens, window=window, measure="mi", min_freq=1)
@@ -168,8 +171,35 @@ def test_pair_of_a_word_with_itself():
             ["a"] * 5 + ["b"], window=window, measure="log_likelihood", min_freq=1
         )
         scores.append(next(c.score for c in found if c.left == c.right == "a"))
-    assert scores[0] == pytest.approx(0.40271027101377704)
+    assert scores[0] == pytest.approx(-0.40271027101377704)
     assert all(isnan(score) for score in scores[1:])
+
+
+def test_signed_log_likelihood():
+    # Ten pairs expected under independence: more is an attraction, fewer an avoidance
+    assert calc_log_likelihood(100, 100, 20, 1000) > 0
+    assert calc_log_likelihood(100, 100, 5, 1000) < 0
+    assert calc_log_likelihood(100, 100, 10, 1000) == 0
+    words = ["a", "b", "a", "b", "a", "b", "a", "b", "c", "c", "c", "c", "a", "c"]
+    scores = [c.score for c in collocations(words, window=1, measure="log_likelihood", min_freq=1)]
+    assert scores == sorted(scores, reverse=True) and scores[0] > 0 > scores[-1]
+
+
+def test_collocations_of_texts():
+    texts = [["red", "wine", "glass"], ["wine", "glass"]]
+    found = collocations(texts, window=1, min_freq=1)
+    assert sorted((c.left, c.right, c.freq_pair) for c in found) == [
+        ("red", "wine", 1),
+        ("wine", "glass", 2),
+    ]
+    assert {c.left: c.freq_left for c in found} == {"red": 1, "wine": 2}
+    assert collocations([texts[0]], window=1, min_freq=1) == collocations(
+        texts[0], window=1, min_freq=1
+    )
+    with pytest.raises(SourceError, match="has no words"):
+        collocations([[], []])
+    with pytest.raises(SourceTypeError):
+        collocations([["red", "wine"], "wine glass"])
 
 
 def test_collocations_of_a_deque():

@@ -9,7 +9,7 @@ Collocation extraction - pairs of words that occur together more often than inde
 
 Pairs are ordered, as in NLTK: the right word occurs at most `window` words after the left one, each pair of positions counted once; `window=1` gives bigrams. The measures take the pair frequency divided by the window (Church and Hanks 1990, as in NLTK), which keeps the expected frequency independent of the window and Dice and the minimum sensitivity at most one; `freq_pair` stays undivided. So with `window > 1` an always adjacent pair gets a logDice of $14 - \log_2 window$ (13 at a window of 2), not 14 as in Sketch Engine with its raw co-occurrence; 14 needs a pair at every distance within the window. `node` keeps the pairs with the given word on either side, and `side` on one of them: `"left"` the collocates before the node, `"right"` those after it.
 
-Words are compared as they are: case, lemmatization and stop words belong to the word extractor; lemmas suit fixed expressions, word forms suit grammatical constructions.
+Words are compared as they are: case, lemmatization and stop words belong to the word extractor; lemmas suit fixed expressions, word forms suit grammatical constructions. A corpus of several texts is given as a list of their lists of words, so that a pair never runs across two texts.
 <!-- --8<-- [end:collocations] -->
 
 === "Code"
@@ -42,7 +42,7 @@ Words are compared as they are: case, lemmatization and stop words belong to the
 <!-- --8<-- [start:collocations-parameters] -->
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `words` | `list[str]` | - | Words of the text in order |
+| `words` | `list[str]` / `list[list[str]]` | - | Words of the text in order, or a list of the texts |
 | `window` | `int` | `5` | Greatest distance between the words of a pair |
 | `measure` | `str` | `'logdice'` | Measure of `anyts.constants.COLLOCATION_MEASURES` |
 | `min_freq` | `int` | `2` | Minimum frequency of a pair |
@@ -51,7 +51,7 @@ Words are compared as they are: case, lemmatization and stop words belong to the
 | `side` | `str` | `None` | With a node, the side of its collocates: `"left"` or `"right"`; `None` - both |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
-Words that are not a list of strings raise `SourceTypeError`, and no words `SourceError`. An unknown measure, a `window` or a `top_n` that is not an integer of at least one, a `min_freq` that is not an integer, a `node` that is not a string, and a `side` other than `"left"` and `"right"` or without a node raise `ParameterError`.
+Words that are not a list of strings or a list of such lists raise `SourceTypeError`, and no words `SourceError`. An unknown measure, a `window` or a `top_n` that is not an integer of at least one, a `min_freq` that is not an integer, a `node` that is not a string, and a `side` other than `"left"` and `"right"` or without a node raise `ParameterError`.
 <!-- --8<-- [end:collocations-parameters] -->
 
 ## Result
@@ -85,7 +85,7 @@ The measures of `measure` by key, with their names and descriptions in `anyts.co
 | [`t_score`](#t_score) | Difference of the observed and the expected frequency of the pair | Any number | A surer association |
 | [`dice`](#dice) | Share of the pair in the occurrences of the two words | 0-1 | A stronger association |
 | [`logdice`](#logdice) | Dice coefficient on a logarithmic scale | 14 and below | A stronger association |
-| [`log_likelihood`](#log_likelihood) | Significance of the association | 0 and above, `nan` when a word fills the text or a cell is negative | A more significant departure from independence, for attracted and avoided pairs alike |
+| [`log_likelihood`](#log_likelihood) | Significance of the association | Any number, negative for a pair rarer than under independence; `nan` when a word fills the text or a cell is negative | A more significant attraction |
 | [`npmi`](#npmi) | MI normalized by the information of the pair | −1 to 1 | A stronger association |
 | [`min_sensitivity`](#min_sensitivity) | Smaller share of the pair in the occurrences of either word | 0-1 | A stronger association |
 
@@ -218,7 +218,7 @@ $$
 calc_log_likelihood(freq_a, freq_b, freq_ab, n)
 ```
 
-$G^2$ over the 2×2 contingency table of the two words: the observed frequencies $O$ - $f_{ab}$, $f_a - f_{ab}$, $f_b - f_{ab}$ and $N - f_a - f_b + f_{ab}$ - against the expected ones $E$ under independence. A word that fills the whole text, or a negative cell, as of a word paired with itself in a window above one, gives `nan`.
+$G^2$ over the 2×2 contingency table of the two words: the observed frequencies $O$ - $f_{ab}$, $f_a - f_{ab}$, $f_b - f_{ab}$ and $N - f_a - f_b + f_{ab}$ - against the expected ones $E$ under independence. The sign is negative when the pair is rarer than under independence ($f_{ab} < f_a f_b / N$), as in keyness, so avoided pairs go last. A word that fills the whole text, or a negative cell, as of a word paired with itself in a window above one, gives `nan`.
 
 $$
 G^2 = 2 \sum O \ln \frac{O}{E}
