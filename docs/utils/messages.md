@@ -6,7 +6,7 @@ The labels of the plots and the messages of the errors that a language library p
 
 <!-- --8<-- [start:merge_labels] -->
 ``` {.python .signature}
-merge_labels(defaults, labels, **samples)
+merge_labels(defaults, labels, *, messages=None, **samples)
 ```
 
 Merges the labels given for a plot over its default ones; a label not given keeps its default. A default with fields in braces, such as `"Moving average ({window})"`, is a format string: a label given for it may use only those fields, with a literal brace doubled (`{{`), and is tried on sample values of the fields, so that a format spec the values do not take (`{window:s}` for a number) fails before a figure is created. The other labels are taken as they are.
@@ -15,6 +15,7 @@ Merges the labels given for a plot over its default ones; a label not given keep
 | :-------- | :--- | :------ | :---------- |
 | `defaults` | `dict[str, str]` | - | Default labels by key |
 | `labels` | `dict[str, str]` | - | Labels given; `None` - the default ones |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 | `**samples` | `object` | - | Values of the fields of the format labels, for trying the labels given |
 
 Labels that are not a mapping of strings or have an unknown key raise `ParameterError`, and so does a label of a format default that is not a format string or has a field its default lacks or a format spec its values do not take.

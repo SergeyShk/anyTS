@@ -483,6 +483,12 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
             "not {type}"
         ),
         "axes_type": "The axes must be a matplotlib Axes, not {type}",
+        "labels_type": "The labels must be a mapping, not {type}",
+        "unknown_labels": "Unknown labels: {labels}. Available labels: {available}",
+        "labels_strings": "The labels must be strings",
+        "label_format": "The label {key} is not a format string: {error}",
+        "label_fields": "The label {key} has unknown fields {fields}; available fields: {available}",
+        "label_values": "The label {key} does not format its fields: {error}",
         "keywords_type": "A list of keywords is expected, not {type}",
         "legend_labels": "The labels of the legend must be a pair of strings",
         "keyword_field": "Unknown field of a keyword: {field}",

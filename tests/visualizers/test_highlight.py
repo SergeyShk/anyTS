@@ -718,6 +718,21 @@ def test_finders_take_messages():
         find_alliteration([], None, {"c": 2}, messages=messages)
     with pytest.raises(SourceTypeError, match=r"^The is_match must be callable, not int$"):
         find_words([], 5, "x", messages=messages)
+    # Every finder takes its message from the messages given
+    messages = {
+        "callable_param": "Not callable: {param}",
+        "words_param": "No list: {param}",
+        "text_type": "No text: {type}",
+        "complex_syl_factor": "Few syllables",
+    }
+    with pytest.raises(ParameterError, match=r"^Few syllables$"):
+        find_complex_words([], 0, len, messages=messages)
+    with pytest.raises(SourceTypeError, match=r"^Not callable: is_match$"):
+        find_words([], 5, "x", messages=messages)
+    with pytest.raises(SourceTypeError, match=r"^No list: phrases$"):
+        find_phrase_highlights([], 5, "x", messages=messages)
+    with pytest.raises(SourceTypeError, match=r"^No text: int$"):
+        find_connector_highlights([], None, None, text=5, messages=messages)
 
 
 def test_phrase_highlights_of_a_part_normalized_to_nothing():

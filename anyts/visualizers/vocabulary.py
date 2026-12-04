@@ -42,7 +42,9 @@ def heaps_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["heaps_plot"], labels, k=0.0, beta=0.0)
+    captions = merge_labels(
+        VISUALIZER_LABELS["heaps_plot"], labels, k=0.0, beta=0.0, messages=messages
+    )
     _check_word_list(words, "words", messages)
     if len(words) < 2:
         raise SourceError(messages["heaps_words"])
@@ -98,7 +100,9 @@ def frequency_spectrum_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["frequency_spectrum_plot"], labels)
+    captions = merge_labels(
+        VISUALIZER_LABELS["frequency_spectrum_plot"], labels, messages=messages
+    )
     _check_word_list(words, "words", messages)
     if len(words) == 0:
         raise SourceError(messages["no_words"])

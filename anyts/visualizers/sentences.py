@@ -67,7 +67,9 @@ def sentence_lengths_plot(
         SourceError: If there are no sentences or a length is negative
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["sentence_lengths_plot"], labels, window=1)
+    captions = merge_labels(
+        VISUALIZER_LABELS["sentence_lengths_plot"], labels, window=1, messages=messages
+    )
     check_integer(window, "window", message=messages["integer_param"])
     if window < 1:
         raise ParameterError(messages["positive_param"].format(param="window"))

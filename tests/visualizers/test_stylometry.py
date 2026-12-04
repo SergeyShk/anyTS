@@ -375,3 +375,5 @@ def test_partial_messages():
         mds_plot(EXACT.iloc[:1, :1], messages=messages)
     with pytest.raises(SourceError, match=r"^No words$"):
         mendenhall_plot({"A": []}, messages=messages)
+    with pytest.raises(ParameterError, match=r"^Not positive: n_mfw$"):
+        pca_plot(corpus, n_mfw=0, messages={"positive_param": "Not positive: {param}"})

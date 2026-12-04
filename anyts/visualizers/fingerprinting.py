@@ -80,7 +80,7 @@ def fingerprinting(
             matplotlib Axes (check_axes)
     """
     messages = _messages(messages)
-    title = merge_labels(VISUALIZER_LABELS["fingerprinting"], labels)["title"]
+    title = merge_labels(VISUALIZER_LABELS["fingerprinting"], labels, messages=messages)["title"]
     check_sequence(texts, "texts", message=messages["texts_type"])
     for text in texts:
         if not isinstance(text, (list, tuple)):

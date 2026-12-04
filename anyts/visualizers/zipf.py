@@ -57,7 +57,7 @@ def zipf(
             matplotlib Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["zipf"], labels, q=0.0, s=0.0)
+    captions = merge_labels(VISUALIZER_LABELS["zipf"], labels, q=0.0, s=0.0, messages=messages)
     if not isinstance(counter, Counter):
         raise SourceTypeError(messages["counter_type"].format(type=type(counter).__name__))
     check_counts(counter, messages=messages)
@@ -167,7 +167,7 @@ def zipf_theory(
             incorrectly or ax is not a matplotlib Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["zipf_theory"], labels)
+    captions = merge_labels(VISUALIZER_LABELS["zipf_theory"], labels, messages=messages)
     check_integer(num_ranks, "num_ranks", message=messages["integer_param"])
     if num_ranks < 1:
         raise ParameterError(messages["positive_param"].format(param="num_ranks"))

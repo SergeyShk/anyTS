@@ -56,7 +56,7 @@ def rhythm_plot(
         (2, 9)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["rhythm_plot"], labels)
+    captions = merge_labels(VISUALIZER_LABELS["rhythm_plot"], labels, messages=messages)
     _check_word_list(patterns, "patterns", messages)
     if len(patterns) == 0:
         raise SourceError(messages["no_lines"])

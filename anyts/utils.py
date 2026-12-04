@@ -991,7 +991,11 @@ def check_callable(value: object, what: str, *, message: str | None = None) -> N
 
 
 def merge_labels(
-    defaults: Mapping[str, str], labels: Mapping[str, str] | None, **samples: object
+    defaults: Mapping[str, str],
+    labels: Mapping[str, str] | None,
+    *,
+    messages: Mapping[str, str] | None = None,
+    **samples: object,
 ) -> dict[str, str]:
     """
     Merging the labels given for a plot over its default ones
@@ -1006,6 +1010,7 @@ def merge_labels(
     Arguments:
         defaults (dict[str, str]): Default labels by key
         labels (dict[str, str]): Labels given; None - the default ones
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
         samples (object): Values of the fields of the format labels, of the types
             the plot gives them
 
@@ -1024,13 +1029,16 @@ def merge_labels(
     """
     if labels is None:
         return dict(defaults)
+    messages = _messages(messages)
     if not isinstance(labels, Mapping):
-        raise ParameterError(f"The labels must be a mapping, not {type(labels).__name__}")
+        raise ParameterError(messages["labels_type"].format(type=type(labels).__name__))
     unknown = [key for key in labels if key not in defaults]
     if unknown:
-        raise ParameterError(f"Unknown labels: {unknown}. Available labels: {tuple(defaults)}")
+        raise ParameterError(
+            messages["unknown_labels"].format(labels=unknown, available=tuple(defaults))
+        )
     if not all(isinstance(label, str) for label in labels.values()):
-        raise ParameterError("The labels must be strings")
+        raise ParameterError(messages["labels_strings"])
     for key, label in labels.items():
         fields = _format_fields(defaults[key])
         if not fields:
@@ -1038,18 +1046,21 @@ def merge_labels(
         try:
             extra = _format_fields(label) - fields
         except ValueError as error:
-            raise ParameterError(f"The label {key!r} is not a format string: {error}") from None
+            raise ParameterError(
+                messages["label_format"].format(key=repr(key), error=error)
+            ) from None
         if extra:
             raise ParameterError(
-                f"The label {key!r} has unknown fields {sorted(extra)}; "
-                f"available fields: {sorted(fields)}"
+                messages["label_fields"].format(
+                    key=repr(key), fields=sorted(extra), available=sorted(fields)
+                )
             )
         if fields <= samples.keys():
             try:
                 label.format(**samples)
             except (ValueError, TypeError, IndexError, KeyError, AttributeError) as error:
                 raise ParameterError(
-                    f"The label {key!r} does not format its fields: {error}"
+                    messages["label_values"].format(key=repr(key), error=error)
                 ) from None
     return {**defaults, **labels}
 

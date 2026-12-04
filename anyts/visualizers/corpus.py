@@ -48,7 +48,7 @@ def dispersion_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["dispersion_plot"], labels)
+    captions = merge_labels(VISUALIZER_LABELS["dispersion_plot"], labels, messages=messages)
     _check_word_list(words, "words", messages)
     _check_word_list(targets, "targets", messages)
     if len(words) == 0 or len(targets) == 0:
@@ -125,7 +125,9 @@ def keyness_plot(
         if len(labels) != 2:
             raise ParameterError(messages["legend_labels"])
         labels = {"target": labels[0], "reference": labels[1]}
-    captions = merge_labels(VISUALIZER_LABELS["keyness_plot"], labels, field="score")
+    captions = merge_labels(
+        VISUALIZER_LABELS["keyness_plot"], labels, field="score", messages=messages
+    )
     if not isinstance(field, str) or field not in Keyword._fields[1:]:
         raise ParameterError(messages["keyword_field"].format(field=field))
     check_integer(top_n, "top_n", message=messages["integer_param"])

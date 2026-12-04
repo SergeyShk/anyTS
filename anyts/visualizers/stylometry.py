@@ -58,7 +58,7 @@ def dendrogram_plot(
             or ax is not a matplotlib Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["dendrogram_plot"], labels)
+    captions = merge_labels(VISUALIZER_LABELS["dendrogram_plot"], labels, messages=messages)
     if not isinstance(method, str) or method not in _LINKAGE_METHODS:
         raise ParameterError(messages["linkage_method"].format(method=method))
     values = _distance_matrix(distances, messages)
@@ -142,7 +142,7 @@ def pca_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["pca_plot"], labels, share=0.0)
+    captions = merge_labels(VISUALIZER_LABELS["pca_plot"], labels, share=0.0, messages=messages)
     _check_corpus(corpus, messages)
     if len(corpus) < 3:
         raise SourceError(messages["pca_texts"])
@@ -210,7 +210,7 @@ def mds_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["mds_plot"], labels)
+    captions = merge_labels(VISUALIZER_LABELS["mds_plot"], labels, messages=messages)
     squared = _distance_matrix(distances, messages) ** 2
     n_texts = len(squared)
     centering = np.eye(n_texts) - np.ones((n_texts, n_texts)) / n_texts
@@ -270,7 +270,7 @@ def delta_histogram_plot(
             incorrectly (merge_labels) or ax is not a matplotlib Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["delta_histogram_plot"], labels)
+    captions = merge_labels(VISUALIZER_LABELS["delta_histogram_plot"], labels, messages=messages)
     check_integer(bins, "bins", message=messages["integer_param"])
     if bins < 1:
         raise ParameterError(messages["positive_param"].format(param="bins"))
@@ -339,7 +339,7 @@ def rolling_delta_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["rolling_delta_plot"], labels)
+    captions = merge_labels(VISUALIZER_LABELS["rolling_delta_plot"], labels, messages=messages)
     if not isinstance(distances, pd.DataFrame):
         raise SourceTypeError(messages["distances_type"].format(type=type(distances).__name__))
     if distances.empty:
@@ -411,7 +411,7 @@ def zeta_scatter_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["zeta_scatter_plot"], labels)
+    captions = merge_labels(VISUALIZER_LABELS["zeta_scatter_plot"], labels, messages=messages)
     if not isinstance(segments, pd.DataFrame):
         raise SourceTypeError(messages["segments_type"].format(type=type(segments).__name__))
     missing = [column for column in ("corpus", "preferred", "avoided") if column not in segments]
@@ -478,7 +478,7 @@ def mendenhall_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
-    captions = merge_labels(VISUALIZER_LABELS["mendenhall_plot"], labels)
+    captions = merge_labels(VISUALIZER_LABELS["mendenhall_plot"], labels, messages=messages)
     _check_corpus(corpus, messages)
     if not corpus:
         raise SourceError(messages["corpus_texts"].format(param="corpus"))

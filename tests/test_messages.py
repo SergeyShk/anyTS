@@ -819,6 +819,28 @@ CASES = [
     ("axes_type", ParameterError, lambda: heaps_plot(WORDS, ax="x", messages=OWN)),
     ("keywords_type", SourceTypeError, lambda: keyness_plot(None, messages=OWN)),
     ("legend_labels", ParameterError, lambda: keyness_plot([], labels=("a",), messages=OWN)),
+    ("labels_type", ParameterError, lambda: heaps_plot(WORDS, labels=["X"], messages=OWN)),
+    ("unknown_labels", ParameterError, lambda: heaps_plot(WORDS, labels={"x": "X"}, messages=OWN)),
+    (
+        "labels_strings",
+        ParameterError,
+        lambda: heaps_plot(WORDS, labels={"title": 1}, messages=OWN),
+    ),
+    (
+        "label_format",
+        ParameterError,
+        lambda: heaps_plot(WORDS, labels={"fit": "{k"}, messages=OWN),
+    ),
+    (
+        "label_fields",
+        ParameterError,
+        lambda: heaps_plot(WORDS, labels={"fit": "{x}"}, messages=OWN),
+    ),
+    (
+        "label_values",
+        ParameterError,
+        lambda: heaps_plot(WORDS, labels={"fit": "{k:s}"}, messages=OWN),
+    ),
     ("keyword_field", ParameterError, lambda: keyness_plot([], field="x", messages=OWN)),
     (
         "undefined_measure",
