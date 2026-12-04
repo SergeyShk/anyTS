@@ -99,6 +99,12 @@ def test_axes_checked_with_the_messages(plot):
 
 
 @pytest.mark.parametrize("plot", PLOTS.values(), ids=PLOTS)
+def test_labels_checked_with_the_messages(plot):
+    with pytest.raises(ParameterError, match=r"^No labels: \['x'\]$"):
+        plot(None, labels={"x": "X"}, messages={"unknown_labels": "No labels: {labels}"})
+
+
+@pytest.mark.parametrize("plot", PLOTS.values(), ids=PLOTS)
 def test_plot_on_given_axes(plot):
     _, ax = plt.subplots()
     assert plot(ax) is ax
