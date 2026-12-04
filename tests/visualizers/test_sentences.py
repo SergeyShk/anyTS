@@ -82,6 +82,18 @@ def test_sentence_lengths_hooks():
         sentence_lengths(text, words_extractor=SentsExtractor())
 
 
+def test_sentence_lengths_histogram_bins():
+    # Whole lengths in bars of a whole width between half-integers: no bar gets two lengths and
+    # its neighbour one, as with the fractional bins of "auto"
+    lengths = [n for n in range(4, 19) for _ in range(100)] + list(range(1, 91))
+    histogram = sentence_lengths_plot(lengths).child_axes[0]
+    widths = {patch.get_width() for patch in histogram.patches}
+    assert all(patch.get_x() % 1 == 0.5 for patch in histogram.patches)
+    assert len(widths) == 1 and widths.pop() % 1 == 0
+    assert sum(patch.get_height() for patch in histogram.patches) == len(lengths)
+    plt.close("all")
+
+
 def test_sentence_lengths_plot():
     ax = sentence_lengths_plot(text, window=2)
     assert isinstance(ax, Axes)
