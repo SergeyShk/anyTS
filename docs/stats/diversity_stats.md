@@ -1174,7 +1174,7 @@ The frame of the metrics (`to_dataframe`) and their reading (`describe`) are tho
 <summary>Language hooks of a subclass</summary>
 
 <!-- --8<-- [start:DiversityStats-hooks] -->
-A language library subclasses `DiversityStats`. The class takes the words as given: the library extracts them from its sources (a string, a `Document`) and lower-cases them, since every metric counts lexemes.
+A language library subclasses `DiversityStats`. The class takes the words as given: the library extracts them from its sources (a string, a `Document`) and folds them by `fold_form`, since every metric counts lexemes.
 
 | Hook | Kind | Description |
 | :--- | :--- | :---------- |
