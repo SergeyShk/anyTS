@@ -290,6 +290,9 @@ def test_find_by_the_normalized_forms():
         assert texts(both.find(["e.", "g."])) == ["e. g."]
         assert texts(both.find(["e.g."])) == ["e.g."]
     assert matcher.find(["and"], sent_index=3)[0].sent == 3
+    # A connector in NFD matches the dictionary in NFC (fold_form)
+    accented = ConnectorMatcher({"además": ("additive", "primary")})
+    assert len(accented.find(["Adema\u0301s", "vino"])) == 1
 
     class Apostrophes(ConnectorMatcher):
         def normalize(self, text):

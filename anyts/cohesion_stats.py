@@ -34,6 +34,7 @@ from .utils import (
     check_messages,
     check_sequence,
     check_words,
+    fold_form,
     has_words,
     safe_divide,
 )
@@ -297,7 +298,7 @@ class ConnectorMatcher:
         Returns:
             str: Normalized form
         """
-        return text.lower()
+        return fold_form(text)
 
     def find(
         self,
@@ -949,7 +950,7 @@ class CohesionStats(Stats):
         pos = word.upos or ""
         return CohesionWord(
             word=word.form,
-            lemma=(word.lemma or word.form).lower(),
+            lemma=fold_form(word.lemma or word.form),
             pos=pos or None,
             noun=pos in ("NOUN", "PROPN"),
             pronoun=pos == "PRON" or (pos == "DET" and _is_pronominal_det(features, pron_type)),

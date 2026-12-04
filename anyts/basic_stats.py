@@ -28,6 +28,7 @@ from .utils import (
     check_integer,
     check_words,
     count_letters,
+    fold_form,
     has_words,
     is_number,
     shannon_entropy,
@@ -272,7 +273,7 @@ class BasicStats(Stats, metaclass=ABCMeta):
             if has_words(sent) and (not filter_nums or any(char.isalpha() for char in sent))
         )
         self.n_words = len(words)
-        self.n_unique_words = len({word.lower() for word in words})
+        self.n_unique_words = len({fold_form(word) for word in words})
         self.n_long_words = self.count_words_by_letters(long_word_letter_factor)
         self.n_complex_words = self.count_words_by_syllables(complex_syl_factor)
         self.n_simple_words = sum(

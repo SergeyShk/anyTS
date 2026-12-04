@@ -30,6 +30,37 @@ Checks whether a token consists only of punctuation marks and symbols: the chara
     (True, True, False)
     ```
 
+## Comparison of forms { #fold_form }
+
+<!-- --8<-- [start:fold_form] -->
+``` {.python .signature}
+fold_form(word)
+```
+
+The form of a word for its comparisons with other forms and with lists: the composed form (NFC) in lower case. A text in NFD, as the names of the files of macOS and some PDF give it, writes a letter with a mark as two characters, so without it the words with marks miss the lists of a language. The checks of the core compare their words by it: the connectors, the phrases and the words of style, the stop words of `WordsExtractor`, the negations and the subordinating conjunctions, the unique words, the lemmas of cohesion, the alliteration.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `word` | `str` | - | Word or phrase |
+<!-- --8<-- [end:fold_form] -->
+
+=== "Code"
+
+    ``` python
+    import unicodedata
+
+    from anyts.utils import fold_form
+
+    decomposed = unicodedata.normalize("NFD", "Además")
+    decomposed.lower() == "además", fold_form(decomposed) == "además"
+    ```
+
+=== "Result"
+
+    ```
+    (False, True)
+    ```
+
 ## Numbers { #is_number }
 
 <!-- --8<-- [start:is_number] -->

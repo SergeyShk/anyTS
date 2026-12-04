@@ -27,6 +27,7 @@ from ..utils import (
     check_word,
     check_words,
     find_phrases,
+    fold_form,
     has_words,
     in_order,
 )
@@ -973,7 +974,7 @@ def _alliteration_runs(
     is_transparent: Callable[[str], bool] | None,
 ) -> list[tuple[int, int, str]]:
     """calc_alliteration_runs of checked arguments"""
-    lowered = [word.lower() for word in words]
+    lowered = [fold_form(word) for word in words]
     if is_transparent is None:
         transparent = [len(word) < ALLITERATION_MIN_WORD_LEN for word in lowered]
     else:

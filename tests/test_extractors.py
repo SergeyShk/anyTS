@@ -343,6 +343,11 @@ class TestWordsExtractor:
         assert WordsExtractor(stopwords=np.array(["the", "a"])).stopwords == {"the", "a"}
         assert WordsExtractor(stopwords=np.array([], dtype=str)).stopwords is None
 
+    def test_stopwords_in_nfd(self):
+        # A word in NFD matches the stop words in NFC (fold_form)
+        text = unicodedata.normalize("NFD", "Además vino")
+        assert WordsExtractor(stopwords=["además"]).extract(text) == ("vino",)
+
     def test_stopwords_string(self):
         with pytest.raises(SourceTypeError, match=r"^The stopwords must be a list of strings"):
             WordsExtractor(stopwords="the")

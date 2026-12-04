@@ -94,6 +94,29 @@ def _separators() -> str:
 
 
 @lru_cache(maxsize=1 << 16)
+def fold_form(word: str) -> str:
+    """
+    Folding a form for its comparisons with other forms and with lists
+
+    Description:
+        The composed form (NFC) in lower case: a text in NFD, as the names of
+        the files of macOS and some PDF give it, matches the lists of a language
+        written in NFC
+
+    Arguments:
+        word (str): Word or phrase
+
+    Returns:
+        str: Folded form
+
+    Example:
+        >>> from anyts.utils import fold_form
+        >>> fold_form("Adema\\u0301s") == "además"
+        True
+    """
+    return unicodedata.normalize("NFC", word).lower()
+
+
 def is_punctuation(token: str) -> bool:
     """
     Checking whether a token consists only of punctuation marks and symbols

@@ -18,6 +18,7 @@ from .utils import (
     check_integer,
     check_words,
     find_phrases,
+    fold_form,
     in_order,
     safe_divide,
 )
@@ -202,7 +203,7 @@ class StyleStats(Stats):
         Returns:
             str: Normalized form
         """
-        return word.lower()
+        return fold_form(word)
 
     def doc_words(self, document: Document) -> tuple[str, ...]:
         """
@@ -218,7 +219,7 @@ class StyleStats(Stats):
         Returns:
             tuple[str]: Words
         """
-        return tuple(word.lower() for word in document_words(document))
+        return tuple(fold_form(word) for word in document_words(document))
 
     def doc_flags(self, document: Document) -> WordFlags:
         """

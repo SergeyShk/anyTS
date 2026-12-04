@@ -1,3 +1,4 @@
+import unicodedata
 from math import isnan, sqrt
 from typing import ClassVar
 
@@ -274,6 +275,14 @@ def test_parameters():
     assert style.water == pytest.approx(100 * 4 / 25)
     assert list(style.nausea_words()) == ["in", "decision"]
     assert EnglishStyle.cliches_list == ("make a decision",)
+    # A text in NFD matches the lists in NFC (fold_form)
+    text = "The café crème was cold."
+    nfd = unicodedata.normalize("NFD", text)
+    assert EnglishStyle(nfd, cliches={"café crème"}).cliches == pytest.approx(100 / 5)
+    assert (
+        EnglishStyle(nfd, cliches={"café crème"}).cliches
+        == EnglishStyle(text, cliches={"café crème"}).cliches
+    )
 
 
 @pytest.mark.parametrize(
