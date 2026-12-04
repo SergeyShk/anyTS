@@ -637,7 +637,7 @@ CLI_TEXTS: Mapping[str, str] = MappingProxyType(
         "positionals": "positional arguments",
         "options": "options",
         "help_option": "show this help message and exit",
-        "version_option": "show the versions of the library and of the core and exit",
+        "version_option": "show the versions of the library, of the core and of its suppliers and exit",
         "stats_command": "Print the statistics of texts",
         "files": "Text files; the standard input without them or for -",
         "files_metavar": "files",

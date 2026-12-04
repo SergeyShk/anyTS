@@ -190,9 +190,10 @@ def test_without_a_command(capsys):
     assert err == ""
 
 
-def test_version(capsys):
-    """--version shows the versions of the library and of the core, a command without a
-    version has no such option"""
+def test_version(capsys, monkeypatch):
+    """--version shows the versions of the library, of the core and of its suppliers on one line
+    whatever the width of the terminal, a command without a version has no such option"""
+    monkeypatch.setenv("COLUMNS", "20")
 
     class Versioned(Prototype):
         version = "1.2.3"
