@@ -198,13 +198,13 @@ def test_collocations_of_texts():
     )
     with pytest.raises(SourceError, match="has no words"):
         collocations([[], []])
-    with pytest.raises(SourceTypeError):
+    with pytest.raises(SourceTypeError, match="^A text of the words"):
         collocations([["red", "wine"], "wine glass"])
     # Texts in place of their words
     with pytest.raises(SourceTypeError, match="texts"):
         collocations(["red wine and white wine", "red wine glass"])
     # A node has no pair across the border of two texts
-    found = collocations([["a", "b"], ["c", "a"]], window=1, node="a", min_freq=1)
+    found = collocations([["c", "a"], ["a", "b"]], window=1, node="a", min_freq=1)
     assert sorted((c.left, c.right) for c in found) == [("a", "b"), ("c", "a")]
 
 
