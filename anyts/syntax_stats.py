@@ -398,7 +398,8 @@ class SyntaxStats(Stats):
         predicates = {
             word.index
             for word in words
-            if word.upos in ("VERB", "AUX") and not self._is_attributive(word, firsts)
+            if (word.upos == "VERB" or (word.upos == "AUX" and self.verb_form(word)))
+            and not self._is_attributive(word, firsts)
         } | _heads_of(words, SUBJECT_DEPS | {"cop"})
         return {
             "n_t_units": n_t_units,

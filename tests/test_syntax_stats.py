@@ -684,17 +684,28 @@ def test_is_predicate():
     assert [word.form for word in words if is_predicate(word)] == ["is", "tall"]
     # An auxiliary without a verb form is none: the conditional particle б of ВКП(б) a model
     # attaches as a parataxis
-    words = tree(
-        parse(
-            ["ВКП", "(", "б", ")", "росла"],
-            [4, 2, 0, 2, 4],
-            ["nsubj", "punct", "parataxis", "punct", "ROOT"],
-            ["", "", "Mood=Cnd", "", "VerbForm=Fin"],
-            pos=["PROPN", "PUNCT", "AUX", "PUNCT", "VERB"],
-        )
+    doc = parse(
+        ["ВКП", "(", "б", ")", "росла"],
+        [4, 2, 0, 2, 4],
+        ["nsubj", "punct", "parataxis", "punct", "ROOT"],
+        ["", "", "Mood=Cnd", "", "VerbForm=Fin"],
+        pos=["PROPN", "PUNCT", "AUX", "PUNCT", "VERB"],
     )
+    words = tree(doc)
     assert not is_predicate(words[2]) and not is_clause_head(words[2])
     assert is_predicate(words[2], lambda word: "Fin")
+    assert SyntaxStats(doc).n_verb_phrases == 1
+    # An auxiliary with a non-finite form is one: the copula of ClearNLP heads its clause
+    words = tree(
+        parse(
+            ["He", "left", "to", "be", "safe"],
+            [1, 1, 3, 1, 3],
+            ["nsubj", "ROOT", "aux", "advcl", "acomp"],
+            ["", "VerbForm=Fin", "", "VerbForm=Inf", ""],
+            pos=["PRON", "VERB", "PART", "AUX", "ADJ"],
+        )
+    )
+    assert is_predicate(words[3]) and is_clause_head(words[3])
     # A short form is a predicate by the hook of the language: упитаны
     word = tree(parse(["упитаны"], [0], ["ROOT"], ["Variant=Short"], pos=["ADJ"]))[0]
     assert not is_predicate(word) and is_predicate(word, short_is_finite)
