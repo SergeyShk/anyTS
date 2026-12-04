@@ -609,19 +609,11 @@ class _Formatter(argparse.HelpFormatter):
         super().add_usage(usage, actions, groups, self._usage_prefix if prefix is None else prefix)
 
 
-class _Version(argparse.Action):
+class _Version(argparse._VersionAction):
     """--version that prints its line as it is: argparse wraps it at the width of the terminal"""
 
-    def __init__(
-        self, option_strings: Sequence[str], dest: str, version: str, **kwargs: Any
-    ) -> None:
-        super().__init__(
-            option_strings, argparse.SUPPRESS, nargs=0, default=argparse.SUPPRESS, **kwargs
-        )
-        self.version = version
-
     def __call__(self, parser: argparse.ArgumentParser, *args: object) -> None:
-        parser._print_message(self.version + "\n", sys.stdout)
+        parser._print_message(f"{self.version}\n", sys.stdout)
         parser.exit()
 
 
