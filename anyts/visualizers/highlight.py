@@ -17,6 +17,7 @@ from ..syntax_stats import _get_words
 from ..utils import (
     LINE_BREAK,
     _check_removed,
+    _check_word_list,
     _is_mark_gap,
     _messages,
     _takes_words,
@@ -24,8 +25,6 @@ from ..utils import (
     check_integer,
     check_messages,
     check_number,
-    check_word,
-    check_words,
     find_phrases,
     fold_form,
     has_words,
@@ -133,7 +132,7 @@ def check_params(
     _check_threshold(alliteration_threshold, messages)
 
 
-def _check_factor(value: int, key: str, messages: Mapping[str, str] = MESSAGES) -> None:
+def _check_factor(value: int, key: str, messages: Mapping[str, str]) -> None:
     """Checking the least number of words or syllables of a layer, its message by key"""
     check_integer(value, key, message=messages["integer_param"])
     if value < 1:
@@ -141,7 +140,7 @@ def _check_factor(value: int, key: str, messages: Mapping[str, str] = MESSAGES) 
 
 
 def _check_threshold(
-    value: float, messages: Mapping[str, str] = MESSAGES, name: str = "alliteration_threshold"
+    value: float, messages: Mapping[str, str], name: str = "alliteration_threshold"
 ) -> None:
     """Checking the probability threshold of the alliteration, a parameter of the name"""
     check_number(value, name, message=messages["number_param"])
@@ -570,7 +569,9 @@ def group_words_by_sents(words: Sequence[Word], sents: Sequence[Sent]) -> list[l
 
 
 @_takes_words
-def tokens_span(words: Iterable[TreeWord]) -> tuple[int, int]:
+def tokens_span(
+    words: Iterable[TreeWord], *, messages: Mapping[str, str] | None = None
+) -> tuple[int, int]:
     """
     Computing the positions of the fragment of a text that covers some words
 
@@ -580,6 +581,7 @@ def tokens_span(words: Iterable[TreeWord]) -> tuple[int, int]:
 
     Arguments:
         words (list[TreeWord]): Words of the tree with a word among them
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         tuple[int, int]: Position of the first character and position after the last one
@@ -590,7 +592,7 @@ def tokens_span(words: Iterable[TreeWord]) -> tuple[int, int]:
     """
     found = _get_words(words)
     if not found:
-        raise SourceError(MESSAGES["no_words"])
+        raise SourceError(_messages(messages)["no_words"])
     return min(word.start for word in found), max(word.end for word in found)
 
 
@@ -635,6 +637,8 @@ def find_long_sents(
     sents: Iterable[Sent],
     long_sent_word_factor: int,
     note: Callable[[int], str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
     Finding the long sentences
@@ -644,6 +648,7 @@ def find_long_sents(
         long_sent_word_factor (int): Minimum number of words of a long sentence
         note (Callable[[int], str]): Note of a sentence by its number of words; in
             English if not set
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[Highlight]: Fragments of the layer long_sents
@@ -652,8 +657,9 @@ def find_long_sents(
         ParameterError: If the number of words is not an integer of at least one
         SourceTypeError: If note is not callable
     """
-    _check_factor(long_sent_word_factor, "long_sent_word_factor")
-    _check_hooks((note, "note"))
+    messages = _messages(messages)
+    _check_factor(long_sent_word_factor, "long_sent_word_factor", messages)
+    _check_hooks(messages, (note, "note"))
     note = note or (lambda n: f"long sentence, {_plural(n, 'word')}")
     return [
         Highlight(sent.start, sent.end, "long_sents", note(sent.n_words))
@@ -662,11 +668,11 @@ def find_long_sents(
     ]
 
 
-def _check_hooks(*hooks: tuple[object, str]) -> None:
+def _check_hooks(messages: Mapping[str, str], *hooks: tuple[object, str]) -> None:
     """Checking that every hook of a finder that is set can be called"""
     for hook, what in hooks:
         if hook is not None:
-            check_callable(hook, what)
+            check_callable(hook, what, message=messages["callable_param"])
 
 
 def _has_column(document: Document, column: str) -> bool:
@@ -684,6 +690,8 @@ def find_complex_words(
     complex_syl_factor: int,
     count_syllables: Callable[[str], int],
     note: Callable[[int], str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
     Finding the complex words
@@ -694,6 +702,7 @@ def find_complex_words(
         count_syllables (Callable[[str], int]): Number of the syllables of a word
         note (Callable[[int], str]): Note of a word by its number of syllables; in
             English if not set
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[Highlight]: Fragments of the layer complex_words
@@ -702,8 +711,9 @@ def find_complex_words(
         ParameterError: If the number of syllables is not an integer of at least one
         SourceTypeError: If count_syllables or note is not callable
     """
-    _check_factor(complex_syl_factor, "complex_syl_factor")
-    _check_hooks((count_syllables, "count of the syllables"), (note, "note"))
+    messages = _messages(messages)
+    _check_factor(complex_syl_factor, "complex_syl_factor", messages)
+    _check_hooks(messages, (count_syllables, "count_syllables"), (note, "note"))
     note = note or (lambda n: f"complex word, {_plural(n, 'syllable')}")
     highlights = []
     for word in words:
@@ -714,7 +724,12 @@ def find_complex_words(
 
 
 def find_words(
-    words: Iterable[Word], is_match: Callable[[Word], bool], layer: str, note: str = ""
+    words: Iterable[Word],
+    is_match: Callable[[Word], bool],
+    layer: str,
+    note: str = "",
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
     Finding the words of a layer one by one
@@ -728,6 +743,7 @@ def find_words(
         is_match (Callable[[Word], bool]): Whether a word is a fragment of the layer
         layer (str): Layer of the highlighting
         note (str): Note of every fragment
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[Highlight]: Fragments of the layer
@@ -735,7 +751,7 @@ def find_words(
     Raises:
         SourceTypeError: If is_match is not callable
     """
-    _check_hooks((is_match, "check of a word"))
+    _check_hooks(_messages(messages), (is_match, "is_match"))
     return [Highlight(word.start, word.end, layer, note) for word in words if is_match(word)]
 
 
@@ -747,6 +763,7 @@ def find_phrase_highlights(
     normalize: Callable[[str], str] = fold_form,
     *,
     is_match: Callable[[Sequence[str], str, int, int], bool] | None = None,
+    messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
     Finding the phrases of a list
@@ -771,6 +788,7 @@ def find_phrase_highlights(
         is_match (Callable[[list[str], str, int, int], bool]): Whether an occurrence -
             the words of the text, the phrase of the list, the bounds of the occurrence -
             counts in its context; every one if not set
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[Highlight]: Fragments of the layer
@@ -779,13 +797,12 @@ def find_phrase_highlights(
         SourceTypeError: If the phrases are not a list of strings or a mapping of
             strings, or note, normalize or is_match is not callable
     """
-    _check_hooks(
-        (note, "note"), (normalize, "normalization"), (is_match, "check of an occurrence")
-    )
+    messages = _messages(messages)
+    _check_hooks(messages, (note, "note"), (normalize, "normalize"), (is_match, "is_match"))
     note = note or (lambda phrase: f"\u00ab{phrase}\u00bb")
-    check_words(phrases, "phrases", ordered=False)
+    _check_word_list(phrases, "phrases", messages, ordered=False)
     if isinstance(phrases, Mapping):
-        check_words(list(phrases.values()), "phrases")
+        _check_word_list(list(phrases.values()), "phrases", messages)
         pairs: Iterable[tuple[str, str]] = phrases.items()
     else:
         pairs = ((phrase, phrase) for phrase in in_order(phrases))
@@ -814,6 +831,8 @@ def find_connector_highlights(
     pos: Callable[[Word], str | None] | None = None,
     text: str | None = None,
     blocked: Callable[[Word], bool] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
     Finding the connectors
@@ -838,6 +857,7 @@ def find_connector_highlights(
         blocked (Callable[[Word], bool]): Whether no connector starts at a word, by a
             rule of the language such as its parse; a connector may start at any word
             if not set
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[Highlight]: Fragments of the layer connectors
@@ -846,9 +866,10 @@ def find_connector_highlights(
         SourceTypeError: If note, pos or blocked is not callable or the text is not a
             string
     """
-    _check_hooks((note, "note"), (pos, "part of speech"), (blocked, "check of the blocked words"))
-    if text is not None:
-        check_word(text, "text")
+    messages = _messages(messages)
+    _check_hooks(messages, (note, "note"), (pos, "pos"), (blocked, "blocked"))
+    if text is not None and not isinstance(text, str):
+        raise SourceTypeError(messages["text_type"].format(type=type(text).__name__))
     note = note or (lambda connector: f"{connector.text}: {connector.cls}, {connector.kind}")
     groups = [list(words)] if sents is None else group_words_by_sents(words, sents)
     highlights: list[Highlight] = []
@@ -885,6 +906,8 @@ def find_connector_highlights(
 def find_split_predicate_highlights(
     pairs: Iterable[tuple[TreeWord, TreeWord]],
     note: Callable[[TreeWord, TreeWord], str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
     Finding the split predicates
@@ -897,6 +920,7 @@ def find_split_predicate_highlights(
         pairs (list[tuple[TreeWord, TreeWord]]): Verb and noun of every split predicate
         note (Callable[[TreeWord, TreeWord], str]): Note of a pair; its lemmas, or forms
             without them, in lower case if not set
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[Highlight]: Fragments of the layer split_predicates
@@ -904,7 +928,8 @@ def find_split_predicate_highlights(
     Raises:
         SourceTypeError: If note is not callable or a word of a pair is not a TreeWord
     """
-    _check_hooks((note, "note"))
+    messages = _messages(messages)
+    _check_hooks(messages, (note, "note"))
     note = note or (
         lambda verb, noun: (
             f"split predicate: {(verb.lemma or verb.form).lower()} "
@@ -913,7 +938,7 @@ def find_split_predicate_highlights(
     )
     highlights = []
     for verb, noun in pairs:
-        start, end = tokens_span([verb, noun])
+        start, end = tokens_span([verb, noun], messages=messages)
         highlights.append(Highlight(start, end, "split_predicates", note(verb, noun)))
     return highlights
 
@@ -924,6 +949,8 @@ def calc_alliteration_runs(
     threshold: float = ALLITERATION_THRESHOLD,
     stem: Callable[[str], Sequence[str]] = list,
     is_transparent: Callable[[str], bool] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> list[tuple[int, int, str]]:
     """
     Finding the repetitions of a consonant in neighbouring words
@@ -947,6 +974,7 @@ def calc_alliteration_runs(
             the letters of the word if not set
         is_transparent (Callable[[str], bool]): Whether a word neither breaks nor
             continues a run
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[tuple[int, int, str]]: Positions of the first word and after the last
@@ -959,10 +987,11 @@ def calc_alliteration_runs(
         ParameterError: If a frequency does not lie in the interval [0, 1] or the
             threshold in (0, 1]
     """
-    check_words(words)
-    _check_frequencies(frequencies)
-    _check_threshold(threshold, name="threshold")
-    _check_hooks((stem, "stem"), (is_transparent, "check of a transparent word"))
+    messages = _messages(messages)
+    _check_word_list(words, "words", messages)
+    _check_frequencies(frequencies, messages)
+    _check_threshold(threshold, messages, "threshold")
+    _check_hooks(messages, (stem, "stem"), (is_transparent, "is_transparent"))
     return _alliteration_runs(words, frequencies, threshold, stem, is_transparent)
 
 
@@ -1003,22 +1032,17 @@ def _alliteration_runs(
     return sorted(runs)
 
 
-def _check_frequencies(frequencies: object) -> None:
+def _check_frequencies(frequencies: object, messages: Mapping[str, str]) -> None:
     """Checking the frequencies of the consonants of the alliteration"""
     if not isinstance(frequencies, Mapping):
-        raise SourceTypeError(
-            f"The frequencies must be a mapping of consonants, not {type(frequencies).__name__}"
-        )
+        raise SourceTypeError(messages["counts_type"].format(type=type(frequencies).__name__))
     for consonant, frequency in frequencies.items():
-        check_word(consonant, "consonant")
+        if not isinstance(consonant, str):
+            raise SourceTypeError(messages["consonant_type"].format(type=type(consonant).__name__))
         if isinstance(frequency, bool) or not isinstance(frequency, Real):
-            raise SourceTypeError(
-                f"The frequencies must be numbers, not {type(frequency).__name__}"
-            )
+            raise SourceTypeError(messages["frequency_type"].format(type=type(frequency).__name__))
         if not 0 <= float(frequency) <= 1:
-            raise ParameterError(
-                f"The frequency of a consonant must lie in the interval [0, 1], not {frequency}"
-            )
+            raise ParameterError(messages["consonant_frequency"].format(frequency=frequency))
 
 
 def find_alliteration(
@@ -1029,6 +1053,8 @@ def find_alliteration(
     stem: Callable[[str], Sequence[str]] = list,
     is_transparent: Callable[[str], bool] | None = None,
     note: Callable[[str], str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
     Finding the alliterations
@@ -1047,6 +1073,7 @@ def find_alliteration(
             continues a run
         note (Callable[[str], str]): Note of a run by its consonant; in English if
             not set
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[Highlight]: Fragments of the layer alliteration
@@ -1057,9 +1084,10 @@ def find_alliteration(
         ParameterError: If a frequency does not lie in the interval [0, 1] or the
             threshold in (0, 1]
     """
-    _check_frequencies(frequencies)
-    _check_threshold(threshold, name="threshold")
-    _check_hooks((stem, "stem"), (is_transparent, "check of a transparent word"), (note, "note"))
+    messages = _messages(messages)
+    _check_frequencies(frequencies, messages)
+    _check_threshold(threshold, messages, "threshold")
+    _check_hooks(messages, (stem, "stem"), (is_transparent, "is_transparent"), (note, "note"))
     note = note or (lambda consonant: f"alliteration on {consonant}")
     groups = [list(words)] if sents is None else group_words_by_sents(words, sents)
     highlights = []

@@ -80,7 +80,13 @@ from anyts.visualizers import (
     zeta_scatter_plot,
     zipf,
 )
-from anyts.visualizers.highlight import Highlight, HighlightedText
+from anyts.visualizers.highlight import (
+    Highlight,
+    HighlightedText,
+    calc_alliteration_runs,
+    find_alliteration,
+    find_long_sents,
+)
 from anyts.visualizers.highlight import check_params as check_highlight_params
 from tests.documents import parsed
 
@@ -915,6 +921,17 @@ CASES = [
     ),
     ("counter_type", SourceTypeError, lambda: zipf({"a": 1}, messages=OWN)),
     ("no_words", SourceError, lambda: zipf(Counter(), messages=OWN)),
+    (
+        "consonant_type",
+        SourceTypeError,
+        lambda: calc_alliteration_runs(["a"], {1: 0.1}, messages=OWN),
+    ),
+    (
+        "consonant_frequency",
+        ParameterError,
+        lambda: find_alliteration([], None, {"c": 2}, messages=OWN),
+    ),
+    ("long_sent_word_factor", ParameterError, lambda: find_long_sents([], 0, messages=OWN)),
 ]
 
 

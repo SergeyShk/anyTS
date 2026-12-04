@@ -527,6 +527,10 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "counter_type": (
             "The counter of the frequencies of words must be a Counter object, not {type}"
         ),
+        "consonant_type": "The consonant must be a string, not {type}",
+        "consonant_frequency": (
+            "The frequency of a consonant must lie in the interval [0, 1], not {frequency}"
+        ),
     }
 )
 
