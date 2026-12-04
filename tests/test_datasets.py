@@ -124,6 +124,11 @@ def test_substring_filter_fold():
     exact = substring_filter("author", "Galdós", fold=str)
     assert exact({"author": "Benito Pérez Galdós"})
     assert not exact({"author": "Benito Perez Galdos"})
+    # The hyphens of typeset titles are the hyphen-minus with any folding
+    for fold in (fold_diacritics, str):
+        for hyphen in ("\u2010", "\u2011"):
+            title = {"title": f"Вопросы социал{hyphen}демократия"}
+            assert substring_filter("title", "социал-демократия", fold=fold)(title)
 
 
 def test_substring_filter_not_a_string():
