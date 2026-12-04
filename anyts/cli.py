@@ -193,7 +193,7 @@ class Command:
             parser.add_argument(
                 "-V",
                 "--version",
-                action="version",
+                action=_Version,
                 version=f"{self.prog} {self.version} (anyTS {__version__}, {versions})",
                 help=texts["version_option"],
             )
@@ -607,6 +607,14 @@ class _Formatter(argparse.HelpFormatter):
         self, usage: str | None, actions: Any, groups: Any, prefix: str | None = None
     ) -> None:
         super().add_usage(usage, actions, groups, self._usage_prefix if prefix is None else prefix)
+
+
+class _Version(argparse._VersionAction):
+    """--version that prints its line as it is: argparse wraps it at the width of the terminal"""
+
+    def __call__(self, parser: argparse.ArgumentParser, *args: object) -> None:
+        parser._print_message(f"{self.version}\n", sys.stdout)
+        parser.exit()
 
 
 class _Parser(argparse.ArgumentParser):

@@ -162,7 +162,7 @@ class DiversityStats(Stats):
 
     Arguments:
         words (iterable[str]): Words of the text, used as given (a language library
-            lower-cases them)
+            folds them by fold_form)
         window_len (int): Window size for MATTR and segment size for MSTTR
         mtld_threshold (float): TTR threshold for MTLD, MA-MTLD and MTLD-W
         mtld_min_len (int): Minimum factor length for MTLD, MA-MTLD and MTLD-W
