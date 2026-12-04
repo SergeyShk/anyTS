@@ -5,7 +5,7 @@ from typing import NamedTuple
 
 from ..constants import COLLOCATION_MEASURES
 from ..exceptions import ParameterError, SourceError
-from ..utils import _check_word_list, _holds_texts, _messages, _sliceable, check_integer
+from ..utils import _check_corpus_words, _holds_texts, _messages, _sliceable, check_integer
 
 
 class Collocation(NamedTuple):
@@ -75,7 +75,8 @@ def collocations(
 
     Raises:
         SourceTypeError: If the words are not a list of strings (check_words) or
-            a list of such lists
+            a list of such lists, or most words of the text or of one of the texts
+            hold a space
         SourceError: If there are no words
         ParameterError: If the measure is unknown, the window or top_n is below
             one, min_freq is not an integer, the node is not a string, or the side
@@ -104,14 +105,8 @@ def collocations(
         raise ParameterError(messages["collocation_side"].format(side=repr(side)))
     if side is not None and node is None:
         raise ParameterError(messages["side_node"])
-    _check_word_list(words, "words", messages, items=False)
-    if _holds_texts(words):
-        for text in words:
-            _check_word_list(text, "words", messages, text=True)
-        texts = [_sliceable(text) for text in words]
-    else:
-        _check_word_list(words, "words", messages)
-        texts = [_sliceable(words)]
+    _check_corpus_words(words, "words", messages)
+    texts = [_sliceable(text) for text in words] if _holds_texts(words) else [_sliceable(words)]
     n_words = sum(len(text) for text in texts)
     if not n_words:
         raise SourceError(messages["no_words"])

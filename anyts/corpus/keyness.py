@@ -1,4 +1,3 @@
-import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from math import inf, isnan, log, log2, nan
@@ -10,8 +9,8 @@ from scipy.stats import chi2 as chi2_distribution
 from ..constants import KEYNESS_MEASURES
 from ..exceptions import ParameterError, SourceError, SourceTypeError
 from ..utils import (
+    _check_corpus_words,
     _check_frequency,
-    _check_word_list,
     _holds_texts,
     _messages,
     check_bool,
@@ -22,8 +21,6 @@ from ..utils import (
 )
 
 _ZERO_ADJUSTMENT = 0.5
-# A space in a word, the whitespace of str.isspace
-_SPACE = re.compile(r"\s")
 
 
 class FrequencyReference(NamedTuple):
@@ -287,25 +284,7 @@ def _check_words_or_counts(
     if isinstance(words, Mapping):
         check_counts(words, messages=messages)
         return
-    _check_word_list(words, what, messages, items=False)
-    if not _holds_texts(words):
-        _check_word_list(words, what, messages)
-        _check_not_texts(cast(Sequence[str], words), what, messages)
-        return
-    for text in words:
-        _check_word_list(text, what, messages, text=True)
-        _check_not_texts(cast(Sequence[str], text), what, messages)
-
-
-def _check_not_texts(words: Sequence[str], what: str, messages: Mapping[str, str]) -> None:
-    """Raising SourceTypeError for words that are texts, most of them holding a space, as the
-    sentences of a text with a sentence of one word among them; a phrase of several words among
-    the words passes"""
-    if not _SPACE.search("".join(words)):
-        return
-    spaced = sum(_SPACE.search(word) is not None for word in words)
-    if 2 * spaced > len(words):
-        raise SourceTypeError(messages["words_texts"].format(param=what))
+    _check_corpus_words(words, what, messages)
 
 
 def _check_reference(reference: FrequencyReference, messages: Mapping[str, str]) -> None:

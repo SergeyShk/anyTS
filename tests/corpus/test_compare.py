@@ -330,16 +330,17 @@ def test_compare_features_undefined_values():
 
 
 def test_compare_features_significant_first():
-    # A rare feature with a large chance delta goes after a smaller significant one
-    steady_a, steady_b = np.arange(40.0), np.arange(40.0) + 15
-    rare_a = np.r_[[1.0, 2.0, 3.0], np.full(37, np.nan)]
-    rare_b = np.r_[[4.0, 5.0, 6.0], np.full(37, np.nan)]
-    table_a = pd.DataFrame({"rare": rare_a, "steady": steady_a})
-    table_b = pd.DataFrame({"rare": rare_b, "steady": steady_b})
+    # A rare feature with a large chance delta goes after a smaller one significant after
+    # Holm's correction: its p of 0.029 is no longer below 0.05 with three features
+    steady, same = np.arange(40.0), np.arange(40.0)
+    rare_a = np.r_[[1.0, 2.0, 3.0, 4.0], np.full(36, np.nan)]
+    rare_b = np.r_[[5.0, 6.0, 7.0, 8.0], np.full(36, np.nan)]
+    table_a = pd.DataFrame({"same": same, "rare": rare_a, "steady": steady})
+    table_b = pd.DataFrame({"same": same, "rare": rare_b, "steady": steady + 15})
     result = compare_features(table_a, table_b, n_bootstrap=10)
     assert abs(result.loc["rare", "cliff_delta"]) > abs(result.loc["steady", "cliff_delta"])
-    assert result.loc["rare", "p_holm"] >= 0.05 > result.loc["steady", "p_holm"]
-    assert list(result.index) == ["steady", "rare"]
+    assert result.loc["rare", "p_value"] < 0.05 <= result.loc["rare", "p_holm"]
+    assert list(result.index) == ["steady", "rare", "same"]
 
 
 def test_compare_features_texts():

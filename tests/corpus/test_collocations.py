@@ -200,6 +200,29 @@ def test_collocations_of_texts():
         collocations([[], []])
     with pytest.raises(SourceTypeError):
         collocations([["red", "wine"], "wine glass"])
+    # Texts in place of their words
+    with pytest.raises(SourceTypeError, match="texts"):
+        collocations(["red wine and white wine", "red wine glass"])
+    # A node has no pair across the border of two texts
+    found = collocations([["a", "b"], ["c", "a"]], window=1, node="a", min_freq=1)
+    assert sorted((c.left, c.right) for c in found) == [("a", "b"), ("c", "a")]
+
+
+def test_collocations_of_texts_against_nltk():
+    texts = [tokens[i : i + 7] for i in range(0, len(tokens), 7)]
+    finder = BigramCollocationFinder.from_documents(texts)
+    found = {
+        (c.left, c.right): c
+        for c in collocations(texts, window=1, measure="log_likelihood", min_freq=1)
+    }
+    assert {pair: c.freq_pair for pair, c in found.items()} == dict(finder.ngram_fd)
+    for (left, right), score in finder.score_ngrams(BigramAssocMeasures.likelihood_ratio):
+        assert abs(found[left, right].score) == pytest.approx(score, rel=1e-6)
+    mi = {
+        (c.left, c.right): c.score for c in collocations(texts, window=1, measure="mi", min_freq=1)
+    }
+    for (left, right), score in finder.score_ngrams(BigramAssocMeasures.pmi):
+        assert mi[left, right] == pytest.approx(score)
 
 
 def test_collocations_of_a_deque():

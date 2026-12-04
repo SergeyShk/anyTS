@@ -51,7 +51,7 @@ Words are compared as they are: case, lemmatization and stop words belong to the
 | `side` | `str` | `None` | With a node, the side of its collocates: `"left"` or `"right"`; `None` - both |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
-Words that are not a list of strings or a list of such lists raise `SourceTypeError`, and no words `SourceError`. An unknown measure, a `window` or a `top_n` that is not an integer of at least one, a `min_freq` that is not an integer, a `node` that is not a string, and a `side` other than `"left"` and `"right"` or without a node raise `ParameterError`.
+Words that are not a list of strings or a list of such lists raise `SourceTypeError`, as do words most of which, in the text or in one of the texts, hold a space - texts in place of their words; no words raise `SourceError`. An unknown measure, a `window` or a `top_n` that is not an integer of at least one, a `min_freq` that is not an integer, a `node` that is not a string, and a `side` other than `"left"` and `"right"` or without a node raise `ParameterError`.
 <!-- --8<-- [end:collocations-parameters] -->
 
 ## Result

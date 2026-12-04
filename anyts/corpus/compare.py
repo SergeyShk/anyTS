@@ -116,7 +116,6 @@ def compare_features(
     result["p_holm"] = holm_correction(result["p_value"].to_numpy(dtype=float))
     order = pd.DataFrame(
         {
-            "no_statistics": result["cliff_delta"].isna(),
             "not_significant": ~(result["p_holm"] < 0.05),
             "effect": -result["cliff_delta"].abs(),
         }
