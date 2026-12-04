@@ -7,12 +7,16 @@ from matplotlib.axes import Axes
 from ..constants import VISUALIZER_LABELS
 from ..diversity_stats import calc_frequency_spectrum, fit_heaps, vocabulary_growth
 from ..exceptions import SourceError
-from ..utils import check_words, merge_labels
+from ..utils import _check_word_list, _messages, merge_labels
 from ._axes import check_axes
 
 
 def heaps_plot(
-    words: Sequence[str], ax: Axes | None = None, labels: Mapping[str, str] | None = None
+    words: Sequence[str],
+    ax: Axes | None = None,
+    labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting Heaps' law - the growth of the vocabulary with the length of a text
@@ -26,6 +30,7 @@ def heaps_plot(
         words (list[str]): Words of the text in order
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["heaps_plot"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the plot
@@ -36,11 +41,12 @@ def heaps_plot(
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
+    messages = _messages(messages)
     captions = merge_labels(VISUALIZER_LABELS["heaps_plot"], labels, k=0.0, beta=0.0)
-    check_words(words)
+    _check_word_list(words, "words", messages)
     if len(words) < 2:
-        raise SourceError("The growth of the vocabulary needs at least two words")
-    check_axes(ax)
+        raise SourceError(messages["heaps_words"])
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots()
     lengths = np.arange(1, len(words) + 1)
@@ -62,7 +68,11 @@ def heaps_plot(
 
 
 def frequency_spectrum_plot(
-    words: Sequence[str], ax: Axes | None = None, labels: Mapping[str, str] | None = None
+    words: Sequence[str],
+    ax: Axes | None = None,
+    labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting the frequency spectrum - the number of word types by frequency
@@ -76,6 +86,7 @@ def frequency_spectrum_plot(
         words (list[str]): Words of the text
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["frequency_spectrum_plot"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the plot
@@ -86,11 +97,12 @@ def frequency_spectrum_plot(
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
+    messages = _messages(messages)
     captions = merge_labels(VISUALIZER_LABELS["frequency_spectrum_plot"], labels)
-    check_words(words)
+    _check_word_list(words, "words", messages)
     if len(words) == 0:
-        raise SourceError("The data source has no words")
-    check_axes(ax)
+        raise SourceError(messages["no_words"])
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots()
     spectrum = calc_frequency_spectrum(words)

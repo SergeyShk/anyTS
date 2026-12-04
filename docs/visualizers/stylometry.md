@@ -6,7 +6,7 @@ Plots for [stylometry](../corpus/stylometry.md): a dendrogram, the multidimensio
 
 <!-- --8<-- [start:dendrogram_plot] -->
 ``` {.python .signature}
-dendrogram_plot(distances, method='ward', ax=None, labels=None)
+dendrogram_plot(distances, method='ward', ax=None, labels=None, *, messages=None)
 ```
 
 Hierarchical clustering by `scipy.cluster.hierarchy` over the matrix of distances between texts, Ward's method by default as in [Evert et al. (2015)](https://aclanthology.org/W15-0709.pdf); the leaves are labelled by the index of the matrix. The columns are taken in the order of the rows.
@@ -17,6 +17,7 @@ Hierarchical clustering by `scipy.cluster.hierarchy` over the matrix of distance
 | `method` | `str` | `'ward'` | Method of `scipy.cluster.hierarchy.linkage` to join the clusters: `single`, `complete`, `average`, `weighted`, `centroid`, `median` or `ward` |
 | `ax` | `Axes` | `None` | Axes for the plot |
 | `labels` | `dict[str, str]` | `None` | Labels over the defaults: `title`, `xlabel` |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Other texts in the columns than in the rows, fewer than two texts, an infinite or negative distance, asymmetry or a distance on the diagonal raise `SourceError` before a figure is created. Distances that are not a `DataFrame` of numbers raise `SourceTypeError`; an unknown `method`, labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`.
 <!-- --8<-- [end:dendrogram_plot] -->
@@ -25,7 +26,7 @@ Other texts in the columns than in the rows, fewer than two texts, an infinite o
 
 <!-- --8<-- [start:pca_plot] -->
 ``` {.python .signature}
-pca_plot(corpus, n_mfw=100, culling=0.0, ax=None, labels=None)
+pca_plot(corpus, n_mfw=100, culling=0.0, ax=None, labels=None, *, messages=None)
 ```
 
 Principal component analysis of the z-scores of the relative frequencies of the most frequent units (`frequency_table`, `z_scores`): the texts on the plane of the first two components with their names, the shares of the explained variance in the labels of the axes.
@@ -37,6 +38,7 @@ Principal component analysis of the z-scores of the relative frequencies of the 
 | `culling` | `float` | `0.0` | Smallest share of the texts a unit occurs in |
 | `ax` | `Axes` | `None` | Axes for the plot |
 | `labels` | `dict[str, str]` | `None` | Labels over the defaults: `title`, `xlabel` and `ylabel` (format strings with the explained `share`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 The corpus, `n_mfw` and `culling` raise the errors of `frequency_table`, and fewer than three texts raise `SourceError`; labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`.
 <!-- --8<-- [end:pca_plot] -->
@@ -45,7 +47,7 @@ The corpus, `n_mfw` and `culling` raise the errors of `frequency_table`, and few
 
 <!-- --8<-- [start:mds_plot] -->
 ``` {.python .signature}
-mds_plot(distances, ax=None, labels=None)
+mds_plot(distances, ax=None, labels=None, *, messages=None)
 ```
 
 Classical multidimensional scaling (Torgerson 1952) of any matrix of distances: the two leading eigenvectors of the double-centred squared distances, so the distances between the points approximate those of the matrix. The columns are taken in the order of the rows.
@@ -55,6 +57,7 @@ Classical multidimensional scaling (Torgerson 1952) of any matrix of distances: 
 | `distances` | `DataFrame` | - | Symmetric matrix of distances with the names of the texts in the rows and the columns, in any order |
 | `ax` | `Axes` | `None` | Axes for the plot |
 | `labels` | `dict[str, str]` | `None` | Labels over the defaults: `title`, `xlabel`, `ylabel` |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Other texts in the columns than in the rows, fewer than two texts, an infinite or negative distance, asymmetry or a distance on the diagonal raise `SourceError` before a figure is created. Distances that are not a `DataFrame` of numbers raise `SourceTypeError`; labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`.
 <!-- --8<-- [end:mds_plot] -->
@@ -63,7 +66,7 @@ Other texts in the columns than in the rows, fewer than two texts, an infinite o
 
 <!-- --8<-- [start:delta_histogram_plot] -->
 ``` {.python .signature}
-delta_histogram_plot(distances, authors, bins=20, ax=None, labels=None)
+delta_histogram_plot(distances, authors, bins=20, ax=None, labels=None, *, messages=None)
 ```
 
 The histograms of the distances of the pairs of texts by one author and of the pairs by different authors, as densities over common bins, so groups of different sizes are comparable. The less the histograms overlap, the better the distances tell the authors apart - a check of the number of units and of the variant of Delta on texts of known authors. The columns are taken in the order of the rows.
@@ -75,6 +78,7 @@ The histograms of the distances of the pairs of texts by one author and of the p
 | `bins` | `int` | `20` | Number of the bins, at most 1000 |
 | `ax` | `Axes` | `None` | Axes for the plot |
 | `labels` | `dict[str, str]` | `None` | Labels over the defaults: `title`, `xlabel`, `ylabel` and the legend `within`, `between` |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 The matrix raises the errors of `dendrogram_plot`; authors that are not a mapping raise `SourceTypeError`, and a text without an author, no two texts by one author or all of them by one author `SourceError`. A `bins` that is not an integer from 1 to 1000, labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`.
 <!-- --8<-- [end:delta_histogram_plot] -->
@@ -83,7 +87,7 @@ The matrix raises the errors of `dendrogram_plot`; authors that are not a mappin
 
 <!-- --8<-- [start:rolling_delta_plot] -->
 ``` {.python .signature}
-rolling_delta_plot(distances, ax=None, labels=None)
+rolling_delta_plot(distances, ax=None, labels=None, *, messages=None)
 ```
 
 The distances of `rolling_delta` as a line for every reference text over the middles of the windows: the lowest line is the nearest reference of a part of the text, and where the lines cross, the style changes.
@@ -93,6 +97,7 @@ The distances of `rolling_delta` as a line for every reference text over the mid
 | `distances` | `DataFrame` | - | Distances of `rolling_delta`: the windows by the position of their middle in the rows, the reference texts in the columns |
 | `ax` | `Axes` | `None` | Axes for the plot |
 | `labels` | `dict[str, str]` | `None` | Labels over the defaults: `title`, `xlabel`, `ylabel` |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Distances that are not a `DataFrame` of numbers with numbers in the index raise `SourceTypeError`; no windows or no reference texts, a position that is not finite and an infinite or negative distance raise `SourceError` before a figure is created. Labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`.
 <!-- --8<-- [end:rolling_delta_plot] -->
@@ -101,7 +106,7 @@ Distances that are not a `DataFrame` of numbers with numbers in the index raise 
 
 <!-- --8<-- [start:zeta_scatter_plot] -->
 ``` {.python .signature}
-zeta_scatter_plot(segments, ax=None, labels=None)
+zeta_scatter_plot(segments, ax=None, labels=None, *, messages=None)
 ```
 
 The segments of `zeta_segments` on the plane of the shares of the avoided words (horizontal axis) and of the preferred ones (vertical axis), a colour for every corpus, as in `oppose` of stylo.
@@ -111,6 +116,7 @@ The segments of `zeta_segments` on the plane of the shares of the avoided words 
 | `segments` | `DataFrame` | - | Segments of `zeta_segments` with the columns `corpus`, `preferred` and `avoided` |
 | `ax` | `Axes` | `None` | Axes for the plot |
 | `labels` | `dict[str, str]` | `None` | Labels over the defaults: `title`, `xlabel`, `ylabel` |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Segments that are not a `DataFrame` or shares that are not numbers raise `SourceTypeError`; a missing or repeated column, no segments and a share that is not finite raise `SourceError` before a figure is created. Segments without the name of a corpus (`NaN`) are drawn as a corpus of their own. Labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`.
 <!-- --8<-- [end:zeta_scatter_plot] -->
@@ -119,7 +125,7 @@ Segments that are not a `DataFrame` or shares that are not numbers raise `Source
 
 <!-- --8<-- [start:mendenhall_plot] -->
 ``` {.python .signature}
-mendenhall_plot(corpus, ax=None, labels=None)
+mendenhall_plot(corpus, ax=None, labels=None, *, messages=None)
 ```
 
 The shares of the words by length in characters (`mendenhall_curve`) of every text on one plot; a length no word has is drawn at zero.
@@ -129,6 +135,7 @@ The shares of the words by length in characters (`mendenhall_curve`) of every te
 | `corpus` | `dict[str, list[str]]` | - | Words of the texts by the names of the texts |
 | `ax` | `Axes` | `None` | Axes for the plot |
 | `labels` | `dict[str, str]` | `None` | Labels over the defaults: `title`, `xlabel`, `ylabel` |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A corpus that is not a mapping of lists of strings raises `SourceTypeError`, no texts or a text without words `SourceError`; labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`.
 <!-- --8<-- [end:mendenhall_plot] -->

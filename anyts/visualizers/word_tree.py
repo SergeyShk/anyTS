@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from itertools import count
@@ -8,7 +8,7 @@ from typing import Any
 from graphviz import Digraph, escape
 
 from ..exceptions import ParameterError, SourceError, SourceTypeError
-from ..utils import check_integer, check_sequence, check_words
+from ..utils import _check_word_list, _messages, check_integer, check_sequence
 
 
 class _Direction(Enum):
@@ -27,7 +27,13 @@ class _FreqNode:
 
 
 def wordtree(
-    texts: list[list[str]], keyword: str, max_n: int = 5, max_per_n: int = 8, **kwargs: Any
+    texts: list[list[str]],
+    keyword: str,
+    max_n: int = 5,
+    max_per_n: int = 8,
+    *,
+    messages: Mapping[str, str] | None = None,
+    **kwargs: Any,
 ) -> Digraph:
     """
     Building a word tree that shows the contexts of a keyword in texts
@@ -47,6 +53,7 @@ def wordtree(
         keyword (str): Keyword whose context is shown
         max_n (int): Largest size of the context
         max_per_n (int): Largest number of examples for every size of the context
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
         kwargs: Drawing parameters - max_font_size, min_font_size, font_interp
 
     Returns:
@@ -66,15 +73,11 @@ def wordtree(
         >>> tree.name, len(tree.body)
         ('cat', 9)
     """
-    wt = _WordTree(
-        texts,
-        keyword,
-        max_n=max_n,
-        max_per_n=max_per_n,
-    )
+    messages = _messages(messages)
+    wt = _WordTree(texts, keyword, max_n, max_per_n, messages)
     wt.search()
     if not wt.ngrams:
-        raise SourceError("The keyword is not found or has no word next to it")
+        raise SourceError(messages["keyword_context"])
     return wt.draw(**kwargs)
 
 
@@ -87,6 +90,7 @@ class _WordTree:
         keyword (str): Keyword whose context is shown
         max_n (int): Largest size of the context
         max_per_n (int): Largest number of examples for every size of the context
+        messages (dict[str, str]): Messages of the errors by key
 
     Attributes:
         ngrams (list[str]): List of N-grams
@@ -111,26 +115,27 @@ class _WordTree:
         self,
         texts: list[list[str]],
         keyword: str,
-        max_n: int = 5,
-        max_per_n: int = 8,
+        max_n: int,
+        max_per_n: int,
+        messages: Mapping[str, str],
     ):
-        check_sequence(texts, "lists of words")
-        if not all(isinstance(text, (list, tuple)) for text in texts):
-            raise SourceTypeError("The texts must be a list of lists of words")
+        check_sequence(texts, "texts", message=messages["texts_type"])
         for text in texts:
-            check_words(text)
+            if not isinstance(text, (list, tuple)):
+                raise SourceTypeError(
+                    messages["text_words"].format(param="texts", type=type(text).__name__)
+                )
+            _check_word_list(text, "texts", messages, text=True)
         if len(texts) == 0:
-            raise SourceError("The data source has no words")
+            raise SourceError(messages["no_words"])
         if not isinstance(keyword, str):
-            raise SourceTypeError(f"The keyword must be a string, not {type(keyword).__name__}")
-        check_integer(max_n, "size of the context")
-        check_integer(max_per_n, "number of examples")
+            raise SourceTypeError(messages["keyword_type"].format(type=type(keyword).__name__))
+        check_integer(max_n, "max_n", message=messages["integer_param"])
+        check_integer(max_per_n, "max_per_n", message=messages["integer_param"])
         if max_n < 2:
-            raise ParameterError("The size of the context must be at least 2")
+            raise ParameterError(messages["context_size"])
         if max_per_n < 1:
-            raise ParameterError(
-                "The number of examples for every size of the context must be greater than 0"
-            )
+            raise ParameterError(messages["positive_param"].format(param="max_per_n"))
         self.texts = texts
         self.keyword = keyword
         self.max_n = max_n

@@ -191,3 +191,15 @@ def test_plots_of_generators():
     pairs = collocations(words, min_freq=1)
     assert collocation_network(pair for pair in pairs).source == collocation_network(pairs).source
     plt.close("all")
+
+
+def test_partial_messages():
+    """Messages of some keys only: the others come from MESSAGES, a valid call works"""
+    messages = {"no_words": "No words", "no_collocations": "No pairs"}
+    assert isinstance(dispersion_plot(["a"], ["a"], messages=messages), Axes)
+    with pytest.raises(SourceError, match=r"^No words$"):
+        dispersion_plot([], ["a"], messages=messages)
+    with pytest.raises(SourceError, match=r"^No pairs$"):
+        collocation_network([], messages=messages)
+    with pytest.raises(ParameterError, match=r"^The top_n must be greater than 0$"):
+        collocation_network([], top_n=0, messages=messages)

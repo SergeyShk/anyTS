@@ -2,7 +2,7 @@
 
 <!-- --8<-- [start:zipf] -->
 ``` {.python .signature}
-zipf(counter, num_words=None, num_labels=10, log=True, show_theory=False, alpha=1.5, show_fit=False, ax=None, labels=None)
+zipf(counter, num_words=None, num_labels=10, log=True, show_theory=False, alpha=1.5, show_fit=False, ax=None, labels=None, *, messages=None)
 ```
 
 Plotting [Zipf's law](https://en.wikipedia.org/wiki/Zipf%27s_law) from a counter of the frequencies of words.
@@ -38,6 +38,7 @@ ax.figure.savefig("zipf.png")
 | `show_fit` | `bool` | `False` | Plot the Zipf-Mandelbrot fit $f(r) = C / (r + q)^s$ of `fit_zipf_mandelbrot` |
 | `ax` | `Axes` | `None` | Axes of matplotlib for the plot; if not given, a new figure is created |
 | `labels` | `dict[str, str]` | `None` | Labels of the plot over the defaults: `title`, `xlabel`, `ylabel`, `experimental` and `theoretical` (the curves), `fit` (a format string with `q` and `s`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 The function returns the `Axes` with the plot; a `num_words` greater than the number of word types does not extend the curves beyond the data. A counter that is not a `Counter` of strings raises `SourceTypeError`, and an empty counter or a frequency that is not above zero `SourceError`. A `num_words` below one, a negative `num_labels`, with `show_theory` an exponent that is not a finite number above zero, labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`. All of them are raised before a figure is created.
 <!-- --8<-- [end:zipf-parameters] -->
@@ -46,7 +47,7 @@ The function returns the `Axes` with the plot; a `num_words` greater than the nu
 
 <!-- --8<-- [start:zipf_theory] -->
 ``` {.python .signature}
-zipf_theory(size, num_ranks, alpha=1.5, ax=None, labels=None)
+zipf_theory(size, num_ranks, alpha=1.5, ax=None, labels=None, *, messages=None)
 ```
 
 The theoretical curve alone, $f(r) = size \cdot r^{-\alpha}$ for the ranks from 1 to `num_ranks`.
@@ -58,6 +59,7 @@ The theoretical curve alone, $f(r) = size \cdot r^{-\alpha}$ for the ranks from 
 | `alpha` | `float` | `1.5` | Exponent α |
 | `ax` | `Axes` | `None` | Axes of matplotlib for the plot; if not given, a new figure is created |
 | `labels` | `dict[str, str]` | `None` | Labels over the defaults: `theoretical` (the curve) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `size` or an `alpha` that is not a finite number above zero, a `num_ranks` that is not an integer of at least one, labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`.
 <!-- --8<-- [end:zipf_theory] -->

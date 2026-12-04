@@ -53,28 +53,34 @@ CORPUS = {name: WordsExtractor(lowercase=True).extract(text) for name, text in T
 KEYWORD = Keyword("cat", 5, 1.0, 5000.0, 1000.0, 10.0, 0.001, 2.0, 10.0)
 
 PLOTS = {
-    "sentence_lengths_plot": lambda ax: sentence_lengths_plot([5, 8, 3, 12], ax=ax),
-    "fingerprinting": lambda ax: fingerprinting([WORDS, WORDS[::-1]], ax=ax),
-    "dispersion_plot": lambda ax: dispersion_plot(WORDS, ["cat"], ax=ax),
-    "keyness_plot": lambda ax: keyness_plot([KEYWORD], ax=ax),
-    "dendrogram_plot": lambda ax: dendrogram_plot(delta(CORPUS, n_mfw=5), ax=ax),
-    "pca_plot": lambda ax: pca_plot(CORPUS, n_mfw=5, ax=ax),
-    "mds_plot": lambda ax: mds_plot(delta(CORPUS, n_mfw=5), ax=ax),
-    "delta_histogram_plot": lambda ax: delta_histogram_plot(
-        delta(CORPUS, n_mfw=5), {"A": "X", "B": "X", "C": "Y"}, ax=ax
+    "sentence_lengths_plot": lambda ax, **kwargs: sentence_lengths_plot(
+        [5, 8, 3, 12], ax=ax, **kwargs
     ),
-    "rolling_delta_plot": lambda ax: rolling_delta_plot(
-        rolling_delta(CORPUS, WORDS, window=5, step=5, n_mfw=5), ax=ax
+    "fingerprinting": lambda ax, **kwargs: fingerprinting([WORDS, WORDS[::-1]], ax=ax, **kwargs),
+    "dispersion_plot": lambda ax, **kwargs: dispersion_plot(WORDS, ["cat"], ax=ax, **kwargs),
+    "keyness_plot": lambda ax, **kwargs: keyness_plot([KEYWORD], ax=ax, **kwargs),
+    "dendrogram_plot": lambda ax, **kwargs: dendrogram_plot(
+        delta(CORPUS, n_mfw=5), ax=ax, **kwargs
     ),
-    "zeta_scatter_plot": lambda ax: zeta_scatter_plot(
-        zeta_segments(CORPUS, ["cat"], ["dog"], segment_size=5), ax=ax
+    "pca_plot": lambda ax, **kwargs: pca_plot(CORPUS, n_mfw=5, ax=ax, **kwargs),
+    "mds_plot": lambda ax, **kwargs: mds_plot(delta(CORPUS, n_mfw=5), ax=ax, **kwargs),
+    "delta_histogram_plot": lambda ax, **kwargs: delta_histogram_plot(
+        delta(CORPUS, n_mfw=5), {"A": "X", "B": "X", "C": "Y"}, ax=ax, **kwargs
     ),
-    "mendenhall_plot": lambda ax: mendenhall_plot(CORPUS, ax=ax),
-    "heaps_plot": lambda ax: heaps_plot(WORDS, ax=ax),
-    "frequency_spectrum_plot": lambda ax: frequency_spectrum_plot(WORDS, ax=ax),
-    "zipf": lambda ax: zipf(Counter(WORDS), ax=ax),
-    "zipf_theory": lambda ax: zipf_theory(10, 5, ax=ax),
-    "rhythm_plot": lambda ax: rhythm_plot(["cCcC"], "C", ax=ax),
+    "rolling_delta_plot": lambda ax, **kwargs: rolling_delta_plot(
+        rolling_delta(CORPUS, WORDS, window=5, step=5, n_mfw=5), ax=ax, **kwargs
+    ),
+    "zeta_scatter_plot": lambda ax, **kwargs: zeta_scatter_plot(
+        zeta_segments(CORPUS, ["cat"], ["dog"], segment_size=5), ax=ax, **kwargs
+    ),
+    "mendenhall_plot": lambda ax, **kwargs: mendenhall_plot(CORPUS, ax=ax, **kwargs),
+    "heaps_plot": lambda ax, **kwargs: heaps_plot(WORDS, ax=ax, **kwargs),
+    "frequency_spectrum_plot": lambda ax, **kwargs: frequency_spectrum_plot(
+        WORDS, ax=ax, **kwargs
+    ),
+    "zipf": lambda ax, **kwargs: zipf(Counter(WORDS), ax=ax, **kwargs),
+    "zipf_theory": lambda ax, **kwargs: zipf_theory(10, 5, ax=ax, **kwargs),
+    "rhythm_plot": lambda ax, **kwargs: rhythm_plot(["cCcC"], "C", ax=ax, **kwargs),
 }
 
 
@@ -84,6 +90,12 @@ def test_plot_on_other_axes(plot):
     with pytest.raises(ParameterError, match=r"^The axes must be a matplotlib Axes, not str$"):
         plot("x")
     assert plt.get_fignums() == []
+
+
+@pytest.mark.parametrize("plot", PLOTS.values(), ids=PLOTS)
+def test_axes_checked_with_the_messages(plot):
+    with pytest.raises(ParameterError, match=r"^No axes: str$"):
+        plot("x", messages={"axes_type": "No axes: {type}"})
 
 
 @pytest.mark.parametrize("plot", PLOTS.values(), ids=PLOTS)

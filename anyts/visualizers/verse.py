@@ -8,8 +8,8 @@ from matplotlib.patches import Patch
 from matplotlib.ticker import MaxNLocator
 
 from ..constants import VISUALIZER_LABELS
-from ..exceptions import ParameterError, SourceError, SourceTypeError
-from ..utils import check_sequence, merge_labels
+from ..exceptions import ParameterError, SourceError
+from ..utils import _check_word_list, _messages, merge_labels
 from ._axes import check_axes
 
 # Colors of an unstressed and of a stressed syllable
@@ -21,6 +21,8 @@ def rhythm_plot(
     stressed: str,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting the rhythm of the lines of a verse
@@ -36,6 +38,7 @@ def rhythm_plot(
         stressed (str): Character of a stressed syllable in the patterns
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["rhythm_plot"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the plot
@@ -52,15 +55,14 @@ def rhythm_plot(
         >>> ax.get_images()[0].get_array().shape
         (2, 9)
     """
+    messages = _messages(messages)
     captions = merge_labels(VISUALIZER_LABELS["rhythm_plot"], labels)
-    check_sequence(patterns, "patterns of the lines")
-    if not all(isinstance(pattern, str) for pattern in patterns):
-        raise SourceTypeError("The patterns of the lines must be strings")
+    _check_word_list(patterns, "patterns", messages)
     if len(patterns) == 0:
-        raise SourceError("The rhythm needs at least one line")
+        raise SourceError(messages["no_lines"])
     if not isinstance(stressed, str) or len(stressed) != 1:
-        raise ParameterError(f"The stressed syllable must be one character, not {stressed!r}")
-    check_axes(ax)
+        raise ParameterError(messages["stressed_syllable"].format(stressed=repr(stressed)))
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots(layout="constrained")
     rows, columns = len(patterns), max(max(map(len, patterns)), 1)

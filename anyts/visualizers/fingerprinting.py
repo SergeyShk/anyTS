@@ -11,7 +11,14 @@ from mpl_toolkits.axes_grid1 import make_axes_locatable
 from ..constants import VISUALIZER_LABELS
 from ..diversity_stats import calc_ttr
 from ..exceptions import ParameterError, SourceError, SourceTypeError
-from ..utils import check_integer, check_sequence, check_words, merge_labels
+from ..utils import (
+    _check_word_list,
+    _messages,
+    check_callable,
+    check_integer,
+    check_sequence,
+    merge_labels,
+)
 from ._axes import check_axes
 
 # Size of a square and the margin between blocks, in the units of the drawing area
@@ -30,6 +37,8 @@ def fingerprinting(
     cmap: str = "viridis",
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Visualizing literature fingerprinting
@@ -56,6 +65,7 @@ def fingerprinting(
         cmap (str): Colour map
         ax (Axes): Axes for the plot; if not given, a 15×10 figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["fingerprinting"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the fingerprinting
@@ -69,26 +79,26 @@ def fingerprinting(
             map is unknown, the labels are set incorrectly (merge_labels) or ax is not a
             matplotlib Axes (check_axes)
     """
+    messages = _messages(messages)
     title = merge_labels(VISUALIZER_LABELS["fingerprinting"], labels)["title"]
-    check_sequence(texts, "lists of words")
-    if not all(isinstance(text, (list, tuple)) for text in texts):
-        raise SourceTypeError("The texts must be a list of lists of words")
+    check_sequence(texts, "texts", message=messages["texts_type"])
     for text in texts:
-        check_words(text)
+        if not isinstance(text, (list, tuple)):
+            raise SourceTypeError(
+                messages["text_words"].format(param="texts", type=type(text).__name__)
+            )
+        _check_word_list(text, "texts", messages, text=True)
     if len(texts) == 0 or any(not text for text in texts):
-        raise SourceError("The data source has no words")
-    if metric is not None and not callable(metric):
-        raise SourceTypeError("The measure must be callable")
-    check_integer(segment_len, "size of a segment")
+        raise SourceError(messages["no_words"])
+    if metric is not None:
+        check_callable(metric, "metric", message=messages["callable_param"])
+    check_integer(segment_len, "segment_len", message=messages["integer_param"])
     if segment_len < 1:
-        raise ParameterError("The size of a segment must be greater than 0")
-    check_integer(x_size, "half width of the drawing area")
-    check_integer(y_size, "half height of the drawing area")
+        raise ParameterError(messages["positive_param"].format(param="segment_len"))
+    check_integer(x_size, "x_size", message=messages["integer_param"])
+    check_integer(y_size, "y_size", message=messages["integer_param"])
     if x_size <= _MARGIN or y_size < 1:
-        raise ParameterError(
-            f"The half width of the drawing area must be greater than {_MARGIN} "
-            "and the half height greater than 0"
-        )
+        raise ParameterError(messages["drawing_area"].format(margin=_MARGIN))
     measure = metric if metric is not None else calc_ttr
     values = [_segment_values(text, segment_len, measure) for text in texts]
     finite = [value for segments in values for value in segments if np.isfinite(value)]
@@ -96,8 +106,8 @@ def fingerprinting(
     try:
         colormap = plt.get_cmap(cmap).with_extremes(bad=_MISSING_COLOR)
     except (TypeError, ValueError):
-        raise ParameterError(f"Unknown colour map: {cmap!r}") from None
-    check_axes(ax)
+        raise ParameterError(messages["unknown_cmap"].format(cmap=repr(cmap))) from None
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots(figsize=(15, 10))
     left = -x_size + _MARGIN

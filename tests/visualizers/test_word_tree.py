@@ -95,3 +95,12 @@ def test_wordtree_max_per_n():
     g = wordtree(texts, "class", max_n=4, max_per_n=4)
     labels = [line.split("label=")[1].split()[0] for line in g.body if "label=" in line]
     assert labels == ["class", "war", "middle", "of", "people", "high", "and", "low"]
+
+
+def test_partial_messages(texts):
+    """Messages of some keys only: the checks of the tree take them too"""
+    messages = {"keyword_context": "No context", "context_size": "Short"}
+    with pytest.raises(SourceError, match=r"^No context$"):
+        wordtree([["cat"]], "cat", messages=messages)
+    with pytest.raises(ParameterError, match=r"^Short$"):
+        wordtree(texts, "class", max_n=1, messages=messages)

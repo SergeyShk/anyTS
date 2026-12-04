@@ -6,7 +6,7 @@ A plot of the stressed and the unstressed syllables of the lines of a verse, fro
 
 <!-- --8<-- [start:rhythm_plot] -->
 ``` {.python .signature}
-rhythm_plot(patterns, stressed, ax=None, labels=None)
+rhythm_plot(patterns, stressed, ax=None, labels=None, *, messages=None)
 ```
 
 A row per line and a cell per syllable of its pattern, numbered from 1: the stressed syllables in one color, the others in another, nothing past the end of a line, so that the columns of a meter and the lines that break it show at a glance.
@@ -17,6 +17,7 @@ A row per line and a cell per syllable of its pattern, numbered from 1: the stre
 | `stressed` | `str` | - | Character of a stressed syllable in the patterns |
 | `ax` | `Axes` | `None` | Axes for the plot |
 | `labels` | `dict[str, str]` | `None` | Labels over the defaults: `title`, `xlabel`, `ylabel`, `stressed`, `unstressed` (the legend) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Patterns that are not a list of strings raise `SourceTypeError`, no lines `SourceError`; a `stressed` that is not one character, labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`.
 <!-- --8<-- [end:rhythm_plot] -->
