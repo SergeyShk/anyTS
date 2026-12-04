@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from .document import TreeWord
 
 _WordFunction = TypeVar("_WordFunction", bound=Callable[..., Any])
+_WHITESPACE = re.compile(r"\s")
 
 # Punctuation, symbols, combining marks, invisible format characters and lone surrogates
 _PUNCTUATION_CATEGORIES = frozenset(
@@ -1312,6 +1313,21 @@ def _check_word_list(
         check_words(value, what, ordered, message=message)  # type: ignore[arg-type]
     else:
         check_sequence(value, what, ordered, message=message)
+
+
+def _check_corpus_words(words: Iterable[object], what: str, messages: Mapping[str, str]) -> None:
+    """Checking the words of a corpus given as a list (check_words) or a list of such lists, and
+    that they are no texts: most of them holding a space, as the sentences of a text with a
+    sentence of one word among them, raise SourceTypeError, while a phrase of several words among
+    the words passes"""
+    _check_word_list(words, what, messages, items=False)
+    holds_texts = _holds_texts(words)
+    for text in cast(Iterable[Sequence[str]], words if holds_texts else [words]):
+        _check_word_list(text, what, messages, text=holds_texts)
+        if _WHITESPACE.search("".join(text)):
+            spaced = sum(_WHITESPACE.search(word) is not None for word in text)
+            if 2 * spaced > len(text):
+                raise SourceTypeError(messages["words_texts"].format(param=what))
 
 
 def _holds_texts(words: Iterable[object]) -> bool:

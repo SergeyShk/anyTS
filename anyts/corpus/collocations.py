@@ -5,7 +5,7 @@ from typing import NamedTuple
 
 from ..constants import COLLOCATION_MEASURES
 from ..exceptions import ParameterError, SourceError
-from ..utils import _check_word_list, _messages, _sliceable, check_integer
+from ..utils import _check_corpus_words, _holds_texts, _messages, _sliceable, check_integer
 
 
 class Collocation(NamedTuple):
@@ -30,7 +30,7 @@ class Collocation(NamedTuple):
 
 
 def collocations(
-    words: Sequence[str],
+    words: Sequence[str] | Sequence[Sequence[str]],
     window: int = 5,
     measure: str = "logdice",
     min_freq: int = 2,
@@ -50,14 +50,16 @@ def collocations(
         and Hanks 1990, as in NLTK), freq_pair keeps it undivided: with
         window > 1 a pair always side by side gets a logDice of 14 − log2(window).
         Words are compared as they are: case, lemmatization and stop words
-        belong to the extraction
+        belong to the extraction. A corpus of several texts is a list of their
+        lists of words, so that a pair does not run across two texts
 
     References:
         https://www.sketchengine.eu/wp-content/uploads/ske-statistics.pdf
         https://www.nltk.org/api/nltk.metrics.association.html
 
     Arguments:
-        words (list[str]): Words of the text in order
+        words (list[str]|list[list[str]]): Words of the text in order, or a list
+            of the texts
         window (int): Greatest distance between the words of a pair
         measure (str): Measure of COLLOCATION_MEASURES
         min_freq (int): Minimum frequency of a pair
@@ -72,7 +74,9 @@ def collocations(
             pair, alphabetically when equal
 
     Raises:
-        SourceTypeError: If the words are not a list of strings (check_words)
+        SourceTypeError: If the words are not a list of strings (check_words) or
+            a list of such lists, or most words of the text or of one of the texts
+            hold a space
         SourceError: If there are no words
         ParameterError: If the measure is unknown, the window or top_n is below
             one, min_freq is not an integer, the node is not a string, or the side
@@ -101,14 +105,16 @@ def collocations(
         raise ParameterError(messages["collocation_side"].format(side=repr(side)))
     if side is not None and node is None:
         raise ParameterError(messages["side_node"])
-    _check_word_list(words, "words", messages)
-    if not len(words):
+    _check_corpus_words(words, "words", messages)
+    texts = [_sliceable(text) for text in words] if _holds_texts(words) else [_sliceable(words)]
+    n_words = sum(len(text) for text in texts)
+    if not n_words:
         raise SourceError(messages["no_words"])
-    words = _sliceable(words)
     calc = _MEASURES[measure]
-    n_words = len(words)
-    frequencies = Counter(words)
-    pairs = _count_pairs(words, window, node, side)
+    frequencies = Counter(word for text in texts for word in text)
+    pairs: Counter[tuple[str, str]] = Counter()
+    for text in texts:
+        pairs.update(_count_pairs(text, window, node, side))
     found = [
         Collocation(
             left,
@@ -271,7 +277,8 @@ def calc_log_likelihood(freq_a: int, freq_b: int, freq_ab: float, n: int) -> flo
     Description:
         Over the 2×2 contingency table (Dunning 1993): the observed frequencies
         f_ab, f_a − f_ab, f_b − f_ab, N − f_a − f_b + f_ab against the expected
-        ones under independence, G² = 2 · Σ O · ln(O / E)
+        ones under independence, G² = 2 · Σ O · ln(O / E); negative when the pair
+        is rarer than under independence (f_ab < f_a · f_b / N), as in keyness
 
     Arguments:
         freq_a (int): Frequency of the first word
@@ -280,8 +287,8 @@ def calc_log_likelihood(freq_a: int, freq_b: int, freq_ab: float, n: int) -> flo
         n (int): Number of words of the text
 
     Returns:
-        float: G², nan if one of the words fills the whole text or a cell is
-            negative (a word paired with itself in a window above one)
+        float: Signed G², nan if one of the words fills the whole text or a cell
+            is negative (a word paired with itself in a window above one)
     """
     if freq_a >= n or freq_b >= n:
         return nan
@@ -294,7 +301,8 @@ def calc_log_likelihood(freq_a: int, freq_b: int, freq_ab: float, n: int) -> flo
         (n - freq_a) * freq_b / n,
         (n - freq_a) * (n - freq_b) / n,
     )
-    return 2 * sum(o * log(o / e) for o, e in zip(observed, expected, strict=True) if o > 0)
+    value = 2 * sum(o * log(o / e) for o, e in zip(observed, expected, strict=True) if o > 0)
+    return -value if freq_ab < expected[0] else value
 
 
 def calc_npmi(freq_a: int, freq_b: int, freq_ab: float, n: int) -> float:

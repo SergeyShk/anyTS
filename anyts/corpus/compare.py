@@ -68,8 +68,9 @@ def compare_features(
         correction over the features with a p-value. Undefined and infinite values are
         dropped; with fewer than two values on a side the statistics are nan,
         and with all the values of both corpora equal the p-values.
-        Rows go by descending absolute Cliff's delta, the features without
-        statistics last. The test and the effect sizes take the windows as
+        Rows go by descending absolute Cliff's delta, the features that differ
+        after Holm's correction (p_holm below 0.05) first and the features
+        without statistics last. The test and the effect sizes take the windows as
         independent, so with few texts the p-values are too small. The
         bootstrap resamples whole texts by the index level text, or single rows
         without it, with a generator of every feature from the seed and the name
@@ -113,7 +114,13 @@ def compare_features(
         )
     result = pd.DataFrame.from_dict(rows, orient="index", columns=list(COMPARISON_COLUMNS))
     result["p_holm"] = holm_correction(result["p_value"].to_numpy(dtype=float))
-    result = result.iloc[(-result["cliff_delta"].abs()).fillna(np.inf).argsort(kind="stable")]
+    order = pd.DataFrame(
+        {
+            "not_significant": ~(result["p_holm"] < 0.05),
+            "effect": -result["cliff_delta"].abs(),
+        }
+    )
+    result = result.loc[order.sort_values(list(order.columns), kind="stable").index]
     counts = ["n_a", "n_b", "n_texts_a", "n_texts_b"]
     result[counts] = result[counts].astype(int)
     return result.rename(columns=_labelled_columns(labels))
