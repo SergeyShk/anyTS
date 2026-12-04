@@ -34,7 +34,7 @@ from anyts.syntax_stats import (
     is_clause_head,
     is_infinitive_clause,
     is_infinitive_clause_head,
-    is_parenthetical,
+    is_parenthetical_parataxis,
     is_participle_clause,
     is_passive,
     is_predicate,
@@ -677,16 +677,41 @@ def test_is_predicate():
             ["She", "is", "tall", ",", "surely"],
             [2, 2, 2, 2, 2],
             ["nsubj", "cop", "ROOT", "punct", "parataxis"],
+            ["", "VerbForm=Fin", "", "", ""],
             pos=["PRON", "AUX", "ADJ", "PUNCT", "ADV"],
         )
     )
     assert [word.form for word in words if is_predicate(word)] == ["is", "tall"]
+    # An auxiliary without a verb form is none: the conditional particle б of ВКП(б) a model
+    # attaches as a parataxis
+    doc = parse(
+        ["ВКП", "(", "б", ")", "росла"],
+        [4, 2, 0, 2, 4],
+        ["nsubj", "punct", "parataxis", "punct", "ROOT"],
+        ["", "", "Mood=Cnd", "", "VerbForm=Fin"],
+        pos=["PROPN", "PUNCT", "AUX", "PUNCT", "VERB"],
+    )
+    words = tree(doc)
+    assert not is_predicate(words[2]) and not is_clause_head(words[2])
+    assert is_predicate(words[2], lambda word: "Fin")
+    assert SyntaxStats(doc).n_verb_phrases == 1
+    # An auxiliary with a non-finite form is one: the copula of ClearNLP heads its clause
+    words = tree(
+        parse(
+            ["He", "left", "to", "be", "safe"],
+            [1, 1, 3, 1, 3],
+            ["nsubj", "ROOT", "aux", "advcl", "acomp"],
+            ["", "VerbForm=Fin", "", "VerbForm=Inf", ""],
+            pos=["PRON", "VERB", "PART", "AUX", "ADJ"],
+        )
+    )
+    assert is_predicate(words[3]) and is_clause_head(words[3])
     # A short form is a predicate by the hook of the language: упитаны
     word = tree(parse(["упитаны"], [0], ["ROOT"], ["Variant=Short"], pos=["ADJ"]))[0]
     assert not is_predicate(word) and is_predicate(word, short_is_finite)
 
 
-def test_is_parenthetical():
+def test_is_parenthetical_parataxis():
     """A parenthetical verb of parataxis:discourse is no clause, a parenthetical clause with a
     mark or a subject of its own is one"""
     words = tree(
@@ -703,7 +728,7 @@ def test_is_parenthetical():
             ],
         )
     )  # fmt: skip
-    assert [word.form for word in words if is_parenthetical(word)] == ["seems"]
+    assert [word.form for word in words if is_parenthetical_parataxis(word)] == ["seems"]
     assert [word.form for word in words if is_clause_head(word)] == ["left", "said", "think"]
 
 

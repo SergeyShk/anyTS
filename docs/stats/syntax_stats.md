@@ -285,7 +285,7 @@ The lengths of the coordination chains, in the order of their first words. A cha
 is_clause_head(word, is_infinitive_periphrasis=None, verb_form=None)
 ```
 
-Checks whether a word heads a clause: the head of the sentence or a word with `ccomp`, `advcl`, `acl`, `csubj` or `parataxis` (`anyts.constants.CLAUSE_DEPS`, subtypes included) whose predicate (`predicate_form`, so `has been built` is finite) is not a participle, a converb or a gerund (`NONFINITE_CLAUSE_FORMS`, counted apart), nor an infinitive under `acl`, nor a word under `acl` or `advcl`, a relative clause (`acl:relcl`) aside, that is no predicate (`is_predicate`): an attribute (*events worthy of the revolution*) or a comparison (*scattered like peas*); under `xcomp`, a finite predicate, unless it makes one predicate with its head by `is_infinitive_periphrasis` (the Russian *давай пойдём*), or an infinitive clause (`is_infinitive_clause`). A `parataxis` and a conjunct of a clause head count only as predicates (`is_predicate`), and a parenthetical verb (`is_parenthetical`: `seems`) is no clause; an infinitive conjunct and an infinitive subject (`csubj`) are no clause by the check `is_infinitive_periphrasis`, since a model may attach the infinitive of a periphrasis to its verb as `conj` and to a modal word as `csubj`. A conjunct past such an infinitive is a clause only when a predicate on the way that is no infinitive has a subject of its own (`he must leave and she stayed`); a loop of conjuncts is no clause.
+Checks whether a word heads a clause: the head of the sentence or a word with `ccomp`, `advcl`, `acl`, `csubj` or `parataxis` (`anyts.constants.CLAUSE_DEPS`, subtypes included) whose predicate (`predicate_form`, so `has been built` is finite) is not a participle, a converb or a gerund (`NONFINITE_CLAUSE_FORMS`, counted apart), nor an infinitive under `acl`, nor a word under `acl` or `advcl`, a relative clause (`acl:relcl`) aside, that is no predicate (`is_predicate`): an attribute (*events worthy of the revolution*) or a comparison (*scattered like peas*); under `xcomp`, a finite predicate, unless it makes one predicate with its head by `is_infinitive_periphrasis` (the Russian *давай пойдём*), or an infinitive clause (`is_infinitive_clause`). A `parataxis` and a conjunct of a clause head count only as predicates (`is_predicate`), and a parenthetical verb (`is_parenthetical_parataxis`: `seems`) is no clause; an infinitive conjunct and an infinitive subject (`csubj`) are no clause by the check `is_infinitive_periphrasis`, since a model may attach the infinitive of a periphrasis to its verb as `conj` and to a modal word as `csubj`. A conjunct past such an infinitive is a clause only when a predicate on the way that is no infinitive has a subject of its own (`he must leave and she stayed`); a loop of conjuncts is no clause.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
@@ -650,7 +650,7 @@ $$
 
 The methods `get_stats`, `to_dataframe`, `print_stats` and `describe` are those of the [statistics interface](stats.md).
 
-The functions of the tree take the words of the tree of a document (`TreeWord` of [`get_tree`](../document.md#get_tree)): a word, or a sequence of them such as a sentence of the tree, whose words are those of `get_words`. A value that is no `TreeWord`, or a sequence with one, raises `SourceTypeError`. They read the relations that Universal Dependencies and ClearNLP share: the head of a word, `cc`, `conj`, `parataxis`, `punct` and `aux`, the subjects `nsubj` and `csubj`, the modifiers of a noun `amod`, `det`, `nmod`, `nummod` and `acl`, the clause relations `ccomp`, `advcl` and `xcomp`, and the root; the copula `cop` of `predicate_form` and `is_predicate` and the subtype `parataxis:discourse` of `is_parenthetical` exist in Universal Dependencies alone. The passive and its agent (`is_passive`, `has_agent`) and the order of the subjects and the objects read the relations of both schemes (`PASSIVE_DEPS`, `AGENT_DEPS`, `NOMINAL_SUBJECT_DEPS`, `OBJECT_DEPS`); the prepositional complements of `is_prep_complement` read Universal Dependencies alone. Everything else is up to a language library.
+The functions of the tree take the words of the tree of a document (`TreeWord` of [`get_tree`](../document.md#get_tree)): a word, or a sequence of them such as a sentence of the tree, whose words are those of `get_words`. A value that is no `TreeWord`, or a sequence with one, raises `SourceTypeError`. They read the relations that Universal Dependencies and ClearNLP share: the head of a word, `cc`, `conj`, `parataxis`, `punct` and `aux`, the subjects `nsubj` and `csubj`, the modifiers of a noun `amod`, `det`, `nmod`, `nummod` and `acl`, the clause relations `ccomp`, `advcl` and `xcomp`, and the root; the copula `cop` of `predicate_form` and `is_predicate` and the subtype `parataxis:discourse` of `is_parenthetical_parataxis` exist in Universal Dependencies alone. The passive and its agent (`is_passive`, `has_agent`) and the order of the subjects and the objects read the relations of both schemes (`PASSIVE_DEPS`, `AGENT_DEPS`, `NOMINAL_SUBJECT_DEPS`, `OBJECT_DEPS`); the prepositional complements of `is_prep_complement` read Universal Dependencies alone. Everything else is up to a language library.
 
 ## Words of a sequence { #get_words }
 
@@ -807,7 +807,7 @@ A hook that is not callable raises `SourceTypeError`.
 is_predicate(word, verb_form=None)
 ```
 
-Checks whether a word can be the predicate of its clause: a verb (`VERB`, `AUX`), a word in a finite form by the language hook `verb_form` (a Russian short form), a word with a subject of its own (`nsubj`, `csubj` and their subtypes, `anyts.constants.SUBJECT_DEPS`) or with a copula (`cop`), so the nominal predicate of `he is tall` and of a language that drops the subject passes and a parenthetical adverb (`of course`) does not.
+Checks whether a word can be the predicate of its clause: a verb (`VERB`, an `AUX` with a verb form by the language hook `verb_form`, so the Russian conditional particle *бы* is none), a word in a finite form by the hook (a Russian short form), a word with a subject of its own (`nsubj`, `csubj` and their subtypes, `anyts.constants.SUBJECT_DEPS`) or with a copula (`cop`), so the nominal predicate of `he is tall` and of a language that drops the subject passes and a parenthetical adverb (`of course`) does not.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
@@ -817,19 +817,19 @@ Checks whether a word can be the predicate of its clause: a verb (`VERB`, `AUX`)
 A hook that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:is_predicate] -->
 
-## Parenthetical words { #is_parenthetical }
+## Parenthetical parataxis { #is_parenthetical_parataxis }
 
-<!-- --8<-- [start:is_parenthetical] -->
+<!-- --8<-- [start:is_parenthetical_parataxis] -->
 ``` {.python .signature}
-is_parenthetical(word)
+is_parenthetical_parataxis(word)
 ```
 
-Checks whether a word is a parenthetical word rather than a parenthetical clause: a word of `parataxis:discourse` without a `mark` or an `nsubj` of its own (`seems`, `let us say`). A parenthetical clause with one (`as the minister said`, `as it turned out`) is a clause.
+Checks whether a parataxis is a parenthetical word rather than a parenthetical clause: a word of `parataxis:discourse` without a `mark` or an `nsubj` of its own (`seems`, `let us say`). A parenthetical clause with one (`as the minister said`, `as it turned out`) is a clause.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
-<!-- --8<-- [end:is_parenthetical] -->
+<!-- --8<-- [end:is_parenthetical_parataxis] -->
 
 ## Chains of modifiers { #calc_modifier_chains }
 
