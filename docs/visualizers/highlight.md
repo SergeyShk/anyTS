@@ -240,7 +240,7 @@ A layer of single words, such as stopwords, rare words or verbal nouns: the word
 
 <!-- --8<-- [start:find_phrase_highlights] -->
 ``` {.python .signature}
-find_phrase_highlights(words, phrases, layer, note=None, normalize=str.lower, *, is_match=None)
+find_phrase_highlights(words, phrases, layer, note=None, normalize=fold_form, *, is_match=None)
 ```
 
 A layer of the phrases of a list, such as compound prepositions, clichés or parentheticals. The phrases are matched by the normalized forms of their words, each normalized alone as in the text (`find_phrases`). A mapping gives their variants - contractions, forms of verbs - with the phrase each stands for; of the variants that normalize alike the first wins. A set of phrases is read in order (`in_order`). A fragment spans the phrase in the text; its note reads the phrase of the list, in quotes by default. An occurrence counts where `is_match` accepts it, as the hook `is_phrase_match` of `StyleStats`.
@@ -251,7 +251,7 @@ A layer of the phrases of a list, such as compound prepositions, clichés or par
 | `phrases` | `list[str]` / `dict[str, str]` | - | Phrases, words separated by spaces, or their variants with the phrase of each |
 | `layer` | `str` | - | Layer of the highlighting |
 | `note` | `Callable[[str], str]` | `None` | Note of a fragment by its phrase |
-| `normalize` | `Callable[[str], str]` | `str.lower` | Normalized form of a word |
+| `normalize` | `Callable[[str], str]` | `fold_form` | Normalized form of a word |
 | `is_match` | `Callable[[list[str], str, int, int], bool]` | `None` | Whether an occurrence - the words of the text, the phrase of the list, the bounds of the occurrence - counts in its context; every one if not set |
 
 Phrases that are not a collection of strings or a mapping of strings raise `SourceTypeError`.
@@ -301,7 +301,7 @@ The layer `split_predicates`: a fragment for every pair of a light verb and its 
 calc_alliteration_runs(words, frequencies, threshold=0.001, stem=list, is_transparent=None)
 ```
 
-The runs of two or more neighbouring words with a consonant of `frequencies` in the stem of each (the stem of a language leaves out the endings that repeat by agreement) and a probability below the threshold. The probability under an independent spread of the consonants is the product over the words of $1 - (1 - f)^n$, $f$ the frequency of the consonant and $n$ the length of the stem. A transparent word - by default one shorter than `ALLITERATION_MIN_WORD_LEN` (3) letters, a stopword for a language - neither breaks nor continues a run; the words are taken in lower case. A run is a triple of the index of its first word, the index after its last word and its consonant, in the order of the text.
+The runs of two or more neighbouring words with a consonant of `frequencies` in the stem of each (the stem of a language leaves out the endings that repeat by agreement) and a probability below the threshold. The probability under an independent spread of the consonants is the product over the words of $1 - (1 - f)^n$, $f$ the frequency of the consonant and $n$ the length of the stem. A transparent word - by default one shorter than `ALLITERATION_MIN_WORD_LEN` (3) letters, a stopword for a language - neither breaks nor continues a run; the words are folded by `fold_form`. A run is a triple of the index of its first word, the index after its last word and its consonant, in the order of the text.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |

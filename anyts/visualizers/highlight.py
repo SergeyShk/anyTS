@@ -27,6 +27,7 @@ from ..utils import (
     check_word,
     check_words,
     find_phrases,
+    fold_form,
     has_words,
     in_order,
 )
@@ -743,7 +744,7 @@ def find_phrase_highlights(
     phrases: Mapping[str, str] | Collection[str],
     layer: str,
     note: Callable[[str], str] | None = None,
-    normalize: Callable[[str], str] = str.lower,
+    normalize: Callable[[str], str] = fold_form,
     *,
     is_match: Callable[[Sequence[str], str, int, int], bool] | None = None,
 ) -> list[Highlight]:
@@ -936,7 +937,7 @@ def calc_alliteration_runs(
         alliteration when it is below the threshold. Transparent words - by
         default shorter than ALLITERATION_MIN_WORD_LEN letters, such as
         stopwords for a language - neither break nor continue a run. The words
-        are taken in lower case
+        are folded by fold_form
 
     Arguments:
         words (list[str]): Words of a sentence
@@ -973,7 +974,7 @@ def _alliteration_runs(
     is_transparent: Callable[[str], bool] | None,
 ) -> list[tuple[int, int, str]]:
     """calc_alliteration_runs of checked arguments"""
-    lowered = [word.lower() for word in words]
+    lowered = [fold_form(word) for word in words]
     if is_transparent is None:
         transparent = [len(word) < ALLITERATION_MIN_WORD_LEN for word in lowered]
     else:

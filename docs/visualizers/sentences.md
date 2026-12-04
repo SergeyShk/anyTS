@@ -5,7 +5,7 @@ sentence_lengths_plot(source, window=10, inset=True, ax=None, labels=None, sents
 ```
 
 <!-- --8<-- [start:sentence_lengths_plot] -->
-The curve of the lengths of the sentences - the rhythm of a text: the length of every sentence in words, in order, the moving average over `window` sentences and an inset with the histogram of the lengths. Short and long sentences in turn are an editorial sign of a lively text, a flat curve of a monotonous one. The function takes the axes `ax` and returns `Axes`.
+The curve of the lengths of the sentences - the rhythm of a text: the length of every sentence in words, in order, the moving average over `window` sentences and an inset with the histogram of the lengths, a whole number of lengths per bar. Short and long sentences in turn are an editorial sign of a lively text, a flat curve of a monotonous one. The function takes the axes `ax` and returns `Axes`.
 <!-- --8<-- [end:sentence_lengths_plot] -->
 
 ``` python

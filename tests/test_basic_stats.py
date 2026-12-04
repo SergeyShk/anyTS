@@ -52,6 +52,8 @@ def test_small_text():
     assert bs.c_letters == {1: 1, 2: 1, 3: 6, 9: 1}
     assert bs.c_syllables == {1: 8, 3: 1}
     assert (bs.n_sents, bs.n_words, bs.n_unique_words) == (2, 9, 8)
+    # The same word in NFC and in NFD is one unique word (fold_form)
+    assert Stats("Además " + unicodedata.normalize("NFD", "además")).n_unique_words == 1
     assert (bs.n_long_words, bs.n_complex_words, bs.n_simple_words) == (1, 1, 8)
     assert (bs.n_monosyllable_words, bs.n_polysyllable_words) == (8, 1)
     assert (bs.n_chars, bs.n_letters, bs.n_spaces, bs.n_syllables) == (40, 30, 8, 11)

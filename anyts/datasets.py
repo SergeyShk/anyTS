@@ -273,6 +273,10 @@ def fold_diacritics(value: str) -> str:
     return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
+# The hyphen U+2010 and the non-breaking hyphen U+2011 of typeset titles are the hyphen-minus
+_HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-"})
+
+
 def substring_filter(
     field: str,
     value: str,
@@ -285,8 +289,9 @@ def substring_filter(
 
     Description:
         The substring and the field are compared after the folding, by default
-        regardless of case and diacritics; the substring is plain text, not a
-        regular expression, and a field that is not a string does not match
+        regardless of case and diacritics, with the hyphens U+2010 and U+2011
+        read as the hyphen-minus; the substring is plain text, not a regular
+        expression, and a field that is not a string does not match
 
     Arguments:
         field (str): Name of the field of a record
@@ -313,8 +318,10 @@ def substring_filter(
             messages["filter_value"].format(field=field, type=type(value).__name__)
         )
     check_callable(fold, "fold", message=messages["callable_param"])
-    needle = fold(value)
-    return lambda record: isinstance(text := record[field], str) and needle in fold(text)
+    needle = fold(value.translate(_HYPHENS))
+    return lambda record: (
+        isinstance(text := record[field], str) and needle in fold(text.translate(_HYPHENS))
+    )
 
 
 def length_filters(

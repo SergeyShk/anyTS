@@ -40,6 +40,7 @@ from .utils import (
     check_callable,
     check_sequence,
     check_words,
+    fold_form,
     has_words,
     safe_divide,
     safe_mean,
@@ -758,7 +759,7 @@ class SyntaxStats(Stats):
         """
         if word.upos in ("CCONJ", "SCONJ"):
             return False
-        return _has_feature(word, "Polarity", "Neg") or word.form.lower() in self.negation_words
+        return _has_feature(word, "Polarity", "Neg") or fold_form(word.form) in self.negation_words
 
     def find_split_predicates(self, words: Sequence[TreeWord]) -> list[tuple[TreeWord, TreeWord]]:
         """
@@ -2175,7 +2176,7 @@ def _is_subordinating_mark(word: TreeWord, marks: Collection[str]) -> bool:
     if not marks or _base_dep(word) != "mark":
         return False
     fixed = (child for child in word.children if _base_dep(child) == "fixed")
-    return " ".join(part.form.lower() for part in (word, *fixed)) in marks
+    return fold_form(" ".join(part.form for part in (word, *fixed))) in marks
 
 
 @_takes_word

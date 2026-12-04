@@ -20,6 +20,7 @@ from .utils import (
     check_integer,
     check_messages,
     check_words,
+    fold_form,
     has_words,
     is_number,
     is_punctuation,
@@ -555,7 +556,7 @@ class WordsExtractor(Extractor):
         if stopwords is not None:
             check_words(stopwords, "stopwords", ordered=False, message=messages["words_param"])
         self.stopwords = (
-            frozenset(word.lower() for word in stopwords) or None
+            frozenset(fold_form(word) for word in stopwords) or None
             if stopwords is not None
             else None
         )
@@ -625,7 +626,7 @@ class WordsExtractor(Extractor):
         if self.lowercase:
             words = (word.lower() for word in words)
         if self.stopwords:
-            words = (word for word in words if word.lower() not in self.stopwords)
+            words = (word for word in words if fold_form(word) not in self.stopwords)
         if self.min_len > 0:
             words = (word for word in words if len(word) >= self.min_len)
         if self.max_len > 0:

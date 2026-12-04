@@ -34,7 +34,8 @@ def sentence_lengths_plot(
     Description:
         The length of every sentence in words in the order of the text, the
         moving average over a window of sentences and an inset with the
-        histogram of the lengths; the lengths come from sentence_lengths
+        histogram of the lengths, a whole number of lengths per bar; the
+        lengths come from sentence_lengths
 
     Arguments:
         source (str|Document|Iterable[int]): Text or Document object or lengths
@@ -85,7 +86,10 @@ def sentence_lengths_plot(
     if inset:
         ax.set_ylim(top=max(lengths) * 1.7)
         histogram = ax.inset_axes((0.7, 0.62, 0.28, 0.33))
-        histogram.hist(lengths, bins="auto", color="tab:gray")
+        # Lengths are whole: the edges at half-integers with a whole step keep a length in one bin
+        step = max(1, round(float(np.diff(np.histogram_bin_edges(lengths, "auto"))[0])))
+        edges = np.arange(min(lengths) - 0.5, max(lengths) + step, step).tolist()
+        histogram.hist(lengths, bins=edges, color="tab:gray")
         histogram.set_title(captions["distribution"], fontsize=8)
         histogram.tick_params(labelsize=7)
     return ax

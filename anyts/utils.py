@@ -93,6 +93,29 @@ def _separators() -> str:
     )
 
 
+def fold_form(word: str) -> str:
+    """
+    Folding a form for its comparisons with other forms and with lists
+
+    Description:
+        The composed form (NFC) in lower case: a text in NFD, as the names of
+        the files of macOS and some PDF give it, matches the lists of a language
+        written in NFC
+
+    Arguments:
+        word (str): Word or phrase
+
+    Returns:
+        str: Folded form
+
+    Example:
+        >>> from anyts.utils import fold_form
+        >>> fold_form("Adema\\u0301s") == "además"
+        True
+    """
+    return unicodedata.normalize("NFC", word).lower()
+
+
 @lru_cache(maxsize=1 << 16)
 def is_punctuation(token: str) -> bool:
     """
@@ -338,7 +361,7 @@ def in_order(words: Collection[str]) -> tuple[str, ...]:
 
 
 def find_phrases(
-    words: Sequence[str], phrases: Collection[str], normalize: Callable[[str], str] = str.lower
+    words: Sequence[str], phrases: Collection[str], normalize: Callable[[str], str] = fold_form
 ) -> list[tuple[int, int]]:
     """
     Finding phrases in a sequence of words

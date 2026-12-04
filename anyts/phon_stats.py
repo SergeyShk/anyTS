@@ -21,6 +21,7 @@ from .utils import (
     check_integer,
     check_sequence,
     check_words,
+    fold_form,
     safe_divide,
     shannon_entropy,
 )
@@ -67,7 +68,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         window_len (int): Window in words of the alliteration and the assonance
 
     Attributes:
-        words (tuple[str]): Words in lower case
+        words (tuple[str]): Words folded by fold_form
         window_len (int): Window of the alliteration and the assonance
         syllables (tuple[tuple[str, ...]]): Syllables of every word (syllabify)
         sounds (tuple[Sequence[str]]): Sounds of every word (transcribe)
@@ -90,7 +91,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         mean_syllable_len (float): Mean length of a syllable in sounds of the classes
 
     Methods:
-        doc_words: Words of a document in lower case
+        doc_words: Words of a document folded by fold_form
         transcribe: Sounds of a word
         syllabify: Syllables of a word
         syllable_sounds: Sounds of every syllable of a word
@@ -148,7 +149,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         check_params(window_len, messages=messages)
         document = self._document(source)
         if words_extractor is not None:
-            words = tuple(word.lower() for word in words_extractor.extract(document.text))
+            words = tuple(fold_form(word) for word in words_extractor.extract(document.text))
         else:
             words = _hook_words(self, "doc_words", self.doc_words(document))
         if not words:
@@ -236,7 +237,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
             before = None
             for token in sentence.tokens:
                 # A letter written with a combining mark is the letter of its class
-                word = unicodedata.normalize("NFC", token.text).lower()
+                word = fold_form(token.text)
                 if word not in sounds:
                     sounds[word] = _edges(self.transcribe(word), self.vowels, consonants)
                 edges = sounds[word]
@@ -273,10 +274,10 @@ class PhonStats(Stats, metaclass=ABCMeta):
 
     def doc_words(self, document: Document) -> tuple[str, ...]:
         """
-        Getting the words of a document in lower case
+        Getting the words of a document folded by fold_form
 
         Description:
-            The words of document_words in lower case; a language library
+            The words of document_words folded by fold_form; a language library
             overrides it to normalize the forms of its words
 
         Arguments:
@@ -285,7 +286,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         Returns:
             tuple[str]: Words
         """
-        return tuple(word.lower() for word in document_words(document))
+        return tuple(fold_form(word) for word in document_words(document))
 
     def transcribe(self, word: str) -> Sequence[str]:
         """

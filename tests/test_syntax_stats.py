@@ -596,6 +596,13 @@ def test_default_negations():
 
     assert Negations(doc).n_negations == 1
 
+    # A form in NFD matches the list in NFC (fold_form)
+    class Spanish(SyntaxStats):
+        negation_words = frozenset({"jamás"})
+
+    doc = parse(["Jama\u0301s", "vino"], [1, 1], ["advmod", "ROOT"], pos=["ADV", "VERB"])
+    assert Spanish(doc).n_negations == 1
+
 
 class Hooked(SyntaxStats):
     """A language with split predicates, its own statistic and a parser of strings"""
@@ -1249,6 +1256,9 @@ def test_subordinating_marks():
     )
     assert (SyntaxStats(doc).n_t_units, Marked(doc).n_t_units) == (3, 1)
     words = tree(doc)
+    # A mark in NFD matches the list in NFC (fold_form)
+    mark = tree(parse(["Segu\u0301n", "vino"], [1, 1], ["mark", "ROOT"], pos=["SCONJ", "VERB"]))[0]
+    assert is_subordinating_mark(mark, {"según"})
     with pytest.raises(SourceTypeError):
         is_subordinating_mark(words[3], "so that")
     with pytest.raises(SourceTypeError):

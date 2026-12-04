@@ -170,7 +170,7 @@ substring_filter(field, value, fold=fold_diacritics, *, messages=None)
 ```
 
 <!-- --8<-- [start:substring_filter] -->
-Returns the predicate that keeps the records whose field holds the substring `value`. Both are folded by `fold`, so the differences of case and diacritics a language ignores do not count. The substring is plain text, not a regular expression; a field that is not a string does not match. A value that is not a string raises `ParameterError`, and a `fold` that cannot be called `SourceTypeError`.
+Returns the predicate that keeps the records whose field holds the substring `value`. Both are folded by `fold`, so the differences of case and diacritics a language ignores do not count, and the hyphen `U+2010` and the non-breaking hyphen `U+2011` of typeset titles are read as `-` whatever the folding. The substring is plain text, not a regular expression; a field that is not a string does not match. A value that is not a string raises `ParameterError`, and a `fold` that cannot be called `SourceTypeError`.
 <!-- --8<-- [end:substring_filter] -->
 
 | Parameter | Type | Default | Description |

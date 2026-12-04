@@ -34,16 +34,16 @@ Puts a collection of words in a fixed order, as a tuple: a list keeps its order,
 
 <!-- --8<-- [start:find_phrases] -->
 ``` {.python .signature}
-find_phrases(words, phrases, normalize=str.lower)
+find_phrases(words, phrases, normalize=fold_form)
 ```
 
-Finds phrases in a sequence of words and gives their bounds as slices of the words, in order. The words and the phrases are compared by their normalized forms, the lower case by default; at every position the longest phrase is taken, the phrases found do not overlap, and empty phrases are skipped.
+Finds phrases in a sequence of words and gives their bounds as slices of the words, in order. The words and the phrases are compared by their normalized forms, `fold_form` by default; at every position the longest phrase is taken, the phrases found do not overlap, and empty phrases are skipped.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `words` | `list[str]` | - | Words of the text |
 | `phrases` | `list[str]` | - | Phrases, words separated by spaces |
-| `normalize` | `Callable` | `str.lower` | Normalized form of a word and of a phrase |
+| `normalize` | `Callable` | `fold_form` | Normalized form of a word and of a phrase |
 
 Words that are not a list of strings, phrases that are not a collection of strings and a `normalize` that cannot be called raise `SourceTypeError`.
 <!-- --8<-- [end:find_phrases] -->

@@ -1,5 +1,6 @@
 import json
 import sys
+from importlib import metadata
 from io import BytesIO, StringIO, TextIOWrapper
 from pathlib import Path
 from typing import ClassVar
@@ -196,8 +197,18 @@ def test_version(capsys):
     class Versioned(Prototype):
         version = "1.2.3"
 
+    anyseg = metadata.version("anyseg")
     assert Versioned().run(["--version"]) == 0
-    assert capsys.readouterr().out == f"proto 1.2.3 (anyTS {anyts.__version__})\n"
+    assert capsys.readouterr().out == f"proto 1.2.3 (anyTS {anyts.__version__}, anySeg {anyseg})\n"
+
+    class Supplied(Versioned):
+        suppliers: ClassVar[dict[str, str]] = {"NumPy": "numpy"}
+
+    assert Supplied().run(["--version"]) == 0
+    numpy = metadata.version("numpy")
+    assert capsys.readouterr().out == (
+        f"proto 1.2.3 (anyTS {anyts.__version__}, anySeg {anyseg}, NumPy {numpy})\n"
+    )
     assert Prototype().run(["--version"]) == 2
 
 

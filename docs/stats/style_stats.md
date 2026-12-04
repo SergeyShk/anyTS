@@ -7,7 +7,7 @@ StyleStats(source, words_extractor=None, stopwords=None, top_n=10, cliches=None,
 <!-- --8<-- [start:StyleStats] -->
 The style metrics of a text: the SEO metrics of Advego and Text.ru and the markers of the officialese style. The services publish no formulas, so the common definitions are taken. The data source is a text or a `Document` of [anySeg](https://github.com/SergeyShk/anySeg).
 
-The SEO metrics are counted on the words of the [document](https://sergeyshk.github.io/anyTS/document/) of the source in lower case (`doc_words`), or on those of an extractor passed explicitly, used on the text. The markers are counted on the words of the document (`forms`), whatever the extractor.
+The SEO metrics are counted on the words of the [document](https://sergeyshk.github.io/anyTS/document/) of the source folded by `fold_form` (`doc_words`), or on those of an extractor passed explicitly, used on the text. The markers are counted on the words of the document (`forms`), whatever the extractor.
 
 Raises:
 
@@ -71,7 +71,7 @@ A set of words is taken in sorted order.
 | Attribute | Type | Description |
 | :-------- | :--- | :---------- |
 | `words` | `tuple[str]` | Words of the SEO metrics |
-| `forms` | `tuple[str]` | Word forms in lower case, of the markers |
+| `forms` | `tuple[str]` | Word forms folded by `fold_form`, of the markers |
 
 The metrics are properties computed on each access.
 <!-- --8<-- [end:StyleStats-attributes] -->
@@ -128,7 +128,7 @@ $$
 
 <!-- --8<-- [start:calc_academic_nausea] -->
 ``` {.python .signature}
-calc_academic_nausea(text, top_n=10, stopwords=None, *, is_stopword=None, flags=None, normalize=str.lower, messages=MESSAGES)
+calc_academic_nausea(text, top_n=10, stopwords=None, *, is_stopword=None, flags=None, normalize=fold_form, messages=MESSAGES)
 ```
 
 The share of the occurrences of the `top_n` most frequent significant words among all the words, in percent. Without the stopwords the most frequent words of any text would be its conjunctions and prepositions.
@@ -144,7 +144,7 @@ $$
 | `stopwords` | `list[str]` | `None` | Stopwords |
 | `is_stopword` | `Callable` | `None` | Whether a word is a stopword, without the list |
 | `flags` | `list[bool]` | `None` | Whether every word is a stopword, in place of `is_stopword` |
-| `normalize` | `Callable` | `str.lower` | Normalized form of a word |
+| `normalize` | `Callable` | `fold_form` | Normalized form of a word |
 | `messages` | `dict[str, str]` | `MESSAGES` | Messages of the errors by key |
 
 A `top_n` that is not an integer of at least one raises `ParameterError`.
@@ -152,7 +152,7 @@ A `top_n` that is not an integer of at least one raises `ParameterError`.
 
 <!-- --8<-- [start:find_nausea_words] -->
 ``` {.python .signature}
-find_nausea_words(text, top_n=10, stopwords=None, *, is_stopword=None, flags=None, normalize=str.lower, messages=MESSAGES)
+find_nausea_words(text, top_n=10, stopwords=None, *, is_stopword=None, flags=None, normalize=fold_form, messages=MESSAGES)
 ```
 
 The `top_n` most frequent words without the stopwords, those the academic nausea counts, with their occurrences: the most frequent first, words of equal frequency in the order of the text. A stopword is a word of `stopwords` by its normalized form or, without the list, a word of the `flags` or `is_stopword` accepts; without them there are no stopwords.
@@ -164,7 +164,7 @@ The `top_n` most frequent words without the stopwords, those the academic nausea
 | `stopwords` | `list[str]` | `None` | Stopwords |
 | `is_stopword` | `Callable` | `None` | Whether a word is a stopword, without the list |
 | `flags` | `list[bool]` | `None` | Whether every word is a stopword, in place of `is_stopword` |
-| `normalize` | `Callable` | `str.lower` | Normalized form of a word |
+| `normalize` | `Callable` | `fold_form` | Normalized form of a word |
 | `messages` | `dict[str, str]` | `MESSAGES` | Messages of the errors by key |
 
 A `top_n` that is not an integer of at least one raises `ParameterError`.
@@ -181,7 +181,7 @@ A `top_n` that is not an integer of at least one raises `ParameterError`.
 
 <!-- --8<-- [start:calc_water] -->
 ``` {.python .signature}
-calc_water(text, stopwords=None, *, is_water_word=None, flags=None, normalize=str.lower)
+calc_water(text, stopwords=None, *, is_water_word=None, flags=None, normalize=fold_form)
 ```
 
 The share of the words without content, in percent: the words of `stopwords` by their normalized forms or, without the list, those the `flags` or `is_water_word` accept.
@@ -196,7 +196,7 @@ $$
 | `stopwords` | `list[str]` | `None` | Words of water |
 | `is_water_word` | `Callable` | `None` | Whether a word is water, without the list |
 | `flags` | `list[bool]` | `None` | Whether every word is water, in place of `is_water_word` |
-| `normalize` | `Callable` | `str.lower` | Normalized form of a word |
+| `normalize` | `Callable` | `fold_form` | Normalized form of a word |
 <!-- --8<-- [end:calc_water] -->
 
 </div>
@@ -277,7 +277,7 @@ The share of the nouns whose lemma is a verbal noun (`is_verbal_noun`) among the
 
 <!-- --8<-- [start:calc_phrase_density] -->
 ``` {.python .signature}
-calc_phrase_density(text, phrases, *, expand=None, normalize=str.lower, is_match=None)
+calc_phrase_density(text, phrases, *, expand=None, normalize=fold_form, is_match=None)
 ```
 
 The occurrences of the phrases of a list (`find_phrases`) per 100 words. The hook `expand` spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase, and an occurrence counts where `is_match` accepts it. `StyleStats` counts its compound prepositions and cliches this way, on `forms` with `expand_phrases` and `is_phrase_match`.
@@ -291,7 +291,7 @@ $$
 | `text` | `list[str]` | - | List of words |
 | `phrases` | `list[str]` | - | Phrases, words separated by spaces |
 | `expand` | `Callable` | `None` | Variants of the phrases in the text, by the words and the phrases |
-| `normalize` | `Callable` | `str.lower` | Normalized form of a word |
+| `normalize` | `Callable` | `fold_form` | Normalized form of a word |
 | `is_match` | `Callable` | `None` | Whether an occurrence - the words, the phrase of the list, the bounds of the occurrence - counts in its context; every one if not set |
 <!-- --8<-- [end:calc_phrase_density] -->
 
@@ -306,7 +306,7 @@ $$
 
 <!-- --8<-- [start:find_parentheticals] -->
 ``` {.python .signature}
-find_parentheticals(text, phrases=(), *, is_parenthetical=None, flags=None, expand=None, normalize=str.lower)
+find_parentheticals(text, phrases=(), *, is_parenthetical=None, flags=None, expand=None, normalize=fold_form)
 ```
 
 The parenthetical expressions of a text: the phrases of the list, spelled out by `expand` as in `calc_phrase_density`, and the single words accepted by the `flags` or `is_parenthetical` outside the phrases found. The result is their bounds as slices of the words, in order. `StyleStats` counts its `parentheticals` and finds their markers this way, with its hooks.
@@ -318,12 +318,12 @@ The parenthetical expressions of a text: the phrases of the list, spelled out by
 | `is_parenthetical` | `Callable[[str], bool]` | `None` | Whether a word is a parenthetical expression by itself; none by default |
 | `flags` | `list[bool]` | `None` | Whether every word is a parenthetical expression by itself, in place of `is_parenthetical` |
 | `expand` | `Callable` | `None` | Variants of the phrases in the forms of the text with the phrase of each; the phrases as they are by default |
-| `normalize` | `Callable[[str], str]` | `str.lower` | Normalized form of a word and of a phrase |
+| `normalize` | `Callable[[str], str]` | `fold_form` | Normalized form of a word and of a phrase |
 <!-- --8<-- [end:find_parentheticals] -->
 
 <!-- --8<-- [start:calc_parentheticals] -->
 ``` {.python .signature}
-calc_parentheticals(text, phrases=(), *, is_parenthetical=None, flags=None, expand=None, normalize=str.lower)
+calc_parentheticals(text, phrases=(), *, is_parenthetical=None, flags=None, expand=None, normalize=fold_form)
 ```
 
 The expressions of `find_parentheticals` with the same arguments per 100 words.
@@ -340,7 +340,7 @@ The expressions of `find_parentheticals` with the same arguments per 100 words.
 
 <!-- --8<-- [start:calc_keyword_density] -->
 ``` {.python .signature}
-calc_keyword_density(text, keywords, normalize=str.lower)
+calc_keyword_density(text, keywords, normalize=fold_form)
 ```
 
 The occurrences of every keyword per 100 words. A keyword of several words separated by spaces is a sequence of words whose occurrences may overlap. The words and the keywords are compared by their normalized forms, and the keywords of a set come in sorted order.
@@ -349,7 +349,7 @@ The occurrences of every keyword per 100 words. A keyword of several words separ
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
 | `keywords` | `list[str]` | - | Keywords or phrases |
-| `normalize` | `Callable[[str], str]` | `str.lower` | Normalized form of a word and of a keyword |
+| `normalize` | `Callable[[str], str]` | `fold_form` | Normalized form of a word and of a keyword |
 <!-- --8<-- [end:calc_keyword_density] -->
 
 </div>
@@ -393,8 +393,8 @@ A language library subclasses `StyleStats`; by default the hooks know no languag
 | Hook | Kind | Description |
 | :--- | :--- | :---------- |
 | `compound_prepositions_list`, `parentheticals_list`, `cliches_list` | class attributes | Compound prepositions, parenthetical expressions and cliches, checked as lists of strings when the class is defined; the parameter `cliches` replaces the last |
-| `normalize(word)` | method | Normalized form of a word or a phrase, by which the lists and the keywords are compared; the lower case by default |
-| `doc_words(document)` | method | Words of a document in lower case; those of `document_words` by default, overridden to normalize the forms of the words of a language; a result that is not a sequence of strings raises `SourceTypeError` |
+| `normalize(word)` | method | Normalized form of a word or a phrase, by which the lists and the keywords are compared; `fold_form` of `anyts.utils` by default |
+| `doc_words(document)` | method | Words of a document folded by `fold_form`; those of `document_words` by default, overridden to normalize the forms of the words of a language; a result that is not a sequence of strings raises `SourceTypeError` |
 | `doc_flags(document)` | method | Flags of the words of `doc_words` by position as `WordFlags` - `stopword`, `water`, `parenthetical`, a tuple of booleans or `None` each; they replace the predicates below on the forms and on the words, when the words are the forms. None by default; a library with a parse in context gives them. A result that is not `WordFlags` of a boolean per word raises `SourceTypeError` |
 | `is_stopword(word)` | method | Whether a word is a stopword of the academic nausea, when `nausea_stopwords` is not given |
 | `is_water_word(word)` | method | Whether a word is water, when `stopwords` is not given; `is_stopword` by default |
