@@ -5,7 +5,7 @@ PhonStats(source, words_extractor=None, window_len=3)
 ```
 
 <!-- --8<-- [start:PhonStats] -->
-The phonetic statistics of a text: its sounds by class, their clusters, sequences and repetitions, and its syllables. A sound is a letter of a word by default, or a sound of its transcription when a library gives one. The data source is a text or a `Document` of [anySeg](https://github.com/SergeyShk/anySeg); the words are those of its [document](https://sergeyshk.github.io/anyTS/document/) in lower case (`doc_words`), or those of an extractor passed explicitly, used on the text.
+The phonetic statistics of a text: its sounds by class, their clusters, sequences and repetitions, and its syllables. A sound is a letter of a word by default, or a sound of its transcription when a library gives one. The data source is a text or a `Document` of [anySeg](https://github.com/SergeyShk/anySeg); the words are those of its [document](https://sergeyshk.github.io/anyTS/document/) folded by `fold_form` (`doc_words`), or those of an extractor passed explicitly, used on the text.
 
 Raises:
 

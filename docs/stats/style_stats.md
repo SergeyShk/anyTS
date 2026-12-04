@@ -71,7 +71,7 @@ A set of words is taken in sorted order.
 | Attribute | Type | Description |
 | :-------- | :--- | :---------- |
 | `words` | `tuple[str]` | Words of the SEO metrics |
-| `forms` | `tuple[str]` | Word forms in lower case, of the markers |
+| `forms` | `tuple[str]` | Word forms folded by `fold_form`, of the markers |
 
 The metrics are properties computed on each access.
 <!-- --8<-- [end:StyleStats-attributes] -->

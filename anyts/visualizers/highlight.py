@@ -937,7 +937,7 @@ def calc_alliteration_runs(
         alliteration when it is below the threshold. Transparent words - by
         default shorter than ALLITERATION_MIN_WORD_LEN letters, such as
         stopwords for a language - neither break nor continue a run. The words
-        are taken in lower case
+        are folded by fold_form
 
     Arguments:
         words (list[str]): Words of a sentence

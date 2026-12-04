@@ -96,7 +96,7 @@ class StyleStats(Stats):
 
     Attributes:
         words (tuple[str]): Words of the SEO metrics
-        forms (tuple[str]): Word forms in lower case, of the markers
+        forms (tuple[str]): Word forms folded by fold_form, of the markers
         stopwords (tuple[str]|None): Words of water
         nausea_stopwords (tuple[str]|None): Stopwords of the academic nausea
         top_n (int): Number of the most frequent words
