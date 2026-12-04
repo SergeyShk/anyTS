@@ -1479,8 +1479,9 @@ def is_predicate(word: TreeWord, verb_form: Callable[[TreeWord], str] | None = N
     Checking whether a word can be the predicate of its clause
 
     Description:
-        A verb (VERB, AUX), a word in a finite form by the language hook
-        verb_form (a short form in Russian: organized, worthy), a word with a
+        A verb (VERB, an AUX with a verb form by the language hook verb_form, so
+        the Russian conditional particle бы is none), a word in a finite form by
+        the hook (a short form in Russian: organized, worthy), a word with a
         subject of its own (nsubj, csubj and their subtypes) or with a copula
         (cop): the nominal predicate of he is tall and of a language that drops
         the subject (y estaba cansado) passes, a parenthetical adverb (of
@@ -1499,9 +1500,11 @@ def is_predicate(word: TreeWord, verb_form: Callable[[TreeWord], str] | None = N
     """
     if verb_form is not None:
         check_callable(verb_form, "verb form of a word")
+    form = (verb_form or _verb_form)(word)
     return (
-        word.upos in ("VERB", "AUX")
-        or (verb_form or _verb_form)(word) == "Fin"
+        word.upos == "VERB"
+        or (word.upos == "AUX" and form != "")
+        or form == "Fin"
         or any(
             _base_dep(child) in SUBJECT_DEPS or _base_dep(child) == "cop"
             for child in _get_children(word)
@@ -1553,9 +1556,9 @@ _is_participle_clause = unchecked(is_participle_clause)
 
 
 @_takes_word
-def is_parenthetical(word: TreeWord) -> bool:
+def is_parenthetical_parataxis(word: TreeWord) -> bool:
     """
-    Checking whether a word is a parenthetical word rather than a parenthetical clause
+    Checking whether a parataxis is a parenthetical word rather than a parenthetical clause
 
     Description:
         A word of parataxis:discourse without a mark or an nsubj of its own, such as
@@ -1576,7 +1579,7 @@ def is_parenthetical(word: TreeWord) -> bool:
     )
 
 
-_is_parenthetical = unchecked(is_parenthetical)
+_is_parenthetical_parataxis = unchecked(is_parenthetical_parataxis)
 
 
 @_takes_word
@@ -1600,7 +1603,7 @@ def is_clause_head(
         is_infinitive_periphrasis (the Russian давай пойдём), or an infinitive clause
         (is_infinitive_clause: wants to leave). A parataxis and a conjunct of a clause head count only
         as predicates (is_predicate), so a parenthetical adverb is no clause, and
-        neither is a parenthetical verb (is_parenthetical: seems), nor an
+        neither is a parenthetical verb (is_parenthetical_parataxis: seems), nor an
         infinitive conjunct or an infinitive subject (csubj) by the check
         is_infinitive_periphrasis, since a model may attach the infinitive of a
         periphrasis to its verb as conj and to a modal word as csubj. A
@@ -1692,7 +1695,9 @@ def _climb_to_clause(
             if dep not in CLAUSE_DEPS:
                 return False, False
             if dep == "parataxis":
-                return _is_predicate(word, verb_form) and not _is_parenthetical(word), False
+                return _is_predicate(word, verb_form) and not _is_parenthetical_parataxis(
+                    word
+                ), False
             if dep == "csubj" and form == "Inf" and is_infinitive_periphrasis:
                 return not is_infinitive_periphrasis(word), False
             if (
