@@ -8,7 +8,7 @@ from matplotlib.axes import Axes
 from ..constants import VISUALIZER_LABELS
 from ..diversity_stats import fit_zipf_mandelbrot
 from ..exceptions import ParameterError, SourceError, SourceTypeError
-from ..utils import check_counts, check_integer, check_number, merge_labels
+from ..utils import _messages, check_counts, check_integer, check_number, merge_labels
 from ._axes import check_axes
 
 
@@ -22,6 +22,8 @@ def zipf(
     show_fit: bool = False,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting Zipf's law from a counter of the frequencies of words
@@ -41,6 +43,7 @@ def zipf(
         show_fit (bool): Show the fitted curve of the Zipf-Mandelbrot law
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["zipf"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the plot of Zipf's law
@@ -53,24 +56,25 @@ def zipf(
             a number above zero, the labels are set incorrectly (merge_labels) or ax is not a
             matplotlib Axes (check_axes)
     """
-    captions = merge_labels(VISUALIZER_LABELS["zipf"], labels, q=0.0, s=0.0)
+    messages = _messages(messages)
+    captions = merge_labels(VISUALIZER_LABELS["zipf"], labels, q=0.0, s=0.0, messages=messages)
     if not isinstance(counter, Counter):
-        raise SourceTypeError("The counter of the frequencies of words must be a Counter object")
-    check_counts(counter)
+        raise SourceTypeError(messages["counter_type"].format(type=type(counter).__name__))
+    check_counts(counter, messages=messages)
     if not counter:
-        raise SourceError("The data source has no words")
+        raise SourceError(messages["no_words"])
     if not all(counter.values()):
-        raise SourceError("The frequencies of the words must be greater than zero")
+        raise SourceError(messages["positive_param"].format(param="frequencies"))
     if num_words is not None:
-        check_integer(num_words, "number of words")
+        check_integer(num_words, "num_words", message=messages["integer_param"])
         if num_words < 1:
-            raise ParameterError("The number of words must be greater than 0")
-    check_integer(num_labels, "number of labels")
+            raise ParameterError(messages["top_words"])
+    check_integer(num_labels, "num_labels", message=messages["integer_param"])
     if num_labels < 0:
-        raise ParameterError("The number of labels cannot be negative")
+        raise ParameterError(messages["negative_param"].format(param="num_labels"))
     if show_theory:
-        _check_alpha(alpha)
-    check_axes(ax)
+        _check_alpha(alpha, messages)
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots()
     top_frequency = counter.most_common(1)[0][1]
@@ -101,7 +105,12 @@ def zipf(
     ax.grid()
     if show_theory:
         zipf_theory(
-            top_frequency, num_words, alpha, ax=ax, labels={"theoretical": captions["theoretical"]}
+            top_frequency,
+            num_words,
+            alpha,
+            ax=ax,
+            labels={"theoretical": captions["theoretical"]},
+            messages=messages,
         )
     if show_fit:
         fit = fit_zipf_mandelbrot(counter)
@@ -119,11 +128,11 @@ def zipf(
     return ax
 
 
-def _check_alpha(alpha: float) -> None:
+def _check_alpha(alpha: float, messages: Mapping[str, str]) -> None:
     """Checking the exponent α of the theoretical Zipf's law"""
-    check_number(alpha, "exponent α")
+    check_number(alpha, "alpha", message=messages["number_param"])
     if alpha <= 0:
-        raise ParameterError("The exponent α must be greater than 0")
+        raise ParameterError(messages["positive_param"].format(param="alpha"))
 
 
 def zipf_theory(
@@ -132,6 +141,8 @@ def zipf_theory(
     alpha: float = 1.5,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting the theoretical Zipf's law with the given parameters
@@ -145,6 +156,7 @@ def zipf_theory(
         alpha (float): Exponent α
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["zipf_theory"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the plot of the theoretical Zipf's law
@@ -154,15 +166,16 @@ def zipf_theory(
             not a number above zero, the exponent is not a number above zero, the labels are set
             incorrectly or ax is not a matplotlib Axes (check_axes)
     """
-    captions = merge_labels(VISUALIZER_LABELS["zipf_theory"], labels)
-    check_integer(num_ranks, "number of ranks")
+    messages = _messages(messages)
+    captions = merge_labels(VISUALIZER_LABELS["zipf_theory"], labels, messages=messages)
+    check_integer(num_ranks, "num_ranks", message=messages["integer_param"])
     if num_ranks < 1:
-        raise ParameterError("The number of ranks must be greater than 0")
-    check_number(size, "frequency of the first rank")
+        raise ParameterError(messages["positive_param"].format(param="num_ranks"))
+    check_number(size, "size", message=messages["number_param"])
     if size <= 0:
-        raise ParameterError("The frequency of the first rank must be greater than 0")
-    _check_alpha(alpha)
-    check_axes(ax)
+        raise ParameterError(messages["positive_param"].format(param="size"))
+    _check_alpha(alpha, messages)
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots()
     x = np.arange(1, num_ranks + 1, dtype=float)

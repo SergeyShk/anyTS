@@ -12,7 +12,7 @@ from scipy.spatial.distance import squareform
 from ..constants import VISUALIZER_LABELS
 from ..corpus.stylometry import frequency_table, mendenhall_curve, z_scores
 from ..exceptions import ParameterError, SourceError, SourceTypeError
-from ..utils import check_integer, merge_labels
+from ..utils import _messages, check_integer, merge_labels
 from ._axes import check_axes
 
 # Most bins of a histogram: matplotlib draws a patch for every one
@@ -28,6 +28,8 @@ def dendrogram_plot(
     method: str = "ward",
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting a dendrogram from the matrix of distances between texts
@@ -42,6 +44,7 @@ def dendrogram_plot(
         method (str): Method of scipy.cluster.hierarchy.linkage to join the clusters
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["dendrogram_plot"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the dendrogram
@@ -54,11 +57,12 @@ def dendrogram_plot(
         ParameterError: If the method is unknown, the labels are set incorrectly (merge_labels)
             or ax is not a matplotlib Axes (check_axes)
     """
-    captions = merge_labels(VISUALIZER_LABELS["dendrogram_plot"], labels)
+    messages = _messages(messages)
+    captions = merge_labels(VISUALIZER_LABELS["dendrogram_plot"], labels, messages=messages)
     if not isinstance(method, str) or method not in _LINKAGE_METHODS:
-        raise ParameterError(f"Unknown method of linkage: {method}")
-    values = _distance_matrix(distances, "a dendrogram")
-    check_axes(ax)
+        raise ParameterError(messages["linkage_method"].format(method=method))
+    values = _distance_matrix(distances, messages)
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots(figsize=(8, 0.4 * len(distances) + 1.5), layout="constrained")
     condensed = squareform(values, checks=False)
@@ -70,7 +74,7 @@ def dendrogram_plot(
     return ax
 
 
-def _distance_matrix(distances: pd.DataFrame, purpose: str) -> np.ndarray:
+def _distance_matrix(distances: pd.DataFrame, messages: Mapping[str, str]) -> np.ndarray:
     """
     Values of a matrix of distances between at least two texts, its columns in
     the order of its rows
@@ -80,28 +84,24 @@ def _distance_matrix(distances: pd.DataFrame, purpose: str) -> np.ndarray:
         zeros on the diagonal, up to a rounding error
     """
     if not isinstance(distances, pd.DataFrame):
-        raise SourceTypeError(
-            f"The distances must be a DataFrame with the names of the texts, "
-            f"not {type(distances).__name__}"
-        )
-    purpose = purpose.capitalize()
+        raise SourceTypeError(messages["distances_type"].format(type=type(distances).__name__))
     if distances.shape[0] != distances.shape[1] or len(distances) < 2:
-        raise SourceError(f"{purpose} needs a square matrix of at least two texts")
+        raise SourceError(messages["distances_square"])
     if distances.index.has_duplicates or set(distances.columns) != set(distances.index):
-        raise SourceError(f"{purpose} needs the same texts in the rows and the columns")
+        raise SourceError(messages["distances_names"])
     try:
         values: np.ndarray = distances.loc[:, distances.index].to_numpy(dtype=float)
     except (TypeError, ValueError) as e:
-        raise SourceTypeError("The distances must be numbers") from e
+        raise SourceTypeError(messages["distances_numbers"]) from e
     if not np.isfinite(values).all():
-        raise SourceError(f"{purpose} needs every distance to be finite")
+        raise SourceError(messages["distances_finite"])
     # A distance below zero by a rounding error only is zero
     if ((values < 0) & ~np.isclose(values, 0)).any():
-        raise SourceError(f"{purpose} needs non-negative distances")
+        raise SourceError(messages["negative_param"].format(param="distances"))
     if not np.allclose(values, values.T):
-        raise SourceError(f"{purpose} needs a symmetric matrix of distances")
+        raise SourceError(messages["distances_symmetric"])
     if not np.allclose(np.diagonal(values), 0):
-        raise SourceError(f"{purpose} needs zero distances on the diagonal")
+        raise SourceError(messages["distances_diagonal"])
     clipped: np.ndarray = np.clip(values, 0, None)
     return clipped
 
@@ -112,6 +112,8 @@ def pca_plot(
     culling: float = 0.0,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting the principal components of the frequencies of the most frequent units
@@ -128,6 +130,7 @@ def pca_plot(
         culling (float): Smallest share of the texts a unit occurs in
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["pca_plot"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the plot
@@ -138,11 +141,12 @@ def pca_plot(
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
-    captions = merge_labels(VISUALIZER_LABELS["pca_plot"], labels, share=0.0)
-    _check_corpus(corpus)
+    messages = _messages(messages)
+    captions = merge_labels(VISUALIZER_LABELS["pca_plot"], labels, share=0.0, messages=messages)
+    _check_corpus(corpus, messages)
     if len(corpus) < 3:
-        raise SourceError("The principal components need at least three texts")
-    scores = z_scores(frequency_table(corpus, n_mfw, culling))
+        raise SourceError(messages["pca_texts"])
+    scores = z_scores(frequency_table(corpus, n_mfw, culling, messages=messages))
     values = scores.to_numpy(dtype=float)
     left, singular, _ = np.linalg.svd(values, full_matrices=False)
     components = left[:, :2] * singular[:2]
@@ -150,7 +154,7 @@ def pca_plot(
         components = np.hstack([components, np.zeros((len(components), 1))])
     variance = singular**2 / (singular**2).sum() if singular.any() else np.zeros(2)
     explained = list(variance[:2]) + [0.0] * (2 - min(len(variance), 2))
-    check_axes(ax)
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots(figsize=(7, 6))
     ax.scatter(components[:, 0], components[:, 1], color="tab:blue")
@@ -164,17 +168,20 @@ def pca_plot(
     return ax
 
 
-def _check_corpus(corpus: object) -> None:
+def _check_corpus(corpus: object, messages: Mapping[str, str]) -> None:
     """Checking that a corpus is a mapping of the names of its texts to their units"""
     if not isinstance(corpus, Mapping):
         raise SourceTypeError(
-            f"The corpus must be a mapping of the names of the texts to their units, "
-            f"not {type(corpus).__name__}"
+            messages["corpus_type"].format(param="corpus", type=type(corpus).__name__)
         )
 
 
 def mds_plot(
-    distances: pd.DataFrame, ax: Axes | None = None, labels: Mapping[str, str] | None = None
+    distances: pd.DataFrame,
+    ax: Axes | None = None,
+    labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting the multidimensional scaling of a matrix of distances
@@ -189,6 +196,7 @@ def mds_plot(
             in the rows and the columns, in any order
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["mds_plot"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the plot
@@ -201,15 +209,16 @@ def mds_plot(
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
-    captions = merge_labels(VISUALIZER_LABELS["mds_plot"], labels)
-    squared = _distance_matrix(distances, "the scaling") ** 2
+    messages = _messages(messages)
+    captions = merge_labels(VISUALIZER_LABELS["mds_plot"], labels, messages=messages)
+    squared = _distance_matrix(distances, messages) ** 2
     n_texts = len(squared)
     centering = np.eye(n_texts) - np.ones((n_texts, n_texts)) / n_texts
     gram = -0.5 * centering @ squared @ centering
     eigenvalues, eigenvectors = np.linalg.eigh(gram)
     order = np.argsort(eigenvalues)[::-1][:2]
     coordinates = eigenvectors[:, order] * np.sqrt(np.clip(eigenvalues[order], 0, None))
-    check_axes(ax)
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots(figsize=(7, 6))
     ax.scatter(coordinates[:, 0], coordinates[:, 1], color="tab:blue")
@@ -229,6 +238,8 @@ def delta_histogram_plot(
     bins: int = 20,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting the histograms of the distances within and between authors
@@ -245,6 +256,7 @@ def delta_histogram_plot(
         bins (int): Number of the bins, at most 1000
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["delta_histogram_plot"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the histograms
@@ -257,32 +269,30 @@ def delta_histogram_plot(
         ParameterError: If the number of the bins is not from 1 to 1000, the labels are set
             incorrectly (merge_labels) or ax is not a matplotlib Axes (check_axes)
     """
-    captions = merge_labels(VISUALIZER_LABELS["delta_histogram_plot"], labels)
-    check_integer(bins, "number of bins")
+    messages = _messages(messages)
+    captions = merge_labels(VISUALIZER_LABELS["delta_histogram_plot"], labels, messages=messages)
+    check_integer(bins, "bins", message=messages["integer_param"])
     if bins < 1:
-        raise ParameterError("The number of bins must be greater than 0")
+        raise ParameterError(messages["positive_param"].format(param="bins"))
     if bins > _MAX_BINS:
-        raise ParameterError(f"The number of bins must be at most {_MAX_BINS}, not {bins}")
-    values = _distance_matrix(distances, "the histogram of the distances")
+        raise ParameterError(messages["max_bins"].format(limit=_MAX_BINS, bins=bins))
+    values = _distance_matrix(distances, messages)
     if not isinstance(authors, Mapping):
-        raise SourceTypeError(
-            f"The authors must be a mapping of the names of the texts to their authors, "
-            f"not {type(authors).__name__}"
-        )
+        raise SourceTypeError(messages["authors_type"].format(type=type(authors).__name__))
     names = list(distances.index)
     missing = [name for name in names if name not in authors]
     if missing:
-        raise SourceError(f"The texts have no authors: {missing}")
+        raise SourceError(messages["no_authors"].format(texts=missing))
     within: list[float] = []
     between: list[float] = []
     for first, second in combinations(range(len(names)), 2):
         same = authors[names[first]] == authors[names[second]]
         (within if same else between).append(values[first, second])
     if not within:
-        raise SourceError("The histogram of the distances needs two texts by one author")
+        raise SourceError(messages["same_author"])
     if not between:
-        raise SourceError("The histogram of the distances needs texts by different authors")
-    check_axes(ax)
+        raise SourceError(messages["different_authors"])
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots()
     edges = np.histogram_bin_edges(within + between, bins).tolist()
@@ -296,7 +306,11 @@ def delta_histogram_plot(
 
 
 def rolling_delta_plot(
-    distances: pd.DataFrame, ax: Axes | None = None, labels: Mapping[str, str] | None = None
+    distances: pd.DataFrame,
+    ax: Axes | None = None,
+    labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting the distances of rolling Delta along a text
@@ -311,6 +325,7 @@ def rolling_delta_plot(
             the position of their middle, columns - the reference texts
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["rolling_delta_plot"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the lines
@@ -323,28 +338,24 @@ def rolling_delta_plot(
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
-    captions = merge_labels(VISUALIZER_LABELS["rolling_delta_plot"], labels)
+    messages = _messages(messages)
+    captions = merge_labels(VISUALIZER_LABELS["rolling_delta_plot"], labels, messages=messages)
     if not isinstance(distances, pd.DataFrame):
-        raise SourceTypeError(
-            f"The distances must be a DataFrame with the windows in the rows, "
-            f"not {type(distances).__name__}"
-        )
+        raise SourceTypeError(messages["distances_type"].format(type=type(distances).__name__))
     if distances.empty:
-        raise SourceError("The rolling Delta needs a window and a reference text")
+        raise SourceError(messages["rolling_empty"])
     try:
         positions = distances.index.to_numpy(dtype=float)
         values = distances.to_numpy(dtype=float)
     except (TypeError, ValueError) as e:
-        raise SourceTypeError(
-            "The positions of the windows and the distances must be numbers"
-        ) from e
+        raise SourceTypeError(messages["rolling_numbers"]) from e
     if not np.isfinite(positions).all():
-        raise SourceError("The rolling Delta needs every position of a window to be finite")
+        raise SourceError(messages["window_positions"])
     if not np.isfinite(values).all():
-        raise SourceError("The rolling Delta needs every distance to be finite")
+        raise SourceError(messages["distances_finite"])
     if ((values < 0) & ~np.isclose(values, 0)).any():
-        raise SourceError("The rolling Delta needs non-negative distances")
-    check_axes(ax)
+        raise SourceError(messages["negative_param"].format(param="distances"))
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots(figsize=(10, 5))
     names = [str(name) for name in distances.columns]
@@ -368,7 +379,11 @@ def _legend(ax: Axes, handles: Sequence[Any], names: Sequence[str]) -> None:
 
 
 def zeta_scatter_plot(
-    segments: pd.DataFrame, ax: Axes | None = None, labels: Mapping[str, str] | None = None
+    segments: pd.DataFrame,
+    ax: Axes | None = None,
+    labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting the segments of corpora by the shares of the markers of Zeta
@@ -383,6 +398,7 @@ def zeta_scatter_plot(
             preferred and avoided
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["zeta_scatter_plot"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the points
@@ -394,30 +410,29 @@ def zeta_scatter_plot(
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
-    captions = merge_labels(VISUALIZER_LABELS["zeta_scatter_plot"], labels)
+    messages = _messages(messages)
+    captions = merge_labels(VISUALIZER_LABELS["zeta_scatter_plot"], labels, messages=messages)
     if not isinstance(segments, pd.DataFrame):
-        raise SourceTypeError(
-            f"The segments must be a DataFrame of zeta_segments, not {type(segments).__name__}"
-        )
+        raise SourceTypeError(messages["segments_type"].format(type=type(segments).__name__))
     missing = [column for column in ("corpus", "preferred", "avoided") if column not in segments]
     if missing:
-        raise SourceError(f"The segments have no columns {missing}")
+        raise SourceError(messages["segments_columns"].format(columns=missing))
     repeated = [
         column
         for column in ("corpus", "preferred", "avoided")
         if (segments.columns == column).sum() > 1
     ]
     if repeated:
-        raise SourceError(f"The segments have repeated columns {repeated}")
+        raise SourceError(messages["segments_repeated"].format(columns=repeated))
     if segments.empty:
-        raise SourceError("The plot needs at least one segment")
+        raise SourceError(messages["no_segments"])
     try:
         shares = segments[["avoided", "preferred"]].to_numpy(dtype=float)
     except (TypeError, ValueError) as e:
-        raise SourceTypeError("The shares of the markers must be numbers") from e
+        raise SourceTypeError(messages["shares_type"]) from e
     if not np.isfinite(shares).all():
-        raise SourceError("The plot needs every share to be finite")
-    check_axes(ax)
+        raise SourceError(messages["shares_finite"])
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots(figsize=(7, 6))
     codes, corpora = pd.factorize(segments["corpus"], use_na_sentinel=False)
@@ -437,6 +452,8 @@ def mendenhall_plot(
     corpus: Mapping[str, Sequence[str]],
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting the Mendenhall curves of several texts
@@ -449,6 +466,7 @@ def mendenhall_plot(
         corpus (dict[str, list[str]]): Words of the texts by the names of the texts
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["mendenhall_plot"]
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the curves
@@ -459,12 +477,13 @@ def mendenhall_plot(
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
-    captions = merge_labels(VISUALIZER_LABELS["mendenhall_plot"], labels)
-    _check_corpus(corpus)
+    messages = _messages(messages)
+    captions = merge_labels(VISUALIZER_LABELS["mendenhall_plot"], labels, messages=messages)
+    _check_corpus(corpus, messages)
     if not corpus:
-        raise SourceError("The corpus has no texts")
-    curves = {name: mendenhall_curve(words) for name, words in corpus.items()}
-    check_axes(ax)
+        raise SourceError(messages["corpus_texts"].format(param="corpus"))
+    curves = {name: mendenhall_curve(words, messages=messages) for name, words in corpus.items()}
+    check_axes(ax, messages)
     if ax is None:
         _, ax = plt.subplots()
     names = [str(name) for name in curves]

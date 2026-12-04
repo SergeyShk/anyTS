@@ -54,3 +54,13 @@ def test_frequency_spectrum_plot():
             frequency_spectrum_plot(sequence([], dtype=str))
     with pytest.raises(SourceTypeError):
         frequency_spectrum_plot("kitty is")
+
+
+def test_partial_messages():
+    """Messages of some keys only: a valid call works, a given key is used"""
+    messages = {"heaps_words": "Few words", "no_words": "No words"}
+    assert isinstance(heaps_plot(words, messages=messages), Axes)
+    with pytest.raises(SourceError, match=r"^Few words$"):
+        heaps_plot(["kitty"], messages=messages)
+    with pytest.raises(SourceError, match=r"^No words$"):
+        frequency_spectrum_plot([], messages=messages)

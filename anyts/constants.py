@@ -482,6 +482,61 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
             "The classes of statistics must be a dictionary of classes of statistics by name, "
             "not {type}"
         ),
+        "axes_type": "The axes must be a matplotlib Axes, not {type}",
+        "labels_type": "The labels must be a mapping, not {type}",
+        "unknown_labels": "Unknown labels: {labels}. Available labels: {available}",
+        "labels_strings": "The labels must be strings",
+        "label_format": "The label {key} is not a format string: {error}",
+        "label_fields": "The label {key} has unknown fields {fields}; available fields: {available}",
+        "label_values": "The label {key} does not format its fields: {error}",
+        "keywords_type": "A list of keywords is expected, not {type}",
+        "legend_labels": "The labels of the legend must be a pair of strings",
+        "keyword_field": "Unknown field of a keyword: {field}",
+        "undefined_measure": "The measure is undefined",
+        "collocations_type": "A list of collocations is expected, not {type}",
+        "no_collocations": "The data source has no collocations",
+        "drawing_area": (
+            "The half width of the drawing area must be greater than {margin} and the half "
+            "height greater than 0"
+        ),
+        "unknown_cmap": "Unknown colour map: {cmap}",
+        "no_lines": "The rhythm needs at least one line",
+        "stressed_syllable": "The stressed syllable must be one character, not {stressed}",
+        "context_size": "The size of the context must be at least 2",
+        "keyword_context": "The keyword is not found or has no word next to it",
+        "heaps_words": "The growth of the vocabulary needs at least two words",
+        "linkage_method": "Unknown method of linkage: {method}",
+        "distances_type": "The distances must be a DataFrame, not {type}",
+        "distances_square": "The distances need a square matrix of at least two texts",
+        "distances_names": "The distances need the same texts in the rows and the columns",
+        "distances_numbers": "The distances must be numbers",
+        "distances_finite": "The distances must be finite",
+        "distances_symmetric": "The distances need a symmetric matrix",
+        "distances_diagonal": "The distances need zeros on the diagonal",
+        "pca_texts": "The principal components need at least three texts",
+        "max_bins": "The number of bins must be at most {limit}, not {bins}",
+        "authors_type": (
+            "The authors must be a mapping of the names of the texts to their authors, not {type}"
+        ),
+        "no_authors": "The texts have no authors: {texts}",
+        "same_author": "The histogram of the distances needs two texts by one author",
+        "different_authors": "The histogram of the distances needs texts by different authors",
+        "rolling_empty": "The rolling Delta needs a window and a reference text",
+        "rolling_numbers": "The positions of the windows and the distances must be numbers",
+        "window_positions": "The positions of the windows must be finite",
+        "segments_type": "The segments must be a DataFrame of zeta_segments, not {type}",
+        "segments_columns": "The segments have no columns {columns}",
+        "segments_repeated": "The segments have repeated columns {columns}",
+        "no_segments": "The plot needs at least one segment",
+        "shares_type": "The shares of the markers must be numbers",
+        "shares_finite": "The plot needs every share to be finite",
+        "counter_type": (
+            "The counter of the frequencies of words must be a Counter object, not {type}"
+        ),
+        "consonant_type": "The consonant must be a string, not {type}",
+        "consonant_frequency": (
+            "The frequency of a consonant must lie in the interval [0, 1], not {frequency}"
+        ),
     }
 )
 

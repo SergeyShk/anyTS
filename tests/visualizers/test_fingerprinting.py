@@ -190,3 +190,12 @@ def test_unknown_colour_map():
     with pytest.raises(ParameterError, match=r"^Unknown colour map: 'zzz'$"):
         fingerprinting([["a", "b", "c"]], cmap="zzz")
     assert plt.get_fignums() == []
+
+
+def test_partial_messages(texts):
+    """Messages of some keys only: the others come from MESSAGES"""
+    messages = {"unknown_cmap": "No map {cmap}"}
+    with pytest.raises(ParameterError, match=r"^No map 'zzz'$"):
+        fingerprinting(texts, cmap="zzz", messages=messages)
+    with pytest.raises(SourceTypeError, match=r"^The metric must be callable, not int$"):
+        fingerprinting(texts, metric=42, messages=messages)

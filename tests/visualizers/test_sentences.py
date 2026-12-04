@@ -54,7 +54,7 @@ def test_sentence_lengths_ready_lengths_checked(lengths):
 
 
 def test_sentence_lengths_negative():
-    with pytest.raises(SourceError, match=r"^The lengths of the sentences must not be negative$"):
+    with pytest.raises(SourceError, match=r"^The sentence lengths cannot be negative$"):
         sentence_lengths([3, -5, 2])
     plt.close("all")
     with pytest.raises(SourceError):
@@ -121,3 +121,13 @@ def test_sentence_lengths_plot():
     for window in (0, 2.5):
         with pytest.raises(ParameterError):
             sentence_lengths_plot(text, window=window)
+
+
+def test_partial_messages():
+    """Messages of some keys only: the plot passes them to sentence_lengths"""
+    messages = {"negative_lengths": "Negative", "no_sentences": "No sentences"}
+    assert sentence_lengths([3, 5], messages=messages) == [3, 5]
+    with pytest.raises(SourceError, match=r"^Negative$"):
+        sentence_lengths_plot([3, -5], messages=messages)
+    with pytest.raises(SourceError, match=r"^No sentences$"):
+        sentence_lengths_plot([], messages=messages)

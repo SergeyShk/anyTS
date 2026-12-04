@@ -158,17 +158,15 @@ def test_delta_histogram_plot_errors():
     ):
         with pytest.raises(error, match=message):
             delta_histogram_plot(PAIRS, authors)
-    with pytest.raises(ParameterError, match=r"^The number of bins must be greater than 0$"):
+    with pytest.raises(ParameterError, match=r"^The bins must be greater than 0$"):
         delta_histogram_plot(PAIRS, AUTHORS, bins=0)
     with pytest.raises(
         ParameterError, match=r"^The number of bins must be at most 1000, not 1001$"
     ):
         delta_histogram_plot(PAIRS, AUTHORS, bins=1001)
-    with pytest.raises(ParameterError, match=r"^The number of bins must be an integer"):
+    with pytest.raises(ParameterError, match=r"^The bins must be an integer"):
         delta_histogram_plot(PAIRS, AUTHORS, bins=5.0)
-    with pytest.raises(
-        SourceError, match=r"^The histogram of the distances needs a square matrix"
-    ):
+    with pytest.raises(SourceError, match=r"^The distances need a square matrix"):
         delta_histogram_plot(PAIRS.iloc[:, :3], AUTHORS)
     with pytest.raises(SourceTypeError, match="must be a DataFrame"):
         delta_histogram_plot(PAIRS.to_numpy(), AUTHORS)
@@ -203,15 +201,19 @@ def test_rolling_delta_plot():
         (
             distances.set_axis([2, np.inf, *distances.index[2:]]),
             SourceError,
-            "position of a window",
+            r"^The positions of the windows must be finite$",
         ),
         (
             distances.set_axis([2, np.nan, *distances.index[2:]]),
             SourceError,
-            "position of a window",
+            r"^The positions of the windows must be finite$",
         ),
-        (distances.replace(distances.iloc[0, 0], np.inf), SourceError, r"to be finite$"),
-        (distances - 1, SourceError, r"non-negative distances$"),
+        (
+            distances.replace(distances.iloc[0, 0], np.inf),
+            SourceError,
+            r"^The distances must be finite$",
+        ),
+        (distances - 1, SourceError, r"^The distances cannot be negative$"),
     ):
         with pytest.raises(error, match=message):
             rolling_delta_plot(frame)
@@ -329,8 +331,8 @@ def test_distance_matrix_in_any_order():
             SourceError,
             "symmetric",
         ),
-        (EXACT * -1, SourceError, "non-negative"),
-        (EXACT + np.eye(3), SourceError, "zero distances on the diagonal"),
+        (EXACT * -1, SourceError, "cannot be negative"),
+        (EXACT + np.eye(3), SourceError, "zeros on the diagonal"),
         (EXACT.astype(object).replace({3.0: "far"}), SourceTypeError, "must be numbers"),
     ],
 )
@@ -364,3 +366,14 @@ def test_legends_keep_names_with_an_underscore():
     ):
         assert [text.get_text() for text in ax.get_legend().get_texts()] == names
     plt.close("all")
+
+
+def test_partial_messages():
+    """Messages of some keys only: the plots pass them to the checks and the corpus functions"""
+    messages = {"distances_square": "Not square", "no_words": "No words"}
+    with pytest.raises(SourceError, match=r"^Not square$"):
+        mds_plot(EXACT.iloc[:1, :1], messages=messages)
+    with pytest.raises(SourceError, match=r"^No words$"):
+        mendenhall_plot({"A": []}, messages=messages)
+    with pytest.raises(ParameterError, match=r"^Not positive: n_mfw$"):
+        pca_plot(corpus, n_mfw=0, messages={"positive_param": "Not positive: {param}"})

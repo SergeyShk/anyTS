@@ -48,11 +48,11 @@ def test_zipf_empty_and_overflow(tokens):
 
 
 def test_zipf_checks_before_plotting():
-    with pytest.raises(ParameterError, match="exponent"):
+    with pytest.raises(ParameterError, match="alpha"):
         zipf(Counter(a=3, b=1), show_theory=True, alpha=0)
     assert zipf(Counter(a=3, b=1), alpha=0).get_lines()
     plt.close("all")
-    with pytest.raises(ParameterError, match="frequency of the first rank"):
+    with pytest.raises(ParameterError, match=r"^The size must be a number, not str$"):
         zipf_theory("10", 5)
     assert plt.get_fignums() == []
 
@@ -76,9 +76,9 @@ def test_zipf_counter_checked_before_plotting(counter, error):
 
 def test_zipf_alpha_not_finite():
     for alpha in (float("nan"), float("inf")):
-        with pytest.raises(ParameterError, match="exponent"):
+        with pytest.raises(ParameterError, match="alpha"):
             zipf(Counter(a=3, b=1), show_theory=True, alpha=alpha)
-        with pytest.raises(ParameterError, match="exponent"):
+        with pytest.raises(ParameterError, match="alpha"):
             zipf_theory(10, 5, alpha=alpha)
     assert plt.get_fignums() == []
 
@@ -152,9 +152,18 @@ def test_zipf_labels_of_equal_frequencies():
 
 
 def test_zipf_checks_its_numbers():
-    with pytest.raises(ParameterError, match=r"^The number of labels cannot be negative$"):
+    with pytest.raises(ParameterError, match=r"^The num_labels cannot be negative$"):
         zipf(Counter(a=3, b=1), num_labels=-1)
     for size in (0, -100):
-        with pytest.raises(ParameterError, match=r"^The frequency of the first rank must be"):
+        with pytest.raises(ParameterError, match=r"^The size must be greater than 0$"):
             zipf_theory(size, 10)
     assert plt.get_fignums() == []
+
+
+def test_partial_messages():
+    """Messages of some keys only: zipf passes them to check_counts"""
+    messages = {"positive_param": "Not positive: {param}", "frequency_value": "Bad {value}"}
+    with pytest.raises(ParameterError, match=r"^Not positive: alpha$"):
+        zipf_theory(10, 5, alpha=0, messages=messages)
+    with pytest.raises(SourceError, match=r"^Bad -1$"):
+        zipf(Counter({"the": 3, "cat": -1}), messages=messages)

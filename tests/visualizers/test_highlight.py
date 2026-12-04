@@ -325,6 +325,10 @@ def test_tokens_span():
     assert document.text[start:end] == "the dog eats"
     with pytest.raises(SourceError, match=r"^The data source has no words$"):
         tokens_span([])
+    # A pair of a finder without words raises the message of the finder
+    stop = get_tree(document).words[11]
+    with pytest.raises(SourceError, match=r"^No words$"):
+        find_split_predicate_highlights([(stop, stop)], messages={"no_words": "No words"})
 
 
 def test_split_segments():
@@ -543,7 +547,7 @@ def test_find_connector_highlights_blocked():
     found = find_connector_highlights(words, None, matcher, blocked=lambda w: w.start == 5)
     assert [(h.start, h.end) for h in found] == [(14, 17)]
     assert len(find_connector_highlights(words, None, matcher, blocked=lambda w: False)) == 2
-    with pytest.raises(SourceTypeError, match=r"^The check of the blocked words must be callable"):
+    with pytest.raises(SourceTypeError, match=r"^The blocked must be callable, not bool$"):
         find_connector_highlights(words, None, matcher, blocked=True)
 
 
@@ -692,12 +696,43 @@ def test_finders_check_their_hooks():
             r"\[0, 1\], not -0.1",
         ),
         (lambda: calc_alliteration_runs(["a"], {1: 0.1}), SourceTypeError, r"^The consonant must"),
-        (lambda: find_alliteration([], None, ["c"]), SourceTypeError, r"a mapping of consonants"),
+        (
+            lambda: find_alliteration([], None, ["c"]),
+            SourceTypeError,
+            r"^A mapping of frequencies",
+        ),
     ],
 )
 def test_finders_check_their_numbers(call, error, message):
     with pytest.raises(error, match=message):
         call()
+
+
+def test_finders_take_messages():
+    """Messages of some keys only: the others come from MESSAGES"""
+    messages = {"long_sent_word_factor": "Few words", "consonant_frequency": "Bad {frequency}"}
+    assert find_long_sents([], 5, messages=messages) == []
+    with pytest.raises(ParameterError, match=r"^Few words$"):
+        find_long_sents([], 0, messages=messages)
+    with pytest.raises(ParameterError, match=r"^Bad 2$"):
+        find_alliteration([], None, {"c": 2}, messages=messages)
+    with pytest.raises(SourceTypeError, match=r"^The is_match must be callable, not int$"):
+        find_words([], 5, "x", messages=messages)
+    # Every finder takes its message from the messages given
+    messages = {
+        "callable_param": "Not callable: {param}",
+        "words_param": "No list: {param}",
+        "text_type": "No text: {type}",
+        "complex_syl_factor": "Few syllables",
+    }
+    with pytest.raises(ParameterError, match=r"^Few syllables$"):
+        find_complex_words([], 0, len, messages=messages)
+    with pytest.raises(SourceTypeError, match=r"^Not callable: is_match$"):
+        find_words([], 5, "x", messages=messages)
+    with pytest.raises(SourceTypeError, match=r"^No list: phrases$"):
+        find_phrase_highlights([], 5, "x", messages=messages)
+    with pytest.raises(SourceTypeError, match=r"^No text: int$"):
+        find_connector_highlights([], None, None, text=5, messages=messages)
 
 
 def test_phrase_highlights_of_a_part_normalized_to_nothing():

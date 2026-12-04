@@ -59,3 +59,14 @@ def test_rhythm_plot_of_one_line():
 def test_rhythm_plot_errors(patterns, stressed, error):
     with pytest.raises(error):
         rhythm_plot(patterns, stressed)
+
+
+def test_partial_messages():
+    """Messages of some keys only: the others come from MESSAGES"""
+    messages = {"no_lines": "No lines"}
+    with pytest.raises(SourceError, match=r"^No lines$"):
+        rhythm_plot([], "C", messages=messages)
+    with pytest.raises(
+        SourceTypeError, match=r"^The patterns must be a list of strings, not int$"
+    ):
+        rhythm_plot([1], "C", messages=messages)

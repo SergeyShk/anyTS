@@ -1,7 +1,7 @@
 # Sentence lengths
 
 ``` {.python .signature}
-sentence_lengths_plot(source, window=10, inset=True, ax=None, labels=None, sents_extractor=None, words_extractor=None)
+sentence_lengths_plot(source, window=10, inset=True, ax=None, labels=None, sents_extractor=None, words_extractor=None, *, messages=None)
 ```
 
 <!-- --8<-- [start:sentence_lengths_plot] -->
@@ -27,6 +27,7 @@ sentence_lengths_plot(text, window=2)
 | `labels` | `dict[str, str]` | `None` | Labels over the defaults: `title`, `xlabel`, `ylabel`, `length` (the curve), `average` (a format string with `window`), `distribution` (the inset) |
 | `sents_extractor` | `SentsExtractor` | `None` | Extractor of the sentences of a string, used in place of those of the document |
 | `words_extractor` | `WordsExtractor` | `None` | Extractor of the words of a sentence of a string, used in place of those of the document |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 The source and the extractors raise the errors of `sentence_lengths`, and no sentences raise `SourceError`; a `window` that is not an integer of at least one, labels that `merge_labels` refuses and an `ax` that is not a matplotlib `Axes` raise `ParameterError`.
 <!-- --8<-- [end:sentence_lengths_plot-parameters] -->
@@ -36,7 +37,7 @@ Without an extractor the sentences and the words are those of the [document](htt
 ## Lengths of the sentences { #sentence_lengths }
 
 ``` {.python .signature}
-sentence_lengths(source, sents_extractor=None, words_extractor=None)
+sentence_lengths(source, sents_extractor=None, words_extractor=None, *, messages=None)
 ```
 
 <!-- --8<-- [start:sentence_lengths] -->

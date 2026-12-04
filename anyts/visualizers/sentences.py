@@ -12,7 +12,14 @@ from ..constants import VISUALIZER_LABELS
 from ..document import to_document
 from ..exceptions import ParameterError, SourceError, SourceTypeError
 from ..extractors import SentsExtractor, WordsExtractor
-from ..utils import check_integer, check_sequence, has_words, is_document, merge_labels
+from ..utils import (
+    _messages,
+    check_integer,
+    check_sequence,
+    has_words,
+    is_document,
+    merge_labels,
+)
 from ._axes import check_axes
 
 if TYPE_CHECKING:
@@ -27,6 +34,8 @@ def sentence_lengths_plot(
     labels: Mapping[str, str] | None = None,
     sents_extractor: SentsExtractor | None = None,
     words_extractor: WordsExtractor | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
     Plotting the curve of the lengths of the sentences
@@ -46,6 +55,7 @@ def sentence_lengths_plot(
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["sentence_lengths_plot"]
         sents_extractor (SentsExtractor): Extractor of the sentences of a string
         words_extractor (WordsExtractor): Extractor of the words of a sentence of a string
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Axes: Axes with the plot
@@ -56,14 +66,17 @@ def sentence_lengths_plot(
             incorrectly (merge_labels) or ax is not a matplotlib Axes (check_axes)
         SourceError: If there are no sentences or a length is negative
     """
-    captions = merge_labels(VISUALIZER_LABELS["sentence_lengths_plot"], labels, window=1)
-    check_integer(window, "window")
+    messages = _messages(messages)
+    captions = merge_labels(
+        VISUALIZER_LABELS["sentence_lengths_plot"], labels, window=1, messages=messages
+    )
+    check_integer(window, "window", message=messages["integer_param"])
     if window < 1:
-        raise ParameterError("The window must be at least one")
-    lengths = sentence_lengths(source, sents_extractor, words_extractor)
+        raise ParameterError(messages["positive_param"].format(param="window"))
+    lengths = sentence_lengths(source, sents_extractor, words_extractor, messages=messages)
     if not lengths:
-        raise SourceError("The data source has no sentences")
-    check_axes(ax)
+        raise SourceError(messages["no_sentences"])
+    check_axes(ax, messages)
     if ax is None:
         import matplotlib.pyplot as plt
 
@@ -99,6 +112,8 @@ def sentence_lengths(
     source: str | Document | Iterable[int],
     sents_extractor: SentsExtractor | None = None,
     words_extractor: WordsExtractor | None = None,
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> list[int]:
     """
     Extracting the lengths of the sentences in words
@@ -117,6 +132,7 @@ def sentence_lengths(
             lengths
         sents_extractor (SentsExtractor): Extractor of the sentences of a string
         words_extractor (WordsExtractor): Extractor of the words of a sentence of a string
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[int]: Lengths of the sentences in order
@@ -132,10 +148,11 @@ def sentence_lengths(
         >>> sentence_lengths("The cat sleeps. Does the dog? It eats, she said.")
         [3, 3, 4]
     """
+    messages = _messages(messages)
     if sents_extractor is not None and not isinstance(sents_extractor, SentsExtractor):
-        raise SourceTypeError("The sentence extractor must be a SentsExtractor")
+        raise SourceTypeError(messages["sents_extractor_type"])
     if words_extractor is not None and not isinstance(words_extractor, WordsExtractor):
-        raise SourceTypeError("The word extractor must be a WordsExtractor")
+        raise SourceTypeError(messages["words_extractor_type"])
     if isinstance(source, str) or is_document(source):
         if isinstance(source, str) and (
             sents_extractor is not None or words_extractor is not None
@@ -144,19 +161,19 @@ def sentence_lengths(
             words = words_extractor or WordsExtractor()
             lengths = [len(words.extract(sent)) for sent in sents]
         else:
-            lengths = _document_lengths(to_document(source))
+            lengths = _document_lengths(to_document(source, messages=messages))
         return [length for length in lengths if length]
     if isinstance(source, Iterator):
         source = list(source)
-    check_sequence(source, "lengths of the sentences")
+    check_sequence(source, "lengths of the sentences", message=messages["source_type"])
     values: list[object] = list(cast("Iterable[object]", source))
     lengths = []
     for value in values:
         if isinstance(value, bool) or not isinstance(value, Integral):
-            raise SourceTypeError("The lengths of the sentences must be integers")
+            raise SourceTypeError(messages["sentence_lengths"])
         lengths.append(int(value))
     if any(length < 0 for length in lengths):
-        raise SourceError("The lengths of the sentences must not be negative")
+        raise SourceError(messages["negative_lengths"])
     return lengths
 
 

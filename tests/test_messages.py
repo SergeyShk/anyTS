@@ -2,6 +2,7 @@ import io
 import re
 import tempfile
 import zipfile
+from collections import Counter
 from pathlib import Path
 from typing import ClassVar
 from unittest import mock
@@ -16,6 +17,7 @@ from anyts.cohesion_stats import CohesionStats, ConnectorMatcher
 from anyts.constants import MESSAGES
 from anyts.corpus import (
     FrequencyReference,
+    Keyword,
     bootstrap_median_diff,
     check_comparison_params,
     collocations,
@@ -63,7 +65,28 @@ from anyts.style_stats import StyleStats, WordFlags
 from anyts.syntax_stats import SyntaxStats
 from anyts.unadapted_readability_stats import UnadaptedReadabilityStats
 from anyts.utils import check_counts, check_messages
-from anyts.visualizers.highlight import Highlight, HighlightedText
+from anyts.visualizers import (
+    collocation_network,
+    delta_histogram_plot,
+    dendrogram_plot,
+    fingerprinting,
+    heaps_plot,
+    keyness_plot,
+    mds_plot,
+    pca_plot,
+    rhythm_plot,
+    rolling_delta_plot,
+    wordtree,
+    zeta_scatter_plot,
+    zipf,
+)
+from anyts.visualizers.highlight import (
+    Highlight,
+    HighlightedText,
+    calc_alliteration_runs,
+    find_alliteration,
+    find_long_sents,
+)
 from anyts.visualizers.highlight import check_params as check_highlight_params
 from tests.documents import parsed
 
@@ -75,6 +98,10 @@ UNITS = {"a": ["x"], "b": ["y"]}
 TEN = ["a"] * 10
 LONG = {"A": TEN, "B": TEN}
 FEATURES = pd.DataFrame({"a": [1.0, 2.0]})
+DISTANCES = pd.DataFrame(
+    [[0, 3, 4], [3, 0, 5], [4, 5, 0]], index=list("ABC"), columns=list("ABC"), dtype=float
+)
+SEGMENTS = pd.DataFrame({"corpus": ["a"], "preferred": [0.1], "avoided": [0.2]})
 
 
 class OwnReport(Report):
@@ -788,6 +815,145 @@ CASES = [
     ("bool_param", ParameterError, lambda: OwnReport(TEXT, skip_errors="yes")),
     ("report_stats_classes", ParameterError, lambda: OwnReport(TEXT, stats_classes=("basic",))),
     ("report_stats_classes", ParameterError, lambda: OwnReport(TEXT, stats_classes={"x": int})),
+    # The visualizers take the messages of a library as a parameter as well
+    ("axes_type", ParameterError, lambda: heaps_plot(WORDS, ax="x", messages=OWN)),
+    ("keywords_type", SourceTypeError, lambda: keyness_plot(None, messages=OWN)),
+    ("legend_labels", ParameterError, lambda: keyness_plot([], labels=("a",), messages=OWN)),
+    ("labels_type", ParameterError, lambda: heaps_plot(WORDS, labels=["X"], messages=OWN)),
+    ("unknown_labels", ParameterError, lambda: heaps_plot(WORDS, labels={"x": "X"}, messages=OWN)),
+    (
+        "labels_strings",
+        ParameterError,
+        lambda: heaps_plot(WORDS, labels={"title": 1}, messages=OWN),
+    ),
+    (
+        "label_format",
+        ParameterError,
+        lambda: heaps_plot(WORDS, labels={"fit": "{k"}, messages=OWN),
+    ),
+    (
+        "label_fields",
+        ParameterError,
+        lambda: heaps_plot(WORDS, labels={"fit": "{x}"}, messages=OWN),
+    ),
+    (
+        "label_values",
+        ParameterError,
+        lambda: heaps_plot(WORDS, labels={"fit": "{k:s}"}, messages=OWN),
+    ),
+    ("keyword_field", ParameterError, lambda: keyness_plot([], field="x", messages=OWN)),
+    (
+        "undefined_measure",
+        SourceError,
+        lambda: keyness_plot(
+            [Keyword("a", 1, 0, 1.0, 0.0, 1.0, 0.5, 1.0, float("nan"))], messages=OWN
+        ),
+    ),
+    ("collocations_type", SourceTypeError, lambda: collocation_network(None, messages=OWN)),
+    ("no_collocations", SourceError, lambda: collocation_network([], messages=OWN)),
+    ("drawing_area", ParameterError, lambda: fingerprinting([["a"]], x_size=25, messages=OWN)),
+    ("unknown_cmap", ParameterError, lambda: fingerprinting([["a"]], cmap="x", messages=OWN)),
+    ("no_lines", SourceError, lambda: rhythm_plot([], "C", messages=OWN)),
+    ("stressed_syllable", ParameterError, lambda: rhythm_plot(["cC"], "CC", messages=OWN)),
+    ("context_size", ParameterError, lambda: wordtree([["a", "b"]], "a", 1, messages=OWN)),
+    ("keyword_context", SourceError, lambda: wordtree([["a"]], "a", messages=OWN)),
+    ("heaps_words", SourceError, lambda: heaps_plot(["a"], messages=OWN)),
+    ("linkage_method", ParameterError, lambda: dendrogram_plot(DISTANCES, "x", messages=OWN)),
+    ("distances_type", SourceTypeError, lambda: mds_plot([[0.0]], messages=OWN)),
+    ("distances_type", SourceTypeError, lambda: rolling_delta_plot([[0.0]], messages=OWN)),
+    ("distances_square", SourceError, lambda: mds_plot(DISTANCES.iloc[:1, :1], messages=OWN)),
+    (
+        "distances_names",
+        SourceError,
+        lambda: mds_plot(DISTANCES.rename(columns={"C": "D"}), messages=OWN),
+    ),
+    (
+        "distances_numbers",
+        SourceTypeError,
+        lambda: mds_plot(DISTANCES.astype(object).replace({3.0: "far"}), messages=OWN),
+    ),
+    (
+        "distances_finite",
+        SourceError,
+        lambda: mds_plot(DISTANCES.replace(3.0, float("inf")), messages=OWN),
+    ),
+    (
+        "distances_finite",
+        SourceError,
+        lambda: rolling_delta_plot(pd.DataFrame({"A": [float("inf")]}), messages=OWN),
+    ),
+    (
+        "distances_symmetric",
+        SourceError,
+        lambda: mds_plot(DISTANCES.assign(A=[0.0, 1.0, 4.0]), messages=OWN),
+    ),
+    ("distances_diagonal", SourceError, lambda: mds_plot(DISTANCES + 1, messages=OWN)),
+    ("pca_texts", SourceError, lambda: pca_plot(UNITS, messages=OWN)),
+    (
+        "max_bins",
+        ParameterError,
+        lambda: delta_histogram_plot(DISTANCES, {}, bins=1001, messages=OWN),
+    ),
+    ("authors_type", SourceTypeError, lambda: delta_histogram_plot(DISTANCES, [], messages=OWN)),
+    ("no_authors", SourceError, lambda: delta_histogram_plot(DISTANCES, {}, messages=OWN)),
+    (
+        "same_author",
+        SourceError,
+        lambda: delta_histogram_plot(DISTANCES, {"A": "x", "B": "y", "C": "z"}, messages=OWN),
+    ),
+    (
+        "different_authors",
+        SourceError,
+        lambda: delta_histogram_plot(DISTANCES, dict.fromkeys("ABC", "x"), messages=OWN),
+    ),
+    ("rolling_empty", SourceError, lambda: rolling_delta_plot(pd.DataFrame(), messages=OWN)),
+    (
+        "rolling_numbers",
+        SourceTypeError,
+        lambda: rolling_delta_plot(pd.DataFrame({"A": ["x"]}), messages=OWN),
+    ),
+    (
+        "window_positions",
+        SourceError,
+        lambda: rolling_delta_plot(pd.DataFrame({"A": [1.0]}, index=[float("nan")]), messages=OWN),
+    ),
+    ("segments_type", SourceTypeError, lambda: zeta_scatter_plot([1], messages=OWN)),
+    (
+        "segments_columns",
+        SourceError,
+        lambda: zeta_scatter_plot(SEGMENTS[["corpus"]], messages=OWN),
+    ),
+    (
+        "segments_repeated",
+        SourceError,
+        lambda: zeta_scatter_plot(
+            pd.concat([SEGMENTS, SEGMENTS[["avoided"]]], axis=1), messages=OWN
+        ),
+    ),
+    ("no_segments", SourceError, lambda: zeta_scatter_plot(SEGMENTS.iloc[:0], messages=OWN)),
+    (
+        "shares_type",
+        SourceTypeError,
+        lambda: zeta_scatter_plot(SEGMENTS.assign(avoided="x"), messages=OWN),
+    ),
+    (
+        "shares_finite",
+        SourceError,
+        lambda: zeta_scatter_plot(SEGMENTS.assign(avoided=float("nan")), messages=OWN),
+    ),
+    ("counter_type", SourceTypeError, lambda: zipf({"a": 1}, messages=OWN)),
+    ("no_words", SourceError, lambda: zipf(Counter(), messages=OWN)),
+    (
+        "consonant_type",
+        SourceTypeError,
+        lambda: calc_alliteration_runs(["a"], {1: 0.1}, messages=OWN),
+    ),
+    (
+        "consonant_frequency",
+        ParameterError,
+        lambda: find_alliteration([], None, {"c": 2}, messages=OWN),
+    ),
+    ("long_sent_word_factor", ParameterError, lambda: find_long_sents([], 0, messages=OWN)),
 ]
 
 
