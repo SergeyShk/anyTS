@@ -198,7 +198,7 @@ def test_collocations_of_texts():
     )
     with pytest.raises(SourceError, match="has no words"):
         collocations([[], []])
-    with pytest.raises(SourceTypeError, match="^A text of the words"):
+    with pytest.raises(SourceTypeError, match=r"^A text of the words"):
         collocations([["red", "wine"], "wine glass"])
     # Texts in place of their words
     with pytest.raises(SourceTypeError, match="texts"):
