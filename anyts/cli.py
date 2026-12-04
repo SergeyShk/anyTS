@@ -9,6 +9,7 @@ import os
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
+from importlib import metadata
 from math import isfinite
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -75,8 +76,10 @@ class Command:
             complete as the messages of a class of statistics (check_messages)
         report_class (type[Report]): Report of the command report, made of the document
             of parse and the classes of --stats
-        version (str|None): Version of the library, which --version shows with that of
-            the core; None - no such option
+        version (str|None): Version of the library, which --version shows with those of
+            the core, of anySeg and of the suppliers; None - no such option
+        suppliers (dict[str, str]): Packages of the library whose versions --version
+            shows, as their distributions by name (ruMorph: rumorph); none by default
 
     Raises:
         ParameterError: When a class is defined, if its texts are incomplete or have a
@@ -107,6 +110,7 @@ class Command:
     texts: ClassVar[Mapping[str, str]] = CLI_TEXTS
     report_class: ClassVar[type[Report]] = Report
     version: ClassVar[str | None] = None
+    suppliers: ClassVar[Mapping[str, str]] = {}
 
     args: argparse.Namespace
     names: list[str]
@@ -181,11 +185,16 @@ class Command:
         if self.version is not None:
             from . import __version__
 
+            packages = {"anySeg": "anyseg", **self.suppliers}
+            versions = ", ".join(
+                f"{name} {metadata.version(distribution)}"
+                for name, distribution in packages.items()
+            )
             parser.add_argument(
                 "-V",
                 "--version",
                 action="version",
-                version=f"{self.prog} {self.version} (anyTS {__version__})",
+                version=f"{self.prog} {self.version} (anyTS {__version__}, {versions})",
                 help=texts["version_option"],
             )
         commands = parser.add_subparsers(
