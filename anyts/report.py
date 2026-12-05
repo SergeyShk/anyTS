@@ -45,10 +45,10 @@ class Report:
         One HTML file with no outside resources: the statistics of every class
         with their descriptions and readings (describe), as print_stats, the
         chosen statistics of every sentence (by_parts), at most max_sentences of
-        them, the highlighted text and plots in SVG, without matplotlib (the
-        extra viz) none. The text is parsed once
-        (parse), and every class counts it and its sentences by compute. Every
-        section is a method section_<name> that gives a fragment of HTML, in the
+        them, the highlighted text and, with matplotlib (the extra viz), plots
+        in SVG. The text is parsed once (parse), and every class counts it and
+        its sentences by compute. Every section is a method section_<name> that
+        gives a fragment of HTML, in the
         order of sections; a language library sets the classes, their titles,
         the columns of the sentences, the highlighting and the texts, and
         overrides or adds sections. Every text of the source or of the statistics
