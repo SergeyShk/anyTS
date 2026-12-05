@@ -13,6 +13,7 @@ All exceptions of the library inherit the base class `AnyTSError` and a built-in
 | `DatasetNotFoundError` | `OSError` | A dataset is not downloaded; the message gives the command that fixes it |
 | `DataFileError` | `ValueError` | The archive of a dataset cannot be extracted or is unsafe, or a line of a dataset file cannot be read |
 | `DownloadError` | `RuntimeError` | A file cannot be downloaded, is cut short or fails the checksum verification, its name is not a plain name, or its directory cannot be created |
+| `MissingDependencyError` | `ImportError` | A plot needs matplotlib or graphviz of the extra `viz`, which is not installed |
 
 The classes are available from `anyts` and from `anyts.exceptions`. A language library re-exports them under its own names as aliases, not subclasses, so its base class catches the errors of the core too.
 <!-- --8<-- [end:exceptions] -->

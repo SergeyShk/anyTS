@@ -1,14 +1,18 @@
-from collections.abc import Mapping, Sequence
+from __future__ import annotations
 
-import matplotlib.pyplot as plt
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
+
 import numpy as np
-from matplotlib.axes import Axes
 
 from ..constants import VISUALIZER_LABELS
 from ..diversity_stats import calc_frequency_spectrum, fit_heaps, vocabulary_growth
 from ..exceptions import SourceError
 from ..utils import _check_word_list, _messages, merge_labels
-from ._axes import check_axes
+from ._axes import check_axes, check_viz
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 
 def heaps_plot(
@@ -36,12 +40,14 @@ def heaps_plot(
         Axes: Axes with the plot
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the words are not a list of strings
         SourceError: If there are fewer than two words
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(
         VISUALIZER_LABELS["heaps_plot"], labels, k=0.0, beta=0.0, messages=messages
     )
@@ -50,6 +56,8 @@ def heaps_plot(
         raise SourceError(messages["heaps_words"])
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots()
     lengths = np.arange(1, len(words) + 1)
     ax.plot(lengths, vocabulary_growth(words), label=captions["growth"])
@@ -94,12 +102,14 @@ def frequency_spectrum_plot(
         Axes: Axes with the plot
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the words are not a list of strings
         SourceError: If there are no words
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(
         VISUALIZER_LABELS["frequency_spectrum_plot"], labels, messages=messages
     )
@@ -108,6 +118,8 @@ def frequency_spectrum_plot(
         raise SourceError(messages["no_words"])
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots()
     spectrum = calc_frequency_spectrum(words)
     frequencies = sorted(spectrum)

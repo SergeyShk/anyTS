@@ -1,5 +1,6 @@
 import io
 import re
+import sys
 import tempfile
 import zipfile
 from collections import Counter
@@ -50,6 +51,7 @@ from anyts.document import document_part, to_document
 from anyts.exceptions import (
     DataFileError,
     DownloadError,
+    MissingDependencyError,
     ParameterError,
     SourceError,
     SourceTypeError,
@@ -310,6 +312,12 @@ def cannot_extract() -> None:
     archive = zip_archive({"data/a.txt": "a"})
     with mock.patch.object(datasets, "_replace", side_effect=OSError("busy")):
         extract_archive(archive, messages=OWN)
+
+
+def without_viz(plot, *args):
+    """A plot with the messages of a library while matplotlib and graphviz are not installed"""
+    with mock.patch.dict(sys.modules, {"matplotlib": None, "graphviz": None}):
+        return plot(*args, messages=OWN)
 
 
 CASES = [
@@ -817,6 +825,7 @@ CASES = [
     ("report_stats_classes", ParameterError, lambda: OwnReport(TEXT, stats_classes={"x": int})),
     # The visualizers take the messages of a library as a parameter as well
     ("axes_type", ParameterError, lambda: heaps_plot(WORDS, ax="x", messages=OWN)),
+    ("viz_package", MissingDependencyError, lambda: without_viz(heaps_plot, WORDS)),
     ("keywords_type", SourceTypeError, lambda: keyness_plot(None, messages=OWN)),
     ("legend_labels", ParameterError, lambda: keyness_plot([], labels=("a",), messages=OWN)),
     ("labels_type", ParameterError, lambda: heaps_plot(WORDS, labels=["X"], messages=OWN)),

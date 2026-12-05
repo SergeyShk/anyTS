@@ -4,7 +4,7 @@ class AnyTSError(Exception):
 
     Description:
         Every exception of the library also inherits ValueError, TypeError,
-        OSError or RuntimeError and can be caught by it
+        OSError, ImportError or RuntimeError and can be caught by it
     """
 
 
@@ -73,4 +73,14 @@ class DownloadError(AnyTSError, RuntimeError):
     Description:
         The file cannot be downloaded, its directory cannot be created, or it
         failed the checksum verification
+    """
+
+
+class MissingDependencyError(AnyTSError, ImportError):
+    """
+    Optional dependency is not installed
+
+    Description:
+        A plot needs matplotlib or graphviz of the extra viz; the message
+        shows the package to install
     """

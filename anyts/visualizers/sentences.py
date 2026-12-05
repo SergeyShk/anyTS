@@ -6,7 +6,6 @@ from numbers import Integral
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
-from matplotlib.axes import Axes
 
 from ..constants import VISUALIZER_LABELS
 from ..document import to_document
@@ -20,10 +19,11 @@ from ..utils import (
     is_document,
     merge_labels,
 )
-from ._axes import check_axes
+from ._axes import check_axes, check_viz
 
 if TYPE_CHECKING:
     from anyseg import Document
+    from matplotlib.axes import Axes
 
 
 def sentence_lengths_plot(
@@ -61,12 +61,14 @@ def sentence_lengths_plot(
         Axes: Axes with the plot
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the data source or an extractor is set incorrectly
         ParameterError: If the window is not an integer or is below one, the labels are set
             incorrectly (merge_labels) or ax is not a matplotlib Axes (check_axes)
         SourceError: If there are no sentences or a length is negative
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(
         VISUALIZER_LABELS["sentence_lengths_plot"], labels, window=1, messages=messages
     )

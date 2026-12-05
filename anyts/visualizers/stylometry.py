@@ -1,11 +1,11 @@
+from __future__ import annotations
+
 from collections.abc import Mapping, Sequence
 from itertools import combinations
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.axes import Axes
 from scipy.cluster.hierarchy import dendrogram, linkage
 from scipy.spatial.distance import squareform
 
@@ -13,7 +13,10 @@ from ..constants import VISUALIZER_LABELS
 from ..corpus.stylometry import frequency_table, mendenhall_curve, z_scores
 from ..exceptions import ParameterError, SourceError, SourceTypeError
 from ..utils import _messages, check_integer, merge_labels
-from ._axes import check_axes
+from ._axes import check_axes, check_viz
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 # Most bins of a histogram: matplotlib draws a patch for every one
 _MAX_BINS = 1000
@@ -50,6 +53,7 @@ def dendrogram_plot(
         Axes: Axes with the dendrogram
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the distances are not a DataFrame of numbers
         SourceError: If the matrix is not square, has fewer than two texts, other
             texts in the columns than in the rows, an infinite or negative distance,
@@ -58,12 +62,15 @@ def dendrogram_plot(
             or ax is not a matplotlib Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["dendrogram_plot"], labels, messages=messages)
     if not isinstance(method, str) or method not in _LINKAGE_METHODS:
         raise ParameterError(messages["linkage_method"].format(method=method))
     values = _distance_matrix(distances, messages)
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots(figsize=(8, 0.4 * len(distances) + 1.5), layout="constrained")
     condensed = squareform(values, checks=False)
     dendrogram(
@@ -136,12 +143,14 @@ def pca_plot(
         Axes: Axes with the plot
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the corpus is not a mapping
         SourceError: If there are fewer than three texts
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["pca_plot"], labels, share=0.0, messages=messages)
     _check_corpus(corpus, messages)
     if len(corpus) < 3:
@@ -156,6 +165,8 @@ def pca_plot(
     explained = list(variance[:2]) + [0.0] * (2 - min(len(variance), 2))
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots(figsize=(7, 6))
     ax.scatter(components[:, 0], components[:, 1], color="tab:blue")
     for name, (x, y) in zip(scores.index, components, strict=True):
@@ -202,6 +213,7 @@ def mds_plot(
         Axes: Axes with the plot
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the distances are not a DataFrame of numbers
         SourceError: If the matrix is not square, has fewer than two texts, other
             texts in the columns than in the rows, an infinite or negative distance,
@@ -210,6 +222,7 @@ def mds_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["mds_plot"], labels, messages=messages)
     squared = _distance_matrix(distances, messages) ** 2
     n_texts = len(squared)
@@ -220,6 +233,8 @@ def mds_plot(
     coordinates = eigenvectors[:, order] * np.sqrt(np.clip(eigenvalues[order], 0, None))
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots(figsize=(7, 6))
     ax.scatter(coordinates[:, 0], coordinates[:, 1], color="tab:blue")
     for name, (x, y) in zip(distances.index, coordinates, strict=True):
@@ -262,6 +277,7 @@ def delta_histogram_plot(
         Axes: Axes with the histograms
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the distances are not a DataFrame of numbers or the
             authors are not a mapping
         SourceError: If the matrix fails the checks of dendrogram_plot, a text has
@@ -270,6 +286,7 @@ def delta_histogram_plot(
             incorrectly (merge_labels) or ax is not a matplotlib Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["delta_histogram_plot"], labels, messages=messages)
     check_integer(bins, "bins", message=messages["integer_param"])
     if bins < 1:
@@ -294,6 +311,8 @@ def delta_histogram_plot(
         raise SourceError(messages["different_authors"])
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots()
     edges = np.histogram_bin_edges(within + between, bins).tolist()
     ax.hist(within, edges, density=True, alpha=0.5, label=captions["within"])
@@ -331,6 +350,7 @@ def rolling_delta_plot(
         Axes: Axes with the lines
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the distances are not a DataFrame of numbers with
             numbers in the index
         SourceError: If there are no windows or no reference texts, or a position is
@@ -339,6 +359,7 @@ def rolling_delta_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["rolling_delta_plot"], labels, messages=messages)
     if not isinstance(distances, pd.DataFrame):
         raise SourceTypeError(messages["distances_type"].format(type=type(distances).__name__))
@@ -357,6 +378,8 @@ def rolling_delta_plot(
         raise SourceError(messages["negative_param"].format(param="distances"))
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots(figsize=(10, 5))
     names = [str(name) for name in distances.columns]
     lines = [
@@ -404,6 +427,7 @@ def zeta_scatter_plot(
         Axes: Axes with the points
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the segments are not a DataFrame or their shares are not numbers
         SourceError: If a column is missing or repeated, there are no segments or a share
             is not finite
@@ -411,6 +435,7 @@ def zeta_scatter_plot(
             Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["zeta_scatter_plot"], labels, messages=messages)
     if not isinstance(segments, pd.DataFrame):
         raise SourceTypeError(messages["segments_type"].format(type=type(segments).__name__))
@@ -434,6 +459,8 @@ def zeta_scatter_plot(
         raise SourceError(messages["shares_finite"])
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots(figsize=(7, 6))
     codes, corpora = pd.factorize(segments["corpus"], use_na_sentinel=False)
     names = [str(name) for name in corpora]
@@ -472,12 +499,14 @@ def mendenhall_plot(
         Axes: Axes with the curves
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the corpus is not a mapping
         SourceError: If there are no texts or one of them has no words
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["mendenhall_plot"], labels, messages=messages)
     _check_corpus(corpus, messages)
     if not corpus:
@@ -485,6 +514,8 @@ def mendenhall_plot(
     curves = {name: mendenhall_curve(words, messages=messages) for name, words in corpus.items()}
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots()
     names = [str(name) for name in curves]
     lines = []

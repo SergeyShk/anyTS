@@ -1,16 +1,17 @@
-from collections.abc import Mapping, Sequence
+from __future__ import annotations
 
-import matplotlib.pyplot as plt
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
+
 import numpy as np
-from matplotlib.axes import Axes
-from matplotlib.colors import ListedColormap
-from matplotlib.patches import Patch
-from matplotlib.ticker import MaxNLocator
 
 from ..constants import VISUALIZER_LABELS
 from ..exceptions import ParameterError, SourceError
 from ..utils import _check_word_list, _messages, merge_labels
-from ._axes import check_axes
+from ._axes import check_axes, check_viz
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 # Colors of an unstressed and of a stressed syllable
 _COLORS = ("#d9d9d9", "#2f5d8a")
@@ -44,6 +45,7 @@ def rhythm_plot(
         Axes: Axes with the plot
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the patterns are not a list of strings
         SourceError: If there are no lines
         ParameterError: If stressed is not one character, the labels are set incorrectly
@@ -56,6 +58,11 @@ def rhythm_plot(
         (2, 9)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
+    from matplotlib.colors import ListedColormap
+    from matplotlib.patches import Patch
+    from matplotlib.ticker import MaxNLocator
+
     captions = merge_labels(VISUALIZER_LABELS["rhythm_plot"], labels, messages=messages)
     _check_word_list(patterns, "patterns", messages)
     if len(patterns) == 0:
@@ -64,6 +71,8 @@ def rhythm_plot(
         raise ParameterError(messages["stressed_syllable"].format(stressed=repr(stressed)))
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots(layout="constrained")
     rows, columns = len(patterns), max(max(map(len, patterns)), 1)
     grid = np.full((rows, columns), np.nan)

@@ -1,12 +1,10 @@
+from __future__ import annotations
+
 from collections.abc import Callable, Mapping, Sequence
 from math import ceil
+from typing import TYPE_CHECKING
 
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.axes import Axes
-from matplotlib.cm import ScalarMappable
-from matplotlib.colors import Normalize
-from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 from ..constants import VISUALIZER_LABELS
 from ..diversity_stats import calc_ttr
@@ -19,7 +17,10 @@ from ..utils import (
     check_sequence,
     merge_labels,
 )
-from ._axes import check_axes
+from ._axes import check_axes, check_viz
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 # Size of a square and the margin between blocks, in the units of the drawing area
 _SQUARE = 15
@@ -71,6 +72,7 @@ def fingerprinting(
         Axes: Axes with the fingerprinting
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the texts are not a list of lists of words or the
             measure is not callable
         SourceError: If there are no texts or a text has no words
@@ -80,6 +82,12 @@ def fingerprinting(
             matplotlib Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
+    import matplotlib.pyplot as plt
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.colors import Normalize
+    from mpl_toolkits.axes_grid1 import make_axes_locatable
+
     title = merge_labels(VISUALIZER_LABELS["fingerprinting"], labels, messages=messages)["title"]
     check_sequence(texts, "texts", message=messages["texts_type"])
     for text in texts:
