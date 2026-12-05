@@ -79,7 +79,7 @@ def test_plot_without_its_package(no_viz, name, package):
     ]
     with pytest.raises(MissingDependencyError) as raised:
         plot(*[None] * len(required))
-    assert str(raised.value) == f"Plots need {package}: install anyts[viz]"
+    assert str(raised.value) == f"Plots need {package}: install the extra viz"
     assert isinstance(raised.value, ImportError)
     assert isinstance(raised.value.__cause__, ImportError)
 
