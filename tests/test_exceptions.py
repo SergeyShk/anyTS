@@ -8,6 +8,7 @@ from anyts.exceptions import (
     DataFileError,
     DatasetNotFoundError,
     DownloadError,
+    MissingDependencyError,
     ParameterError,
     SourceError,
     SourceTypeError,
@@ -25,6 +26,7 @@ from anyts.exceptions import (
         (DatasetNotFoundError, OSError),
         (DataFileError, ValueError),
         (DownloadError, RuntimeError),
+        (MissingDependencyError, ImportError),
     ],
 )
 def test_hierarchy(exception, builtin):

@@ -1,15 +1,19 @@
+from __future__ import annotations
+
 from collections import Counter
 from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.axes import Axes
 
 from ..constants import VISUALIZER_LABELS
 from ..diversity_stats import fit_zipf_mandelbrot
 from ..exceptions import ParameterError, SourceError, SourceTypeError
 from ..utils import _messages, check_counts, check_integer, check_number, merge_labels
-from ._axes import check_axes
+from ._axes import check_axes, check_viz
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 
 def zipf(
@@ -49,6 +53,7 @@ def zipf(
         Axes: Axes with the plot of Zipf's law
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the value is not a Counter object of strings (check_counts)
         SourceError: If the counter is empty or has a frequency that is not above zero
         ParameterError: If the number of words or of labels is not an integer, the number of words
@@ -57,6 +62,7 @@ def zipf(
             matplotlib Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["zipf"], labels, q=0.0, s=0.0, messages=messages)
     if not isinstance(counter, Counter):
         raise SourceTypeError(messages["counter_type"].format(type=type(counter).__name__))
@@ -76,6 +82,8 @@ def zipf(
         _check_alpha(alpha, messages)
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots()
     top_frequency = counter.most_common(1)[0][1]
     num_words = min(num_words, len(counter)) if num_words else len(counter)
@@ -162,11 +170,13 @@ def zipf_theory(
         Axes: Axes with the plot of the theoretical Zipf's law
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         ParameterError: If the number of ranks is not an integer or is below one, the frequency is
             not a number above zero, the exponent is not a number above zero, the labels are set
             incorrectly or ax is not a matplotlib Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["zipf_theory"], labels, messages=messages)
     check_integer(num_ranks, "num_ranks", message=messages["integer_param"])
     if num_ranks < 1:
@@ -177,6 +187,8 @@ def zipf_theory(
     _check_alpha(alpha, messages)
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots()
     x = np.arange(1, num_ranks + 1, dtype=float)
     ax.plot(x, size * x ** (-alpha), linewidth=2, color="r", label=captions["theoretical"])

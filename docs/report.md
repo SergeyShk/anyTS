@@ -16,7 +16,7 @@ The HTML report of the statistics of a text. The text is parsed once (`parse`), 
 | `statistics` | A table per class of `stats_classes` under its title (`titles`): the description of every statistic of `stats_desc`, as `print_stats`, its value - a float with two decimals, a smaller one than 0.1 with two significant digits, a distribution as its pairs from the most frequent, with the values described by `value_desc`, an undefined value as the text `undefined` - and its reading (`describe`); the classes left out by `skip_errors` are named above |
 | `sentences` | The text of every sentence with words, numbered as on the plot of their lengths, with the statistics of `sentence_columns` ([`by_parts`](https://sergeyshk.github.io/anyTS/stats/stats/#by_parts)); none without them. A text of more than `max_sentences` such sentences has those with the highest values of the first statistic, in their order |
 | `highlight` | The text highlighted by `highlight_class` with its default layers, its styles in the head of the page; none without it |
-| `plots` | The plots of `plots` in SVG with their captions: the lengths of the sentences (`sentence_lengths_plot`) by default, without a mark on every sentence for a text of more than 300 of them; none for a text without sentences |
+| `plots` | The plots of `plots` in SVG with their captions: the lengths of the sentences (`sentence_lengths_plot`) by default, without a mark on every sentence for a text of more than 300 of them; none for a text without sentences or without matplotlib (the extra `viz`) |
 
 The page is the same for the same text, and no text of the source or of the statistics becomes markup.
 
@@ -108,7 +108,7 @@ A report of a library subclasses `Report`:
 | `section_<name>()` | method | Fragment of HTML of a section; a library overrides one or adds its own and names it in `sections` |
 | `parse(source)` | method | Document of a source, once for all the sections; `to_document` by default. It may read `classes`, set before it, to annotate only what the classes of the report need |
 | `compute(stats_class, document)` | class method | Statistics of a class of the document or of its sentence; `DiversityStats` of the words of the document (`document_words`). `compute` of `Command` is that of its report, so that the command counts alike |
-| `plots()` | method | Captions and figures of matplotlib of the section `plots`, made on a `Figure`, not with `pyplot`, so that a command chooses no interactive backend |
+| `plots()` | method | Captions and figures of matplotlib of the section `plots`, made on a `Figure`, not with `pyplot`, so that a command chooses no interactive backend; not called without matplotlib |
 <!-- --8<-- [end:Report-hooks] -->
 
 </details>

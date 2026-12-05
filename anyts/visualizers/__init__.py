@@ -21,8 +21,8 @@ if TYPE_CHECKING:
     from .word_tree import wordtree
     from .zipf import zipf, zipf_theory
 
-# The module of every name, imported on first use: the highlighting does not load the
-# plotting libraries
+# The module of every name, imported on first use: the highlighting does not load scipy and
+# pandas
 _MODULES = {
     "Highlight": "highlight",
     "HighlightedText": "highlight",

@@ -1,14 +1,18 @@
+from __future__ import annotations
+
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from itertools import count
-from typing import Any
-
-from graphviz import Digraph, escape
+from typing import TYPE_CHECKING, Any
 
 from ..exceptions import ParameterError, SourceError, SourceTypeError
 from ..utils import _check_word_list, _messages, check_integer, check_sequence
+from ._axes import check_viz
+
+if TYPE_CHECKING:
+    from graphviz import Digraph
 
 
 class _Direction(Enum):
@@ -23,7 +27,7 @@ class _FreqNode:
     """Node of a word tree: the frequency of its N-gram and the following words"""
 
     freq: int
-    children: dict[str, "_FreqNode"]
+    children: dict[str, _FreqNode]
 
 
 def wordtree(
@@ -60,6 +64,7 @@ def wordtree(
         Digraph: Word tree
 
     Raises:
+        MissingDependencyError: If graphviz is not installed (the extra viz)
         SourceTypeError: If the texts are not a list of lists of words or the
             keyword is not a string
         SourceError: If there are no texts or the keyword has a word next to it
@@ -74,6 +79,7 @@ def wordtree(
         ('cat', 9)
     """
     messages = _messages(messages)
+    check_viz("graphviz", messages)
     wt = _WordTree(texts, keyword, max_n, max_per_n, messages)
     wt.search()
     if not wt.ngrams:
@@ -283,6 +289,8 @@ class _TreeDrawer:
             [t.freq for t in fwd_tree.children.values()]
             + [t.freq for t in bwd_tree.children.values()]
         )
+        from graphviz import Digraph, escape
+
         self.graph = Digraph(escape(keyword), format="png")
         self.graph.attr("graph", rankdir="LR")
         self.graph.attr("node", shape="plaintext", margin="0")
@@ -323,6 +331,8 @@ class _TreeDrawer:
         Returns:
             str: Identifier of the node
         """
+        from graphviz import escape
+
         node = f"n{next(self._ids)}"
         self.graph.node(node, label=escape(word), fontsize=str(fontsize))
         return node

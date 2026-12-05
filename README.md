@@ -48,7 +48,7 @@ Or with [uv](https://docs.astral.sh/uv/):
 uv add anyts
 ```
 
-The dependencies are anySeg, numpy, pandas, scipy, matplotlib and graphviz. Rendering the word tree and the network of collocations also needs the executables of [Graphviz](https://graphviz.org/download/).
+The dependencies are anySeg, numpy, pandas and scipy; the plots need the extra `viz` (`pip install "anyts[viz]"`) with matplotlib and graphviz. Rendering the word tree and the network of collocations also needs the executables of [Graphviz](https://graphviz.org/download/).
 
 ## Quick start
 

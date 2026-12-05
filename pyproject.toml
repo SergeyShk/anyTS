@@ -1,6 +1,6 @@
 [project]
 name = "anyts"
-version = "1.0.0.dev6"
+version = "1.0.0.dev7"
 description = "Any Texts Statistics: the language-independent core of text statistics libraries"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -40,12 +40,13 @@ classifiers = [
 ]
 dependencies = [
     "anyseg>=0.5,<0.6",
-    "graphviz>=0.20.3",
-    "matplotlib>=3.8",
     "numpy>=1.26",
     "pandas>=2.1",
     "scipy>=1.11",
 ]
+
+[project.optional-dependencies]
+viz = ["graphviz>=0.20.3", "matplotlib>=3.8"]
 
 [project.urls]
 Homepage = "https://github.com/SergeyShk/anyTS"
@@ -71,11 +72,12 @@ explicit = true
 
 [dependency-groups]
 test = [
+    "anyts[viz]",
     "nltk>=3.9.1",
     "pytest>=8.3",
     "pytest-cov>=6.0",
 ]
-lint = ["mypy>=1.14", "pre-commit>=4.0", "ruff>=0.9"]
+lint = ["anyts[viz]", "mypy>=1.14", "pre-commit>=4.0", "ruff>=0.9"]
 docs = ["mkdocs>=1.6", "mkdocs-material>=9.5", "pymdown-extensions>=10.0"]
 dev = [
     { include-group = "test" },

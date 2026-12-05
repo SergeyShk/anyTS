@@ -53,12 +53,10 @@ wheels = [
 
 [[package]]
 name = "anyts"
-version = "1.0.0.dev6"
+version = "1.0.0.dev7"
 source = { editable = "." }
 dependencies = [
     { name = "anyseg" },
-    { name = "graphviz" },
-    { name = "matplotlib" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pandas" },
@@ -66,8 +64,15 @@ dependencies = [
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
+[package.optional-dependencies]
+viz = [
+    { name = "graphviz" },
+    { name = "matplotlib" },
+]
+
 [package.dev-dependencies]
 dev = [
+    { name = "anyts", extra = ["viz"] },
     { name = "mkdocs" },
     { name = "mkdocs-material" },
     { name = "mypy" },
@@ -86,11 +91,13 @@ docs = [
     { name = "pymdown-extensions", version = "13.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11.5'" },
 ]
 lint = [
+    { name = "anyts", extra = ["viz"] },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "ruff" },
 ]
 test = [
+    { name = "anyts", extra = ["viz"] },
     { name = "nltk" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -99,15 +106,17 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "anyseg", specifier = ">=0.5,<0.6" },
-    { name = "graphviz", specifier = ">=0.20.3" },
-    { name = "matplotlib", specifier = ">=3.8" },
+    { name = "graphviz", marker = "extra == 'viz'", specifier = ">=0.20.3" },
+    { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.8" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pandas", specifier = ">=2.1" },
     { name = "scipy", specifier = ">=1.11" },
 ]
+provides-extras = ["viz"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "anyts", extras = ["viz"] },
     { name = "mkdocs", specifier = ">=1.6" },
     { name = "mkdocs-material", specifier = ">=9.5" },
     { name = "mypy", specifier = ">=1.14" },
@@ -124,11 +133,13 @@ docs = [
     { name = "pymdown-extensions", specifier = ">=10.0" },
 ]
 lint = [
+    { name = "anyts", extras = ["viz"] },
     { name = "mypy", specifier = ">=1.14" },
     { name = "pre-commit", specifier = ">=4.0" },
     { name = "ruff", specifier = ">=0.9" },
 ]
 test = [
+    { name = "anyts", extras = ["viz"] },
     { name = "nltk", specifier = ">=3.9.1" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "pytest-cov", specifier = ">=6.0" },

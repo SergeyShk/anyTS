@@ -1282,7 +1282,7 @@ def make_lazy(name: str, modules: Mapping[str, str]) -> None:
     Description:
         The package turns into a LazyPackage: every name of modules is imported
         from its module of the package when it is first read, so a light name
-        does not load the dependencies of a heavy one (matplotlib). A
+        does not load the dependencies of a heavy one (scipy, pandas). A
         package calls it at the end of its __init__ with its __name__; the names
         it imports itself stay as they are
 

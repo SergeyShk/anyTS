@@ -1,18 +1,20 @@
+from __future__ import annotations
+
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from math import isfinite, isnan, log2, nan
-
-import matplotlib.pyplot as plt
-from graphviz import Graph, escape
-from matplotlib.axes import Axes
-from matplotlib.patches import Patch
+from typing import TYPE_CHECKING
 
 from ..constants import VISUALIZER_LABELS
 from ..corpus.collocations import Collocation
 from ..corpus.keyness import Keyword
 from ..exceptions import ParameterError, SourceError
 from ..utils import _check_word_list, _messages, check_integer, check_sequence, merge_labels
-from ._axes import check_axes
+from ._axes import check_axes, check_viz
+
+if TYPE_CHECKING:
+    from graphviz import Graph
+    from matplotlib.axes import Axes
 
 
 def dispersion_plot(
@@ -42,12 +44,14 @@ def dispersion_plot(
         Axes: Axes with the plot
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the words or the target words are not a list of strings
         SourceError: If there are no words or no target words
         ParameterError: If the labels are set incorrectly (merge_labels) or ax is not a matplotlib
             Axes (check_axes)
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["dispersion_plot"], labels, messages=messages)
     _check_word_list(words, "words", messages)
     _check_word_list(targets, "targets", messages)
@@ -58,6 +62,8 @@ def dispersion_plot(
     ]
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots(figsize=(8, 0.4 * len(targets) + 1.5), layout="constrained")
     ax.eventplot(
         positions,
@@ -109,12 +115,16 @@ def keyness_plot(
         Axes: Axes with the chart
 
     Raises:
+        MissingDependencyError: If matplotlib is not installed (the extra viz)
         SourceTypeError: If the keywords are not a list (check_sequence)
         ParameterError: If the field is unknown, top_n is not an integer or is below one, the
             labels are set incorrectly (merge_labels) or ax is not a matplotlib Axes (check_axes)
         SourceError: If there are no keywords or the measure of every one is undefined
     """
     messages = _messages(messages)
+    check_viz("matplotlib", messages)
+    from matplotlib.patches import Patch
+
     if isinstance(positive, Iterator):
         positive = list(positive)
     if isinstance(negative, Iterator):
@@ -141,6 +151,8 @@ def keyness_plot(
         raise SourceError(messages["undefined_measure" if raw else "no_words"])
     check_axes(ax, messages)
     if ax is None:
+        import matplotlib.pyplot as plt
+
         _, ax = plt.subplots(figsize=(8, 0.3 * len(keywords) + 1.5), layout="constrained")
     rows = range(len(keywords))
     colors = ["tab:blue"] * len(top) + ["tab:red"] * len(bottom)
@@ -202,6 +214,7 @@ def collocation_network(
         Graph: Graph of graphviz
 
     Raises:
+        MissingDependencyError: If graphviz is not installed (the extra viz)
         SourceTypeError: If the collocations are not a list (check_sequence)
         ParameterError: If top_n is not an integer or is below one
         SourceError: If there are no collocations
@@ -222,6 +235,9 @@ def collocation_network(
         <BLANKLINE>
     """
     messages = _messages(messages)
+    check_viz("graphviz", messages)
+    from graphviz import Graph, escape
+
     if isinstance(collocations, Iterator):
         collocations = list(collocations)
     check_sequence(collocations, "collocations", message=messages["collocations_type"])

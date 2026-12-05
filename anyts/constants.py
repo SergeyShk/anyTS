@@ -483,6 +483,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
             "not {type}"
         ),
         "axes_type": "The axes must be a matplotlib Axes, not {type}",
+        "viz_package": "Plots need {package}: install anyts[viz]",
         "labels_type": "The labels must be a mapping, not {type}",
         "unknown_labels": "Unknown labels: {labels}. Available labels: {available}",
         "labels_strings": "The labels must be strings",

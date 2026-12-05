@@ -10,9 +10,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from .constants import MESSAGES, REPORT_TEXTS
-from .exceptions import AnyTSError, ParameterError
+from .exceptions import AnyTSError, MissingDependencyError, ParameterError
 from .stats import Stats, _parts_dataframe
 from .utils import check_bool, check_messages
+from .visualizers._axes import check_viz
 
 if TYPE_CHECKING:
     from anyseg import Document
@@ -44,9 +45,10 @@ class Report:
         One HTML file with no outside resources: the statistics of every class
         with their descriptions and readings (describe), as print_stats, the
         chosen statistics of every sentence (by_parts), at most max_sentences of
-        them, the highlighted text and plots in SVG. The text is parsed once
-        (parse), and every class counts it and its sentences by compute. Every
-        section is a method section_<name> that gives a fragment of HTML, in the
+        them, the highlighted text and, with matplotlib (the extra viz), plots
+        in SVG. The text is parsed once (parse), and every class counts it and
+        its sentences by compute. Every section is a method section_<name> that
+        gives a fragment of HTML, in the
         order of sections; a language library sets the classes, their titles,
         the columns of the sentences, the highlighting and the texts, and
         overrides or adds sections. Every text of the source or of the statistics
@@ -382,8 +384,12 @@ class Report:
         Getting the section of the plots of plots, in SVG
 
         Returns:
-            str: Fragment of HTML
+            str: Fragment of HTML, empty without matplotlib: plots is then not called
         """
+        try:
+            check_viz("matplotlib", self.messages)
+        except MissingDependencyError:
+            return ""
         figures = "".join(
             f"<figure>\n{_svg(figure, f'plot{number}-')}\n"
             f"<figcaption>{escape(caption)}</figcaption>\n</figure>\n"
@@ -404,7 +410,11 @@ class Report:
 
         Returns:
             list[tuple[str, Figure]]: Captions and figures of matplotlib
+
+        Raises:
+            MissingDependencyError: If matplotlib is not installed (the extra viz)
         """
+        check_viz("matplotlib", self.messages)
         from matplotlib.figure import Figure
 
         from .visualizers.sentences import sentence_lengths_plot
