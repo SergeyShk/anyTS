@@ -1,7 +1,7 @@
 # Lexical diversity metrics
 
 ``` {.python .signature}
-DiversityStats(words, window_len=50, mtld_threshold=0.72, mtld_min_len=10, hdd_sample_size=42, log_base=10)
+DiversityStats(words, *, mattr_window_len=50, mtld_threshold=0.72, mtld_min_len=10, hdd_sample_size=42, log_base=10)
 ```
 
 <!-- --8<-- [start:DiversityStats] -->
@@ -70,7 +70,7 @@ Raises:
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `words` | `Iterable[str]` | - | Words of the text: a sequence or an iterator of strings |
-| `window_len` | `int` | `50` | Window size for MATTR and segment size for MSTTR (`MATTR_WINDOW_LEN`) |
+| `mattr_window_len` | `int` | `50` | Window size for MATTR and segment size for MSTTR (`MATTR_WINDOW_LEN`) |
 | `mtld_threshold` | `float` | `0.72` | TTR threshold for MTLD, MA-MTLD and MTLD-W (`MTLD_TTR_THRESHOLD`) |
 | `mtld_min_len` | `int` | `10` | Minimum factor length for MTLD, MA-MTLD and MTLD-W (`MTLD_MIN_LEN`) |
 | `hdd_sample_size` | `int` | `42` | Sample size for HD-D (`HDD_SAMPLE_SIZE`) |
@@ -250,7 +250,7 @@ $$
 
 <!-- --8<-- [start:calc_sttr] -->
 ``` {.python .signature}
-calc_sttr(text, base=10)
+calc_sttr(text, *, base=10)
 ```
 
 A logarithmic modification of TTR (Summer, 1966). The value depends on the logarithm base (see the [conventions](#conventions)). It is `nan` for a text of one lexeme, where the numerator is undefined, and for a text no longer than the base ($\log \log N \le 0$), including such windows of `calc_windowed`.
@@ -278,7 +278,7 @@ A `base` that is not a finite number above 1 raises `ParameterError`.
 
 <!-- --8<-- [start:calc_mttr] -->
 ``` {.python .signature}
-calc_mttr(text, base=10)
+calc_mttr(text, *, base=10)
 ```
 
 A logarithmic modification of TTR (Maas, 1972). The value depends on the logarithm base (see the [conventions](#conventions)).
@@ -306,7 +306,7 @@ A `base` that is not a finite number above 1 raises `ParameterError`.
 
 <!-- --8<-- [start:calc_dttr] -->
 ``` {.python .signature}
-calc_dttr(text, base=10)
+calc_dttr(text, *, base=10)
 ```
 
 A logarithmic modification of TTR (Dugast, 1978), the reciprocal of the Maas metric. The value depends on the logarithm base (see the [conventions](#conventions)). A text without repeated words has an infinite value.
@@ -334,7 +334,7 @@ A `base` that is not a finite number above 1 raises `ParameterError`.
 
 <!-- --8<-- [start:calc_mattr] -->
 ``` {.python .signature}
-calc_mattr(text, window_len=50)
+calc_mattr(text, *, window_len=50)
 ```
 
 A moving-average modification of TTR (Covington & McFall, 2010), independent of text length: a window of fixed size slides over the text, and the TTR of every window is averaged. For texts shorter than the window the TTR of the whole text is returned.
@@ -358,7 +358,7 @@ A `window_len` that is not an integer of at least one raises `ParameterError`.
 
 <!-- --8<-- [start:calc_msttr] -->
 ``` {.python .signature}
-calc_msttr(text, segment_len=50)
+calc_msttr(text, *, segment_len=50)
 ```
 
 A segmentation-based modification of TTR (Johnson, 1944), independent of text length: the text is split into segments of fixed size, and the TTR of every segment is averaged; an incomplete last segment is dropped. For texts shorter than the segment the TTR of the whole text is returned.
@@ -382,7 +382,7 @@ A `segment_len` that is not an integer of at least one raises `ParameterError`.
 
 <!-- --8<-- [start:calc_mtld] -->
 ``` {.python .signature}
-calc_mtld(text, min_len=10, threshold=0.72)
+calc_mtld(text, *, min_len=10, threshold=0.72)
 ```
 
 A modification of MSTTR (McCarthy, 2005), independent of text length: the number of words divided by the number of factors, the stretches on which TTR drops to the threshold (`TTR <= threshold`, see the [conventions](#conventions)). An incomplete last factor counts in proportion to how close its TTR came to the threshold. The value is the mean of a forward and a backward pass (McCarthy & Jarvis, 2010). The minimum factor length is non-standard (Kyle's lexical-diversity), and a `min_len` of 0 disables it. If no factor completes and TTR never drops below 1, the value is infinity.
@@ -407,7 +407,7 @@ A `min_len` that is not a non-negative integer and a `threshold` that is not a n
 
 <!-- --8<-- [start:calc_mamtld] -->
 ``` {.python .signature}
-calc_mamtld(text, min_len=10, threshold=0.72, step=1)
+calc_mamtld(text, *, min_len=10, threshold=0.72, step=1)
 ```
 
 A moving-window modification of MTLD after MTLD-MA of koRpus: a factor starts at every position of the text, and the value is the mean length of the completed factors over a forward and a backward pass. koRpus makes the forward pass only, closes a factor at TTR strictly below the threshold and drops factors shorter than the minimum length instead of extending them. With a `step` of k a factor starts at every k-th position from either end, as `MTLDMA.steps` of koRpus, and only these factors are computed: a step of 10 is several times faster. If no factor completes, the value is `nan`. The metric is unstable on short texts.
@@ -433,7 +433,7 @@ A `min_len` that is not a non-negative integer, a `threshold` that is not a numb
 
 <!-- --8<-- [start:calc_mtldw] -->
 ``` {.python .signature}
-calc_mtldw(text, min_len=10, threshold=0.72)
+calc_mtldw(text, *, min_len=10, threshold=0.72)
 ```
 
 A modification of MA-MTLD after `mtld_ma_wrap` of lexical-diversity and TAALED: factors not completed by the end of the text continue from its beginning, so all positions get equal weight. A factor cannot be longer than the text. If no factor completes, because the text is shorter than `min_len` or TTR drops to the threshold from no start, the value is `nan`. The metric is unstable on texts shorter than 100 words.
@@ -458,7 +458,7 @@ A `min_len` that is not a non-negative integer and a `threshold` that is not a n
 
 <!-- --8<-- [start:calc_hdd] -->
 ``` {.python .signature}
-calc_hdd(text, sample_size=42)
+calc_hdd(text, *, sample_size=42)
 ```
 
 An alternative to vocd-D (McCarthy & Jarvis, 2010): the exact expected TTR of a random sample of `sample_size` words, without drawing samples. The hypergeometric distribution gives the probability that the sample holds each lexeme at least once; HD-D is the sum of these probabilities divided by the sample size. For texts shorter than 50 words or than the sample size the metric is undefined, and the value is `nan`.
@@ -730,7 +730,7 @@ $$
 
 <!-- --8<-- [start:calc_brunet_w] -->
 ``` {.python .signature}
-calc_brunet_w(text, a=0.172)
+calc_brunet_w(text, *, a=0.172)
 ```
 
 Brunet's measure (Brunet, 1978). Values for texts usually lie within 10-20.
@@ -758,7 +758,7 @@ An `a` that is not a finite number raises `ParameterError`.
 
 <!-- --8<-- [start:calc_dugast_k] -->
 ``` {.python .signature}
-calc_dugast_k(text, base=10)
+calc_dugast_k(text, *, base=10)
 ```
 
 Dugast's measure (Dugast, 1979), not to be confused with Dugast's U - the [DTTR](#dttr) metric. The value depends on the logarithm base. For texts no longer than the base ($\log N \le 1$) the measure is undefined, and the value is `nan`.
@@ -1073,7 +1073,7 @@ Fits Heaps' law over the vocabulary growth curve of a list of words, as `calc_he
 
 <!-- --8<-- [start:calc_burstiness] -->
 ``` {.python .signature}
-calc_burstiness(text, min_freq=5)
+calc_burstiness(text, *, min_freq=5)
 ```
 
 How a lexeme comes in bursts rather than spread over the text, by the burstiness of Kim and Jo, which corrects that of Goh and Barabási for a finite number $n$ of events, averaged over the lexemes of `min_freq` occurrences or more (`BURSTINESS_MIN_FREQ`). For the $n$ occurrences of a lexeme, $r$ is the coefficient of variation of their $n$ intervals, the one from the last to the first around the end of the text included. The value is −1 for occurrences at equal intervals, the one around the end included (*a x a x a x a x a x* is −1, *a x a x a x a x a* about −0.69), near 0 for a rare lexeme at random places and up to 1 for occurrences in bursts; `nan` without such lexemes. On a short text or a window the lexemes of `min_freq` occurrences are mostly function words, and the value grows with the length of the text.
@@ -1114,7 +1114,7 @@ A `min_freq` that is not an integer of at least 2 raises `ParameterError`.
 { .metric-meta }
 
 ``` {.python .signature}
-calc_windowed(text, func, window_len=100, step=None, confidence=0.95, *, messages=MESSAGES)
+calc_windowed(text, metric, *, window_len=100, step=None, confidence=0.95, messages=MESSAGES)
 ```
 
 <!-- --8<-- [start:calc_windowed] -->
@@ -1123,13 +1123,13 @@ The values of a metric over consecutive windows of equal length give their mean,
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
-| `func` | `Callable` | - | Function computing the metric from a list of words |
+| `metric` | `Callable` | - | Function computing the metric from a list of words |
 | `window_len` | `int` | `100` | Window size |
 | `step` | `int` | `None` | Window step; the window size by default, so the windows do not overlap |
 | `confidence` | `float` | `0.95` | Confidence level |
 | `messages` | `dict[str, str]` | `MESSAGES` | Messages of the errors by key |
 
-A `func` that cannot be called raises `SourceTypeError`; a `window_len` or a `step` that is not an integer of at least one and a `confidence` that is not a number in (0, 1) raise `ParameterError`.
+A `metric` that cannot be called raises `SourceTypeError`; a `window_len` or a `step` that is not an integer of at least one and a `confidence` that is not a number in (0, 1) raise `ParameterError`.
 <!-- --8<-- [end:calc_windowed] -->
 
 </div>
@@ -1141,7 +1141,7 @@ Every function checks its words with `check_words`: a `text` that is a string, a
 ## Methods
 
 <!-- --8<-- [start:DiversityStats-windowed] -->
-`windowed(stat, window_len=100, step=None, confidence=0.95)` computes a metric of `get_stats` by its name over windows: `calc_windowed` with the function of the metric and the parameters of the object. The other arguments, the result and the errors are those of `calc_windowed`; an unknown name raises `UnknownStatError`.
+`windowed(stat, *, window_len=100, step=None, confidence=0.95)` computes a metric of `get_stats` by its name over windows: `calc_windowed` with the function of the metric and the parameters of the object. The other arguments, the result and the errors are those of `calc_windowed`; an unknown name raises `UnknownStatError`.
 <!-- --8<-- [end:DiversityStats-windowed] -->
 
 === "Code"
@@ -1184,11 +1184,11 @@ A language library subclasses `DiversityStats`. The class takes the words as giv
 <!-- --8<-- [end:DiversityStats-hooks] -->
 
 ``` {.python .signature}
-check_params(window_len=50, mtld_threshold=0.72, mtld_min_len=10, hdd_sample_size=42, log_base=10, *, messages=MESSAGES)
+check_params(*, mattr_window_len=50, mtld_threshold=0.72, mtld_min_len=10, hdd_sample_size=42, log_base=10, messages=MESSAGES)
 ```
 
 <!-- --8<-- [start:check_params] -->
-Checks the parameters of the metrics: a `window_len` or an `hdd_sample_size` that is not an integer of at least one, an `mtld_min_len` that is not a non-negative integer, an `mtld_threshold` that is not a number in (0, 1) and a `log_base` that is not a finite number above 1 raise `ParameterError`. Called before the words are extracted, it reports a wrong parameter before an empty text.
+Checks the parameters of the metrics: a `mattr_window_len` or an `hdd_sample_size` that is not an integer of at least one, an `mtld_min_len` that is not a non-negative integer, an `mtld_threshold` that is not a number in (0, 1) and a `log_base` that is not a finite number above 1 raise `ParameterError`. Called before the words are extracted, it reports a wrong parameter before an empty text.
 <!-- --8<-- [end:check_params] -->
 
 </details>

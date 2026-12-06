@@ -252,11 +252,11 @@ def test_print_kwic(capsys):
     with pytest.raises(
         SourceTypeError, match=r"^An iterable of concordances is expected, not str$"
     ):
-        print_kwic(text, "cat")
+        print_kwic(text, width="cat")
     with pytest.raises(
         SourceTypeError, match=r"^An iterable of concordances is expected, not Token$"
     ):
-        print_kwic(to_document(text).tokens, "cat")
+        print_kwic(to_document(text).tokens, width="cat")
 
 
 def test_kwic_byte_order_mark():

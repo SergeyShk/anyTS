@@ -45,7 +45,7 @@ The defaults of the visualizers of the core are `anyts.constants.VISUALIZER_LABE
 
 <!-- --8<-- [start:check_messages] -->
 ``` {.python .signature}
-check_messages(messages, defaults=MESSAGES, retired=RETIRED_MESSAGES)
+check_messages(messages, *, defaults=MESSAGES, retired=RETIRED_MESSAGES)
 ```
 
 Checks the messages of the errors a class of statistics raises: they must be complete, a string for every key of the defaults, so that an error never turns into a `KeyError`, and a key the core no longer reads (`retired`) is accepted, so that the messages of a library made for an older core still pass; a message whose default has fields in braces may use only those fields, with a literal brace doubled (`{{`). The classes of statistics check the `messages` of a subclass when it is defined.

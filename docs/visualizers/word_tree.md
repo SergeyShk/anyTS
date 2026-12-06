@@ -2,7 +2,7 @@
 
 <!-- --8<-- [start:wordtree] -->
 ``` {.python .signature}
-wordtree(texts, keyword, max_n=5, max_per_n=8, *, messages=None, **kwargs)
+wordtree(texts, keyword, *, max_n=5, max_per_n=8, messages=None, **kwargs)
 ```
 
 Building a [word tree](https://www.weblyzard.com/word-tree/) of the contexts of a keyword: the N-grams of up to `max_n` words that start or end with the keyword are counted in every list of words, such as a sentence. Every level keeps the `max_per_n` most frequent N-grams that continue a kept shorter one, alphabetically when equal; they are joined into two trees, after the keyword and before it, the size of the font by frequency ([Wattenberg and Viégas 2008](https://www.cg.tuwien.ac.at/courses/InfoVis/HallOfFame/2011/Gruppe05/Homepage/Paper/wordtree-paper-wattenberg.pdf)). Rendering needs the executables of [Graphviz](https://graphviz.org/download/).

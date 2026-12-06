@@ -6,7 +6,7 @@ Input checks shared by the functions and classes of the core; their messages are
 
 <!-- --8<-- [start:check_sequence] -->
 ``` {.python .signature}
-check_sequence(value, what='words', ordered=True, *, message=None)
+check_sequence(value, what='words', *, ordered=True, message=None)
 ```
 
 Checks that an argument is a sequence and not a text or an iterator: a string would be iterated by characters, and an iterator exhausted by the first pass. A set or a mapping holds every item once, in no order of the text, so it passes only with `ordered=False`, for a collection such as stop words.
@@ -43,7 +43,7 @@ A string (of characters or bytes), an iterator, an object that cannot be iterate
 
 <!-- --8<-- [start:check_words] -->
 ``` {.python .signature}
-check_words(value, what='words', ordered=True, *, message=None)
+check_words(value, what='words', *, ordered=True, message=None)
 ```
 
 Checks that an argument is a list of words: it passes `check_sequence` and every item is a string.

@@ -90,8 +90,8 @@ def test_metrics(stats):
     counts = {pattern: patterns.count(pattern) for pattern in dict.fromkeys(patterns)}
     entropy = -sum(c / total * log2(c / total) for c in counts.values())
     assert stats.cv_entropy == pytest.approx(entropy)
-    assert stats.alliteration == calc_repetition_index(stats.words, 3, CONSONANTS)
-    assert stats.assonance == calc_repetition_index(stats.words, 3, VOWELS)
+    assert stats.alliteration == calc_repetition_index(stats.words, 3, features=CONSONANTS)
+    assert stats.assonance == calc_repetition_index(stats.words, 3, features=VOWELS)
     syllables = [s for word in stats.syllables for s in word]
     lengths = [len(cv_pattern(s, VOWELS, CONSONANTS)) for s in syllables]
     assert stats.mean_syllable_len == sum(lengths) / len(syllables)
@@ -251,23 +251,25 @@ def test_calc_repetition_index_random_order(window_len):
 def test_calc_repetition_index_value():
     words = ["sal", "sol", "mes", "luz", "paz", "mar"]
     # s in 3 of 6 words: 2 of the 5 windows of 2 hold it twice, 5 * C(3, 2) / C(6, 2) expected
-    assert calc_repetition_index(words, 2, {"s"}) == 2 / (5 * comb(3, 2) / comb(6, 2))
+    assert calc_repetition_index(words, 2, features={"s"}) == 2 / (5 * comb(3, 2) / comb(6, 2))
     # 2 of the 4 windows of 3, and half of the windows expected
-    assert calc_repetition_index(words, 3, ["s"]) == 1.0
+    assert calc_repetition_index(words, 3, features=["s"]) == 1.0
 
 
 def test_calc_repetition_index_features():
     by_letters = calc_repetition_index(WORDS, 3)
-    assert calc_repetition_index(WORDS, 3, set("acelmnopsuz")) == by_letters
-    assert calc_repetition_index(WORDS, 3, {"a"}) != by_letters
+    assert calc_repetition_index(WORDS, 3, features=set("acelmnopsuz")) == by_letters
+    assert calc_repetition_index(WORDS, 3, features={"a"}) != by_letters
     # A feature absent from the text is left out
-    assert calc_repetition_index(WORDS, 3, {"a", "x"}) == calc_repetition_index(WORDS, 3, {"a"})
+    assert calc_repetition_index(WORDS, 3, features={"a", "x"}) == calc_repetition_index(
+        WORDS, 3, features={"a"}
+    )
 
 
 def test_calc_repetition_index_words():
     # A word is a string of its letters or a collection of its sounds, each counted once
     sounds = [("k", "a", "s", "a"), ("k", "o", "s", "a"), ("θ", "e", "n", "a")]
-    assert calc_repetition_index(sounds, 2, {"k", "θ"}) == calc_repetition_index(
+    assert calc_repetition_index(sounds, 2, features={"k", "θ"}) == calc_repetition_index(
         [["k"], ["k"], ["θ"]], 2
     )
     assert calc_repetition_index([set("casa"), "cosa", ("l", "u")], 2) == calc_repetition_index(
@@ -277,12 +279,12 @@ def test_calc_repetition_index_words():
 
 def test_calc_repetition_index_every_word():
     # A feature in every word repeats in every window, as expected
-    assert calc_repetition_index(["ab", "ac", "ad", "ae"], 2, {"a"}) == 1.0
+    assert calc_repetition_index(["ab", "ac", "ad", "ae"], 2, features={"a"}) == 1.0
 
 
 def test_calc_repetition_index_single_window():
     # Every feature of two words or more repeats in the only window, as expected
-    assert calc_repetition_index(["sal", "sol", "mar"], 3, {"s"}) == 1.0
+    assert calc_repetition_index(["sal", "sol", "mar"], 3, features={"s"}) == 1.0
 
 
 @pytest.mark.parametrize(
@@ -291,7 +293,7 @@ def test_calc_repetition_index_single_window():
 )
 def test_calc_repetition_index_features_types(features):
     words = ["sal", "sol", "mes", "luz", "paz", "mar"]
-    assert calc_repetition_index(words, 2, features) == 2.0
+    assert calc_repetition_index(words, 2, features=features) == 2.0
 
 
 @pytest.mark.parametrize(
@@ -325,7 +327,7 @@ def test_count_windows_in_blocks():
     ],
 )
 def test_calc_repetition_index_nan(words, window_len, features):
-    assert isnan(calc_repetition_index(words, window_len, features))
+    assert isnan(calc_repetition_index(words, window_len, features=features))
 
 
 @pytest.mark.parametrize(
@@ -342,7 +344,7 @@ def test_calc_repetition_index_nan(words, window_len, features):
 )
 def test_calc_repetition_index_source_errors(words, features, message):
     with pytest.raises(SourceTypeError, match=message):
-        calc_repetition_index(words, 2, features)
+        calc_repetition_index(words, 2, features=features)
 
 
 @pytest.mark.parametrize(

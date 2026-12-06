@@ -8,7 +8,7 @@ Measures of stylometry and authorship attribution: distances between texts by th
 
 <!-- --8<-- [start:frequency_table] -->
 ``` {.python .signature}
-frequency_table(corpus, n_mfw=100, culling=0.0, *, messages=None)
+frequency_table(corpus, *, n_mfw=100, culling=0.0, messages=None)
 ```
 
 Builds the table of relative frequencies of a corpus, a dictionary "name of a text → units": rows are the texts, columns the `n_mfw` most frequent units by descending mean relative frequency (alphabetically when equal); `culling` keeps the units that occur in at least the given share of the texts, as in stylo.
@@ -38,7 +38,7 @@ Standardizes the columns of a table of frequencies with the sample standard devi
 
 <!-- --8<-- [start:delta] -->
 ``` {.python .signature}
-delta(corpus, n_mfw=100, variant='burrows', culling=0.0, *, messages=None)
+delta(corpus, *, n_mfw=100, variant='burrows', culling=0.0, messages=None)
 ```
 
 Computes a symmetric matrix of distances from the z-scores (a `DataFrame` with the names of the texts); at least three texts are needed - with two, the z-scores degenerate to ±1/√2 and the distances do not depend on the frequencies.
@@ -67,7 +67,7 @@ The corpus, `n_mfw` and `culling` raise the errors of `frequency_table`; fewer t
 
 <!-- --8<-- [start:delta_profiles] -->
 ``` {.python .signature}
-delta_profiles(reference, samples, n_mfw=100, variant='burrows', culling=0.0, statistics=None, *, messages=None)
+delta_profiles(reference, samples, *, n_mfw=100, variant='burrows', culling=0.0, statistics=None, messages=None)
 ```
 
 Distances by Delta for authorship attribution. The most frequent units, the culling and the statistics of the z-scores come from the reference texts (the profiles of the authors) or from a separate set `statistics`, such as training windows when the profiles are too few to estimate the spread of the frequencies; the texts under test `samples` get the same units and scaling. The result is the distances from the samples (rows) to the references (columns); the nearest reference is the presumed author. Unlike in `delta`, a sample affects neither the units nor the scaling, so its result does not depend on the other samples.
@@ -136,7 +136,7 @@ The corpora, `n_mfw` and `culling` raise the errors of `frequency_table`; fewer 
 
 <!-- --8<-- [start:rolling_delta] -->
 ``` {.python .signature}
-rolling_delta(reference, text, window=5000, step=1000, n_mfw=100, variant='burrows', culling=0.0, statistics=None, *, messages=None)
+rolling_delta(reference, text, *, window=5000, step=1000, n_mfw=100, variant='burrows', culling=0.0, statistics=None, messages=None)
 ```
 
 Delta along a text, after `rolling.delta` of stylo: the reference texts and the text under test are cut into windows of `window` units every `step` units, the rest shorter than a window dropped. The most frequent units, the culling and the statistics of the z-scores come from the windows of the reference texts, or of a separate set `statistics`, and every window of the text is compared by the variant of Delta with the centroid of the windows of every reference text. The result is the distances from the windows (rows, by the position of their middle in units) to the references (columns); where the nearest reference changes along the text, so does the style - another author of a part of a text written together, a borrowed passage. Unlike stylo, which sums the differences of the raw frequencies, the distances are those of `delta_profiles` over z-scores.
@@ -182,7 +182,7 @@ A corpus that is not a mapping of lists of strings and units of the text that ar
 
 <!-- --8<-- [start:zeta] -->
 ``` {.python .signature}
-zeta(target, comparison, segment_size=2000, top_n=None, *, messages=None)
+zeta(target, comparison, *, segment_size=2000, top_n=None, messages=None)
 ```
 
 Markers of preferred and avoided words after Burrows (2007) and Craig and Kinney (2009). Every text of both corpora is split into segments of about `segment_size` words (the length over the size rounded half up, at least one segment); $DP$ is the share of the segments of a corpus with the word. Zeta is $DP_{target} - DP_{comparison}$, from −1 to 1 (`zeta.craig` in stylo; the classic Zeta of Craig, $DP_{target} + (1 - DP_{comparison})$, is greater by one); the logarithmic Zeta is $\log_2 \frac{DP_{target}}{DP_{comparison}}$ ([Schöch et al. 2018](https://zeta-project.eu/en/keyness-measures/burrows-zeta-logarithmic-zeta/)), a zero share replaced by half a segment. The list goes from the words the target corpus prefers to those it avoids.
@@ -195,7 +195,7 @@ Markers of preferred and avoided words after Burrows (2007) and Craig and Kinney
 | `top_n` | `int` | `None` | Number of words from the start of the list; `None` - all of them |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
-The result is a list of `ZetaScore(word, dp_target, dp_comparison, zeta, log_zeta)` named tuples by descending Zeta, by descending logarithmic Zeta and alphabetically when equal. A corpus that is neither a list of strings nor a list of such lists raises `SourceTypeError`, and a corpus without words `SourceError`; a `segment_size` or a `top_n` that is not an integer of at least one raises `ParameterError`.
+The result is a list of `ZetaScore(word, share_target, share_comparison, zeta, log_zeta)` named tuples by descending Zeta, by descending logarithmic Zeta and alphabetically when equal. A corpus that is neither a list of strings nor a list of such lists raises `SourceTypeError`, and a corpus without words `SourceError`; a `segment_size` or a `top_n` that is not an integer of at least one raises `ParameterError`.
 <!-- --8<-- [end:zeta] -->
 
 === "Code"
@@ -210,13 +210,13 @@ The result is a list of `ZetaScore(word, dp_target, dp_comparison, zeta, log_zet
 === "Result"
 
     ```
-    [ZetaScore(word='at', dp_target=0.5, dp_comparison=0.0, zeta=0.5, log_zeta=2.0), ZetaScore(word='birds', dp_target=0.5, dp_comparison=0.0, zeta=0.5, log_zeta=2.0)]
-    ZetaScore(word='on', dp_target=0.0, dp_comparison=0.5, zeta=-0.5, log_zeta=-2.0)
+    [ZetaScore(word='at', share_target=0.5, share_comparison=0.0, zeta=0.5, log_zeta=2.0), ZetaScore(word='birds', share_target=0.5, share_comparison=0.0, zeta=0.5, log_zeta=2.0)]
+    ZetaScore(word='on', share_target=0.0, share_comparison=0.5, zeta=-0.5, log_zeta=-2.0)
     ```
 
 <!-- --8<-- [start:zeta_segments] -->
 ``` {.python .signature}
-zeta_segments(corpora, preferred, avoided, segment_size=2000, *, messages=None)
+zeta_segments(corpora, preferred, avoided, *, segment_size=2000, messages=None)
 ```
 
 The shares of the markers of Zeta in the segments of corpora, as `oppose` of stylo places the segments: every text is split into segments as in `zeta`, and a segment gets the shares of the words of the lists `preferred` and `avoided` found in it. With the markers of a target corpus against a comparison corpus, the segments of the target lie high on the left of the plane of the two shares and those of the comparison low on the right; the segments of a disputed text show which group it is near (`zeta_scatter_plot`).
@@ -265,7 +265,7 @@ The result is a `DataFrame` of the segments in the order of the corpora and of t
 
 <!-- --8<-- [start:kilgarriff_chi2] -->
 ``` {.python .signature}
-kilgarriff_chi2(words_a, words_b, n_mfw=500, *, messages=None)
+kilgarriff_chi2(words_a, words_b, *, n_mfw=500, messages=None)
 ```
 
 The distance between two corpora after [Kilgarriff (2001)](https://www.sketchengine.eu/wp-content/uploads/comparing_corpora_2001.pdf): for the `n_mfw` most frequent words of the joint corpus the expected frequencies in the corpora are proportional to their sizes, $\chi^2 = \sum (O - E)^2 / E$ over the words and both corpora. The greater the value, the more the corpora differ; it grows with the size of the corpora, so only pairs of equal sizes are comparable.

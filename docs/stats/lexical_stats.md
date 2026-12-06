@@ -1,7 +1,7 @@
 # Lexical sophistication
 
 ``` {.python .signature}
-LexicalStats(source, freq_dict=None)
+LexicalStats(source, *, freq_dict=None)
 ```
 
 <!-- --8<-- [start:LexicalStats] -->
@@ -185,8 +185,8 @@ $$
 === "Code"
 
     ``` python
-    stats.band_coverage([1000, 2000])
-    stats.band_coverage([1000, 2000], unique=True)
+    stats.band_coverage(bands=[1000, 2000])
+    stats.band_coverage(bands=[1000, 2000], unique=True)
     ```
 
 === "Result"

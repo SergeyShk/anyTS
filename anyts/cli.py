@@ -117,7 +117,7 @@ class Command:
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
-        check_messages(cls.texts, CLI_TEXTS, retired=())
+        check_messages(cls.texts, defaults=CLI_TEXTS, retired=())
         if cls.default_stats is not None:
             unknown = [name for name in cls.default_stats if name not in cls.stats_classes]
             if unknown:

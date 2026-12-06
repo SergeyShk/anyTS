@@ -28,10 +28,10 @@ _LINKAGE_METHODS = frozenset(
 
 def dendrogram_plot(
     distances: pd.DataFrame,
+    *,
     method: str = "ward",
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -115,11 +115,11 @@ def _distance_matrix(distances: pd.DataFrame, messages: Mapping[str, str]) -> np
 
 def pca_plot(
     corpus: Mapping[str, Sequence[str]],
+    *,
     n_mfw: int | None = 100,
     culling: float = 0.0,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -155,7 +155,7 @@ def pca_plot(
     _check_corpus(corpus, messages)
     if len(corpus) < 3:
         raise SourceError(messages["pca_texts"])
-    scores = z_scores(frequency_table(corpus, n_mfw, culling, messages=messages))
+    scores = z_scores(frequency_table(corpus, n_mfw=n_mfw, culling=culling, messages=messages))
     values = scores.to_numpy(dtype=float)
     left, singular, _ = np.linalg.svd(values, full_matrices=False)
     components = left[:, :2] * singular[:2]
@@ -189,9 +189,9 @@ def _check_corpus(corpus: object, messages: Mapping[str, str]) -> None:
 
 def mds_plot(
     distances: pd.DataFrame,
+    *,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -250,10 +250,10 @@ def mds_plot(
 def delta_histogram_plot(
     distances: pd.DataFrame,
     authors: Mapping[str, str],
+    *,
     bins: int = 20,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -326,9 +326,9 @@ def delta_histogram_plot(
 
 def rolling_delta_plot(
     distances: pd.DataFrame,
+    *,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -403,9 +403,9 @@ def _legend(ax: Axes, handles: Sequence[Any], names: Sequence[str]) -> None:
 
 def zeta_scatter_plot(
     segments: pd.DataFrame,
+    *,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -477,9 +477,9 @@ def zeta_scatter_plot(
 
 def mendenhall_plot(
     corpus: Mapping[str, Sequence[str]],
+    *,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """

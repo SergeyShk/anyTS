@@ -303,6 +303,7 @@ class ConnectorMatcher:
     def find(
         self,
         words: Sequence[str],
+        *,
         sent_index: int = 0,
         pos: Sequence[str | None] | None = None,
         breaks: Collection[int] | None = None,
@@ -399,7 +400,7 @@ class ConnectorMatcher:
                 )
         return frozenset(positions)
 
-    def is_subordinator(self, connector: Connector, pos: str | None = None) -> bool:
+    def is_subordinator(self, connector: Connector, *, pos: str | None = None) -> bool:
         """
         Checking whether a connector ties its clause or phrase to its own sentence
 
@@ -711,6 +712,7 @@ class CohesionStats(Stats):
     def __init__(
         self,
         source: str | Document,
+        *,
         sents_extractor: SentsExtractor | None = None,
         connectors: Mapping[str, tuple[str, str]] | None = None,
         blank_lines: bool = False,
@@ -783,9 +785,9 @@ class CohesionStats(Stats):
         self.argument_overlap_para = _forward_overlap(paragraphs["argument"], 1)
         self.content_overlap_para = _forward_overlap(paragraphs["content"], 1)
         self.p_pronouns = self.n_pronouns / self.n_words
-        self.pronoun_noun_ratio = safe_divide(self.n_pronouns, self.n_nouns, nan)
+        self.pronoun_noun_ratio = safe_divide(self.n_pronouns, self.n_nouns, default=nan)
         self.p_demonstratives = self.n_demonstratives / self.n_words
-        self.p_given = safe_divide(self.n_given, self.n_content_words, nan)
+        self.p_given = safe_divide(self.n_given, self.n_content_words, default=nan)
         self.tense_repetition = calc_repetition(
             [[word.tense for word in sent if word.tense] for sent in sents]
         )
@@ -804,7 +806,7 @@ class CohesionStats(Stats):
             1
             for connector in self.connector_spans
             if connector.start == 0
-            and not matcher.is_subordinator(connector, sents[connector.sent][0].pos)
+            and not matcher.is_subordinator(connector, pos=sents[connector.sent][0].pos)
         )
         self.c_connectors = dict(
             sorted(Counter(connector.text for connector in self.connector_spans).items())
@@ -1141,10 +1143,10 @@ def _forward_overlap(sets: Sequence[Collection[str]], span: int) -> float:
         later = frozenset().union(*frozen[i + 1 : i + 1 + span])
         shared += len(frozen[i] & later)
         total += len(frozen[i])
-    return safe_divide(shared, total, nan)
+    return safe_divide(shared, total, default=nan)
 
 
-def calc_overlap(sets: Sequence[Collection[str]], adjacent: bool = True) -> float:
+def calc_overlap(sets: Sequence[Collection[str]], *, adjacent: bool = True) -> float:
     """
     Computing the share of pairs of sentences with a shared element
 
@@ -1182,7 +1184,7 @@ def _check_sents(sents: Iterable[Iterable[object]], what: str, ordered: bool = T
     """Checking a list of sentences given as collections of their elements"""
     check_sequence(sents, "sentences")
     for sent in sents:
-        check_words(sent, what, ordered)
+        check_words(sent, what, ordered=ordered)
 
 
 def _count_sharing_pairs(sets: Sequence[frozenset[str]], block_size: int = 4096) -> int:
@@ -1212,7 +1214,7 @@ def _count_sharing_pairs(sets: Sequence[frozenset[str]], block_size: int = 4096)
     return total
 
 
-def calc_proportional_overlap(sets: Sequence[Collection[str]], adjacent: bool = True) -> float:
+def calc_proportional_overlap(sets: Sequence[Collection[str]], *, adjacent: bool = True) -> float:
     """
     Computing the mean share of shared elements in pairs of sentences
 
@@ -1289,7 +1291,7 @@ def dice(first: frozenset[str], second: frozenset[str]) -> float:
     return safe_divide(2 * len(first & second), len(first) + len(second))
 
 
-def calc_forward_overlap(sets: Sequence[Collection[str]], span: int = 1) -> float:
+def calc_forward_overlap(sets: Sequence[Collection[str]], *, span: int = 1) -> float:
     """
     Computing the share of the elements of a segment repeated in the next ones
 
@@ -1329,7 +1331,7 @@ def calc_forward_overlap(sets: Sequence[Collection[str]], span: int = 1) -> floa
     return _forward_overlap(sets, span)
 
 
-def calc_overlaps(sets: Sequence[Collection[str]], proportional: bool = True) -> Overlap:
+def calc_overlaps(sets: Sequence[Collection[str]], *, proportional: bool = True) -> Overlap:
     """
     Computing the binary and the proportional overlap over adjacent and all pairs
 

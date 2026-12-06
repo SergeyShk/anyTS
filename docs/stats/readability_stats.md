@@ -1,7 +1,7 @@
 # Readability metrics
 
 ``` {.python .signature}
-ReadabilityStats(source, sents_extractor=None, words_extractor=None, preset=None, filter_nums=None)
+ReadabilityStats(source, *, sents_extractor=None, words_extractor=None, preset=None, filter_nums=None)
 ```
 
 <!-- --8<-- [start:ReadabilityStats] -->
@@ -102,7 +102,7 @@ A formula is computed by the function of its card on the counts of `bs`, with it
 { .metric-meta }
 
 ``` {.python .signature}
-calc_flesch_reading_easy(n_syllables, n_words, n_sents, a=1.015, b=84.6, c=206.835)
+calc_flesch_reading_easy(n_syllables, n_words, n_sents, *, a=1.015, b=84.6, c=206.835)
 ```
 
 <!-- --8<-- [start:calc_flesch_reading_easy] -->
@@ -132,7 +132,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_flesch_kincaid_grade(n_syllables, n_words, n_sents, a=0.39, b=11.8, c=15.59)
+calc_flesch_kincaid_grade(n_syllables, n_words, n_sents, *, a=0.39, b=11.8, c=15.59)
 ```
 
 <!-- --8<-- [start:calc_flesch_kincaid_grade] -->
@@ -162,7 +162,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_coleman_liau_index(n_letters, n_words, n_sents, a=0.0588, b=0.296, c=15.8)
+calc_coleman_liau_index(n_letters, n_words, n_sents, *, a=0.0588, b=0.296, c=15.8)
 ```
 
 <!-- --8<-- [start:calc_coleman_liau_index] -->
@@ -192,7 +192,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_automated_readability_index(n_letters, n_words, n_sents, a=4.71, b=0.5, c=21.43)
+calc_automated_readability_index(n_letters, n_words, n_sents, *, a=4.71, b=0.5, c=21.43)
 ```
 
 <!-- --8<-- [start:calc_automated_readability_index] -->
@@ -222,7 +222,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_smog_index(n_complex, n_sents, a=1.043, b=30, c=3.1291)
+calc_smog_index(n_complex, n_sents, *, a=1.043, b=30, c=3.1291)
 ```
 
 <!-- --8<-- [start:calc_smog_index] -->
@@ -253,7 +253,7 @@ A number of words or sentences that is not a non-negative integer raises `Parame
 { .metric-meta }
 
 ``` {.python .signature}
-calc_gunning_fog_index(n_complex, n_words, n_sents, a=0.4)
+calc_gunning_fog_index(n_complex, n_words, n_sents, *, a=0.4)
 ```
 
 <!-- --8<-- [start:calc_gunning_fog_index] -->
@@ -392,7 +392,7 @@ The `consensus_grade` attribute is the median of the values of the grade formula
 
 <!-- --8<-- [start:calc_consensus_grade] -->
 ``` {.python .signature}
-calc_consensus_grade(grades, flesch_reading_easy=None, to_grade=flesch_reading_easy_to_grade)
+calc_consensus_grade(grades, *, flesch_reading_easy=None, to_grade=flesch_reading_easy_to_grade)
 ```
 
 The median of the values of the grade formulas rounded half up, together with the reading ease in years of schooling by `to_grade`, not rounded - so a band of 8.5 votes for 8.5.
@@ -411,7 +411,7 @@ No values at all, a grade or a reading ease that is not a finite number raise `P
 <!-- --8<-- [end:calc_consensus_grade] -->
 
 ``` {.python .signature}
-flesch_reading_easy_to_grade(flesch_reading_easy, grades=((90, 5), (80, 6), (70, 7), (60, 8.5), (50, 10), (40, 11), (30, 12)), below=13)
+flesch_reading_easy_to_grade(flesch_reading_easy, *, grades=((90, 5), (80, 6), (70, 7), (60, 8.5), (50, 10), (40, 11), (30, 12)), below=13)
 ```
 
 <!-- --8<-- [start:flesch_reading_easy_to_grade] -->
@@ -436,7 +436,7 @@ The default bands are those of `text_standard` of [textstat](https://github.com/
 { .metric-meta }
 
 ``` {.python .signature}
-calc_reading_time(n_words, wpm=238, *, messages=MESSAGES)
+calc_reading_time(n_words, *, wpm=238, messages=MESSAGES)
 ```
 
 <!-- --8<-- [start:calc_reading_time] -->
@@ -527,7 +527,7 @@ By default RIX is read by its scale of bands; `grade_scales` keeps its grades as
 ### School stage and age { #grade_to_age }
 
 ``` {.python .signature}
-grade_to_age(grade, levels=((1, 5, 'elementary school, grades 1-5', '6-11 years'), (6, 8, 'middle school, grades 6-8', '11-14 years'), (9, 12, 'high school, grades 9-12', '14-18 years'), (13, 16, 'college', '18-22 years')), above=('graduate school', 'over 22 years'))
+grade_to_age(grade, *, levels=((1, 5, 'elementary school, grades 1-5', '6-11 years'), (6, 8, 'middle school, grades 6-8', '11-14 years'), (9, 12, 'high school, grades 9-12', '14-18 years'), (13, 16, 'college', '18-22 years')), above=('graduate school', 'over 22 years'))
 ```
 
 <!-- --8<-- [start:grade_to_age] -->

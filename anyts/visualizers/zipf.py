@@ -18,15 +18,15 @@ if TYPE_CHECKING:
 
 def zipf(
     counter: Counter[str],
-    num_words: int | None = None,
-    num_labels: int = 10,
+    *,
+    top_n: int | None = None,
+    n_labels: int = 10,
     log: bool = True,
     show_theory: bool = False,
     alpha: float = 1.5,
     show_fit: bool = False,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -39,8 +39,8 @@ def zipf(
 
     Arguments:
         counter (Counter): Counter of the frequencies of words
-        num_words (int): Number of the most frequent words; at most the size of the counter
-        num_labels (int): Number of the words labelled on the plot
+        top_n (int): Number of the most frequent words; at most the size of the counter
+        n_labels (int): Number of the words labelled on the plot
         log (bool): Use a logarithmic scale
         show_theory (bool): Show the curve of the theoretical Zipf's law
         alpha (float): Exponent α of the theoretical Zipf's law
@@ -71,13 +71,13 @@ def zipf(
         raise SourceError(messages["no_words"])
     if not all(counter.values()):
         raise SourceError(messages["positive_param"].format(param="frequencies"))
-    if num_words is not None:
-        check_integer(num_words, "num_words", message=messages["integer_param"])
-        if num_words < 1:
+    if top_n is not None:
+        check_integer(top_n, "top_n", message=messages["integer_param"])
+        if top_n < 1:
             raise ParameterError(messages["top_words"])
-    check_integer(num_labels, "num_labels", message=messages["integer_param"])
-    if num_labels < 0:
-        raise ParameterError(messages["negative_param"].format(param="num_labels"))
+    check_integer(n_labels, "n_labels", message=messages["integer_param"])
+    if n_labels < 0:
+        raise ParameterError(messages["negative_param"].format(param="n_labels"))
     if show_theory:
         _check_alpha(alpha, messages)
     check_axes(ax, messages)
@@ -86,16 +86,16 @@ def zipf(
 
         _, ax = plt.subplots()
     top_frequency = counter.most_common(1)[0][1]
-    num_words = min(num_words, len(counter)) if num_words else len(counter)
-    frequencies_by_token = dict(counter.most_common(num_words))
+    top_n = min(top_n, len(counter)) if top_n else len(counter)
+    frequencies_by_token = dict(counter.most_common(top_n))
     counts = np.array(tuple(frequencies_by_token.values()))
     tokens = np.array(tuple(frequencies_by_token.keys()))
     ranks = np.arange(1, counts.size + 1)
     plot = ax.loglog if log else ax.plot
     plot(ranks, counts, marker=".", label=captions["experimental"])
-    if num_labels > 0:
+    if n_labels > 0:
         positions = (
-            np.logspace(-0.5, np.log10(len(counts) - 1), num_labels).astype(int)
+            np.logspace(-0.5, np.log10(len(counts) - 1), n_labels).astype(int)
             if len(counts) > 1
             else np.zeros(1, dtype=int)
         )
@@ -114,8 +114,8 @@ def zipf(
     if show_theory:
         zipf_theory(
             top_frequency,
-            num_words,
-            alpha,
+            top_n,
+            alpha=alpha,
             ax=ax,
             labels={"theoretical": captions["theoretical"]},
             messages=messages,
@@ -145,11 +145,11 @@ def _check_alpha(alpha: float, messages: Mapping[str, str]) -> None:
 
 def zipf_theory(
     size: int,
-    num_ranks: int,
+    n_ranks: int,
+    *,
     alpha: float = 1.5,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -160,7 +160,7 @@ def zipf_theory(
 
     Arguments:
         size (int): Frequency of the first rank
-        num_ranks (int): Number of ranks
+        n_ranks (int): Number of ranks
         alpha (float): Exponent α
         ax (Axes): Axes for the plot; if not given, a new figure is created
         labels (dict[str, str]): Labels over VISUALIZER_LABELS["zipf_theory"]
@@ -178,9 +178,9 @@ def zipf_theory(
     messages = _messages(messages)
     check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["zipf_theory"], labels, messages=messages)
-    check_integer(num_ranks, "num_ranks", message=messages["integer_param"])
-    if num_ranks < 1:
-        raise ParameterError(messages["positive_param"].format(param="num_ranks"))
+    check_integer(n_ranks, "n_ranks", message=messages["integer_param"])
+    if n_ranks < 1:
+        raise ParameterError(messages["positive_param"].format(param="n_ranks"))
     check_number(size, "size", message=messages["number_param"])
     if size <= 0:
         raise ParameterError(messages["positive_param"].format(param="size"))
@@ -190,6 +190,6 @@ def zipf_theory(
         import matplotlib.pyplot as plt
 
         _, ax = plt.subplots()
-    x = np.arange(1, num_ranks + 1, dtype=float)
+    x = np.arange(1, n_ranks + 1, dtype=float)
     ax.plot(x, size * x ** (-alpha), linewidth=2, color="r", label=captions["theoretical"])
     return ax

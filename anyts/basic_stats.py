@@ -59,7 +59,7 @@ _DASHES = (
 
 
 def dash_pattern(
-    conjunctions: Collection[str] = (), hanging_before_comma: bool = False
+    *, conjunctions: Collection[str] = (), hanging_before_comma: bool = False
 ) -> Pattern[str]:
     """
     Building the pattern of the dashes typed with hyphens
@@ -90,7 +90,7 @@ def dash_pattern(
     Example:
         >>> from anyts.basic_stats import count_punctuations, dash_pattern
         >>> text = "pre- and post-war, two-, three- and four-year - he said"
-        >>> counts = count_punctuations(text, dash_pattern=dash_pattern(["and"], True))
+        >>> counts = count_punctuations(text, dash_pattern=dash_pattern(conjunctions=["and"], hanging_before_comma=True))
         >>> counts["dash"], counts["hyphen"]
         (1, 5)
     """
@@ -222,6 +222,7 @@ class BasicStats(Stats, metaclass=ABCMeta):
     def __init__(
         self,
         source: str | Document,
+        *,
         sents_extractor: SentsExtractor | None = None,
         words_extractor: WordsExtractor | None = None,
         normalize: bool = False,
@@ -254,7 +255,9 @@ class BasicStats(Stats, metaclass=ABCMeta):
             )
         n_all = len(words)
         if filter_nums:
-            words = tuple(word for word in words if not is_number(word, self.number_pattern))
+            words = tuple(
+                word for word in words if not is_number(word, pattern=self.number_pattern)
+            )
         if not words:
             raise SourceError(messages["no_words"])
 
@@ -434,6 +437,7 @@ def _check_extractors(
 
 def count_punctuations(
     text: str,
+    *,
     marks: Mapping[str, str] = PUNCTUATION_MARKS,
     dash_pattern: Pattern[str] = DASH_PATTERN,
 ) -> dict[str, int]:

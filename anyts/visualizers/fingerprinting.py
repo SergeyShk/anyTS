@@ -31,6 +31,7 @@ _MISSING_COLOR = "lightgray"
 
 def fingerprinting(
     texts: list[list[str]],
+    *,
     segment_len: int = 10,
     metric: Callable[[Sequence[str]], float] | None = None,
     x_size: int = 800,
@@ -38,7 +39,6 @@ def fingerprinting(
     cmap: str = "viridis",
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """

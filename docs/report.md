@@ -6,7 +6,7 @@ The report of a text in one HTML file with nothing outside it: no script, no sty
 
 <!-- --8<-- [start:Report] -->
 ``` {.python .signature}
-Report(source, title=None, stats_classes=None, *, skip_errors=False)
+Report(source, *, title=None, stats_classes=None, skip_errors=False)
 ```
 
 The HTML report of the statistics of a text. The text is parsed once (`parse`), every class counts it and its sentences by `compute`, and its sections follow `sections`, each a method `section_<name>` that gives a fragment of HTML:

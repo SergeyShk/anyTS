@@ -563,17 +563,17 @@ def test_print_stats(capsys, rs):
 
 def test_formulas():
     assert calc_flesch_reading_easy(15, 10, 2) == pytest.approx(74.86)
-    assert calc_flesch_reading_easy(23, 10, 1, 1.0, 62.3, 206.835) == pytest.approx(53.545)
+    assert calc_flesch_reading_easy(23, 10, 1, a=1.0, b=62.3, c=206.835) == pytest.approx(53.545)
     assert calc_flesch_kincaid_grade(15, 10, 2) == pytest.approx(4.06)
-    assert calc_flesch_kincaid_grade(15, 10, 2, 0.5, 8.4, 15.59) == pytest.approx(-0.49)
+    assert calc_flesch_kincaid_grade(15, 10, 2, a=0.5, b=8.4, c=15.59) == pytest.approx(-0.49)
     assert calc_coleman_liau_index(50, 10, 2) == pytest.approx(7.68)
     assert calc_automated_readability_index(50, 10, 2) == pytest.approx(4.62)
     assert calc_smog_index(3, 10) == pytest.approx(1.043 * 3 + 3.1291)
     assert calc_smog_index(0, 1) == pytest.approx(3.1291)
     assert calc_smog_index(30, 30) == pytest.approx(8.8418, abs=0.0001)
-    assert calc_smog_index(5, 10, 1.1, 64.6, 0.05) == pytest.approx(1.1 * sqrt(32.3) + 0.05)
+    assert calc_smog_index(5, 10, a=1.1, b=64.6, c=0.05) == pytest.approx(1.1 * sqrt(32.3) + 0.05)
     assert calc_gunning_fog_index(2, 10, 2) == pytest.approx(10.0)
-    assert calc_gunning_fog_index(2, 10, 2, 0.5) == pytest.approx(12.5)
+    assert calc_gunning_fog_index(2, 10, 2, a=0.5) == pytest.approx(12.5)
     assert calc_lix(3, 10, 2) == 35.0
     assert calc_rix(3, 2) == 1.5
 
@@ -612,26 +612,28 @@ def test_flesch_reading_easy_to_grade(flesch_reading_easy, grade):
 
 def test_flesch_reading_easy_to_grade_bands():
     bands = ((80, 3), (65, 5), (55, 8), (40, 11))
-    assert flesch_reading_easy_to_grade(70, bands) == 5
-    assert flesch_reading_easy_to_grade(39.9, bands) == 13
-    assert flesch_reading_easy_to_grade(39.9, bands, below=14) == 14
+    assert flesch_reading_easy_to_grade(70, grades=bands) == 5
+    assert flesch_reading_easy_to_grade(39.9, grades=bands) == 13
+    assert flesch_reading_easy_to_grade(39.9, grades=bands, below=14) == 14
     assert [flesch_reading_easy_to_grade(x, below=14) for x in (35, 20, -5)] == [12, 14, 14]
 
 
 def test_calc_consensus_grade():
     # grades 4, 5, 8 and the reading ease 65 - grade 8.5
-    assert calc_consensus_grade([4.4, 4.6, 7.5], 65.0) == 6.5
-    assert calc_consensus_grade([10, 12, 14], 65.0) == 11.0
+    assert calc_consensus_grade([4.4, 4.6, 7.5], flesch_reading_easy=65.0) == 6.5
+    assert calc_consensus_grade([10, 12, 14], flesch_reading_easy=65.0) == 11.0
     assert calc_consensus_grade([2.5, 2.5, 3.4]) == 3.0
     assert calc_consensus_grade([8.5]) == 9.0
-    assert calc_consensus_grade([], 65.0) == 8.5
+    assert calc_consensus_grade([], flesch_reading_easy=65.0) == 8.5
     assert calc_consensus_grade(iter([7.0])) == 7.0
-    assert calc_consensus_grade([12.0], 53.545) == 11.0
-    assert calc_consensus_grade([12.0], 53.545, lambda value: 11) == 11.5
+    assert calc_consensus_grade([12.0], flesch_reading_easy=53.545) == 11.0
+    assert (
+        calc_consensus_grade([12.0], flesch_reading_easy=53.545, to_grade=lambda value: 11) == 11.5
+    )
     with pytest.raises(ParameterError, match=r"^The list of grade formulas is empty$"):
         calc_consensus_grade([])
     with pytest.raises(SourceTypeError, match=r"^to_grade must be callable, not str$"):
-        calc_consensus_grade([1.0], 50.0, "classic")
+        calc_consensus_grade([1.0], flesch_reading_easy=50.0, to_grade="classic")
 
 
 @pytest.mark.parametrize(
@@ -651,16 +653,16 @@ def test_grade_to_age(grade, expected):
 
 def test_grade_to_age_levels():
     levels = ((1, 3, "early", "6-9"), (4, 6, "late", "9-12"))
-    assert grade_to_age(3.4, levels, ("adult", "12+")) == "early (6-9)"
-    assert grade_to_age(6.5, levels, ("adult", "12+")) == "adult (12+)"
+    assert grade_to_age(3.4, levels=levels, above=("adult", "12+")) == "early (6-9)"
+    assert grade_to_age(6.5, levels=levels, above=("adult", "12+")) == "adult (12+)"
 
 
 def test_calc_reading_time():
     assert calc_reading_time(476) == 2.0
-    assert calc_reading_time(278, 139) == 2.0
+    assert calc_reading_time(278, wpm=139) == 2.0
     for wpm in (0, -1, float("nan"), "238", True, None):
         with pytest.raises(ParameterError):
-            calc_reading_time(100, wpm)
+            calc_reading_time(100, wpm=wpm)
 
 
 @pytest.mark.parametrize("grade", [float("nan"), float("inf"), "5", None])
@@ -673,7 +675,7 @@ def test_grades_must_be_finite_numbers(grade):
 
 def test_reading_speed_must_be_finite():
     with pytest.raises(ParameterError, match=r"^The wpm must be a number, not inf$"):
-        calc_reading_time(100, float("inf"))
+        calc_reading_time(100, wpm=float("inf"))
 
 
 @pytest.mark.parametrize(
@@ -713,7 +715,7 @@ def test_undefined_reading_ease():
     with pytest.raises(
         ParameterError, match=r"^The reading ease must be a finite number, not nan$"
     ):
-        calc_consensus_grade([8.0], reading_ease)
+        calc_consensus_grade([8.0], flesch_reading_easy=reading_ease)
 
 
 def test_calc_mu_index_of_no_mapping():

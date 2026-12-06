@@ -330,7 +330,7 @@ def test_numbers():
     assert all(map(is_number, ["3 500", "1 000 000", "3\u00a0500", "3\u202f500", "-1 000,5"]))
     assert not any(map(is_number, ["35 00", "3 5", "10 %"]))
     roman = re.compile(r"[ivxlcdm]+")
-    assert is_number("XIV", roman) and not is_number("2020", roman)
+    assert is_number("XIV", pattern=roman) and not is_number("2020", pattern=roman)
 
 
 def test_in_order():
@@ -342,7 +342,7 @@ def test_in_order():
 def test_numbers_of_two_patterns_are_cached_apart():
     roman = re.compile(r"[ivxlcdm]+")
     assert not is_number("mix")
-    assert is_number("mix", roman)
+    assert is_number("mix", pattern=roman)
     assert not is_number("mix")
 
 
@@ -375,9 +375,9 @@ def test_verb_forms():
 def test_safe_mean():
     assert safe_mean([1, 2, 4]) == 7 / 3
     assert math.isnan(safe_mean([]))
-    assert safe_mean([], 0) == 0
+    assert safe_mean([], default=0) == 0
     assert safe_mean(iter([1, 2])) == safe_mean(np.array([1.0, 2.0])) == 1.5
-    assert safe_mean(iter([]), 0) == safe_mean(np.array([]), 0) == 0
+    assert safe_mean(iter([]), default=0) == safe_mean(np.array([]), default=0) == 0
 
 
 def test_shannon_entropy():
@@ -423,7 +423,7 @@ def test_check_sequence_requires_a_length():
 
 def test_find_phrases_checks_the_normalization():
     with pytest.raises(SourceTypeError, match=r"^The normalization must be callable, not int$"):
-        find_phrases(["in", "fact"], ["in fact"], 42)
+        find_phrases(["in", "fact"], ["in fact"], normalize=42)
 
 
 def test_find_marks():
@@ -478,7 +478,7 @@ def test_find_paragraph_starts():
     with pytest.raises(SourceTypeError):
         find_paragraph_starts("Notes", "Notes")
     with pytest.raises(ParameterError, match=r"^The blank_lines must be a bool, not int$"):
-        find_paragraph_starts("Notes", ["Notes"], 1)
+        find_paragraph_starts("Notes", ["Notes"], blank_lines=1)
 
 
 @pytest.mark.parametrize("value", ["yes", 1, None])

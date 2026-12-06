@@ -140,6 +140,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
     def __init__(
         self,
         source: str | Document,
+        *,
         words_extractor: WordsExtractor | None = None,
         window_len: int = PHON_WINDOW_LEN,
     ):
@@ -172,7 +173,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         for word, count in counts.items():
             for syllable in self.syllable_sounds(word):
                 all_syllables[tuple(syllable)] += count
-            for size in consonant_clusters(word_sounds[word], consonants, self.skipped):
+            for size in consonant_clusters(word_sounds[word], consonants, skipped=self.skipped):
                 clusters[size] += count
             if pattern := _cv_pattern(word_sounds[word], classes):
                 patterns[pattern] += count
@@ -195,35 +196,39 @@ class PhonStats(Stats, metaclass=ABCMeta):
         for syllable, count in syllables.items():
             pattern_counts[syllable_patterns[syllable]] += count
         self.c_syllable_patterns = dict(sorted(pattern_counts.items()))
-        self.p_vowels = safe_divide(self.n_vowels, n_sounds, nan)
-        self.p_sonorants = safe_divide(self.n_sonorants, n_sounds, nan)
-        self.p_voiced = safe_divide(self.n_voiced, n_sounds, nan)
-        self.p_voiceless = safe_divide(self.n_voiceless, n_sounds, nan)
-        self.consonant_vowel_ratio = safe_divide(self.n_consonants, self.n_vowels, nan)
+        self.p_vowels = safe_divide(self.n_vowels, n_sounds, default=nan)
+        self.p_sonorants = safe_divide(self.n_sonorants, n_sounds, default=nan)
+        self.p_voiced = safe_divide(self.n_voiced, n_sounds, default=nan)
+        self.p_voiceless = safe_divide(self.n_voiceless, n_sounds, default=nan)
+        self.consonant_vowel_ratio = safe_divide(self.n_consonants, self.n_vowels, default=nan)
         n_clusters = sum(self.c_clusters.values())
         self.p_heavy_clusters = safe_divide(
-            sum(count for size, count in self.c_clusters.items() if size >= 3), n_clusters, nan
+            sum(count for size, count in self.c_clusters.items() if size >= 3),
+            n_clusters,
+            default=nan,
         )
         n_hiatus = sum(self.word_hiatus(word) * count for word, count in counts.items())
         self.p_hiatus = n_hiatus / len(words) if n_sounds else nan
         n_junctions, n_junction_hiatus, n_junction_clusters = self._junctions(document, consonants)
-        self.p_junction_hiatus = safe_divide(n_junction_hiatus, n_junctions, nan)
-        self.p_junction_clusters = safe_divide(n_junction_clusters, n_junctions, nan)
+        self.p_junction_hiatus = safe_divide(n_junction_hiatus, n_junctions, default=nan)
+        self.p_junction_clusters = safe_divide(n_junction_clusters, n_junctions, default=nan)
         self.cv_entropy = shannon_entropy(patterns)
-        self.hardness = safe_divide(self.n_voiceless, self.n_vowels + self.n_sonorants, nan)
-        self.alliteration = calc_repetition_index(self.sounds, window_len, consonants)
-        self.assonance = calc_repetition_index(self.sounds, window_len, self.vowels)
+        self.hardness = safe_divide(
+            self.n_voiceless, self.n_vowels + self.n_sonorants, default=nan
+        )
+        self.alliteration = calc_repetition_index(self.sounds, window_len, features=consonants)
+        self.assonance = calc_repetition_index(self.sounds, window_len, features=self.vowels)
         n_syllables = sum(syllables.values())
         open_syllables = sum(
             count
             for syllable, count in syllables.items()
             if syllable_patterns[syllable].endswith("V")
         )
-        self.p_open_syllables = safe_divide(open_syllables, n_syllables, nan)
+        self.p_open_syllables = safe_divide(open_syllables, n_syllables, default=nan)
         self.mean_syllable_len = safe_divide(
             sum(len(syllable_patterns[syllable]) * count for syllable, count in syllables.items()),
             n_syllables,
-            nan,
+            default=nan,
         )
 
     def _junctions(self, document: Document, consonants: frozenset[str]) -> tuple[int, int, int]:
@@ -351,7 +356,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         Returns:
             int: Number of hiatuses
         """
-        return count_hiatus(self.transcribe(word), self.vowels, self.glides)
+        return count_hiatus(self.transcribe(word), self.vowels, glides=self.glides)
 
 
 def _edges(
@@ -409,7 +414,7 @@ def _cv_pattern(sounds: Sequence[str], classes: Mapping[str, str]) -> str:
 
 
 def consonant_clusters(
-    sounds: Sequence[str], consonants: Collection[str], skipped: Collection[str] = ()
+    sounds: Sequence[str], consonants: Collection[str], *, skipped: Collection[str] = ()
 ) -> tuple[int, ...]:
     """
     Getting the lengths of the consonant clusters of a word
@@ -449,7 +454,7 @@ def consonant_clusters(
 
 
 def count_hiatus(
-    sounds: Sequence[str], vowels: Collection[str], glides: Collection[str] = ()
+    sounds: Sequence[str], vowels: Collection[str], *, glides: Collection[str] = ()
 ) -> int:
     """
     Counting the hiatuses of a word by its vowels in a row
@@ -487,7 +492,7 @@ def count_hiatus(
 
 
 def calc_repetition_index(
-    words: Sequence[Collection[str]], window_len: int, features: Collection[str] | None = None
+    words: Sequence[Collection[str]], window_len: int, *, features: Collection[str] | None = None
 ) -> float:
     """
     Computing the repetition index
@@ -518,7 +523,7 @@ def calc_repetition_index(
     Example:
         >>> from anyts.phon_stats import calc_repetition_index
         >>> words = ["sea", "sun", "gas", "fog", "box", "hat"]
-        >>> calc_repetition_index(words, 2, {"s"})
+        >>> calc_repetition_index(words, 2, features={"s"})
         2.0
     """
     check_sequence(words)
@@ -549,7 +554,7 @@ def calc_repetition_index(
     expected = (n_words - window_len + 1) * fsum(
         _repetition_probability(count, n_words, window_len, total) for count in counts
     )
-    return safe_divide(observed, expected, nan)
+    return safe_divide(observed, expected, default=nan)
 
 
 def _word_key(word: Collection[str]) -> Collection[str]:

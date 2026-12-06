@@ -1,7 +1,7 @@
 # Character N-gram extraction
 
 ``` {.python .signature}
-CharNgramsExtractor(n=2, lowercase=False, within_words=False, tokenizer=None)
+CharNgramsExtractor(*, n=2, lowercase=False, within_words=False, tokenizer=None)
 ```
 
 <!-- --8<-- [start:CharNgramsExtractor] -->
@@ -57,11 +57,11 @@ A text that is not a string raises `SourceTypeError`, and so does, with `within_
 <!-- --8<-- [end:CharNgramsExtractor-extract] -->
 
 <!-- --8<-- [start:CharNgramsExtractor-get_most_common] -->
-`get_most_common(n=10)` returns the top N-grams of the text as a list of (N-gram, frequency) pairs, the most frequent first.
+`get_most_common(*, top_n=10)` returns the top N-grams of the text as a list of (N-gram, frequency) pairs, the most frequent first.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `n` | `int` | `10` | Number of top N-grams |
+| `top_n` | `int` | `10` | Number of top N-grams |
 
 A number that is not an integer of at least one raises `ParameterError`.
 
@@ -72,7 +72,7 @@ A number that is not an integer of at least one raises `ParameterError`.
 === "Code"
 
     ``` python
-    ce.get_most_common(2)
+    ce.get_most_common(top_n=2)
     ```
 
 === "Result"

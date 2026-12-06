@@ -83,14 +83,14 @@ def ds():
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"window_len": 0},
+        {"mattr_window_len": 0},
         {"mtld_threshold": 0},
         {"mtld_threshold": 1},
         {"mtld_min_len": -1},
         {"hdd_sample_size": 0},
         {"log_base": 1},
         {"log_base": float("nan")},
-        {"window_len": 50.0},
+        {"mattr_window_len": 50.0},
         {"mtld_min_len": 10.0},
         {"hdd_sample_size": 42.0},
         {"log_base": "10"},
@@ -104,13 +104,13 @@ def test_init_params_error(kwargs):
 
 
 def test_init_params():
-    ds = DiversityStats(WORDS, window_len=20, mtld_threshold=0.9, mtld_min_len=5, log_base=e)
-    assert ds.mattr == pytest.approx(calc_mattr(ds.words, 20))
-    assert ds.msttr == pytest.approx(calc_msttr(ds.words, 20))
-    assert ds.mtld == pytest.approx(calc_mtld(ds.words, 5, 0.9))
-    assert ds.mttr == pytest.approx(calc_mttr(ds.words, e))
+    ds = DiversityStats(WORDS, mattr_window_len=20, mtld_threshold=0.9, mtld_min_len=5, log_base=e)
+    assert ds.mattr == pytest.approx(calc_mattr(ds.words, window_len=20))
+    assert ds.msttr == pytest.approx(calc_msttr(ds.words, segment_len=20))
+    assert ds.mtld == pytest.approx(calc_mtld(ds.words, min_len=5, threshold=0.9))
+    assert ds.mttr == pytest.approx(calc_mttr(ds.words, base=e))
     assert ds.mttr != pytest.approx(calc_mttr(ds.words))
-    assert ds.dugast_k == pytest.approx(calc_dugast_k(ds.words, e))
+    assert ds.dugast_k == pytest.approx(calc_dugast_k(ds.words, base=e))
 
 
 def test_init_empty():
@@ -189,7 +189,7 @@ def test_words_checked_once(checks):
         lambda: calc_sichel_s(WORDS),
         lambda: calc_evenness(WORDS),
         lambda: calc_gini_simpson_index(WORDS),
-        lambda: calc_msttr(WORDS, 20),
+        lambda: calc_msttr(WORDS, segment_len=20),
         lambda: calc_heaps_beta(WORDS),
         lambda: calc_windowed(WORDS, calc_ttr, window_len=10, step=1),
         lambda: calc_windowed(WORDS, partial(calc_mtld, threshold=0.8), window_len=30),
@@ -214,21 +214,21 @@ def test_init_tokens():
 
 def test_init_params_checked_first():
     with pytest.raises(ParameterError):
-        DiversityStats([], window_len=0)
+        DiversityStats([], mattr_window_len=0)
 
 
 def test_params_are_live_attributes():
     ds = DiversityStats(WORDS)
-    ds.window_len = 20
+    ds.mattr_window_len = 20
     ds.log_base = e
     ds.mtld_threshold = 0.9
     ds.hdd_sample_size = 30
-    assert ds.mattr == pytest.approx(calc_mattr(ds.words, 20))
-    assert ds.mttr == pytest.approx(calc_mttr(ds.words, e))
-    assert ds.mtld == pytest.approx(calc_mtld(ds.words, 10, 0.9))
-    assert ds.hdd == pytest.approx(calc_hdd(ds.words, 30))
+    assert ds.mattr == pytest.approx(calc_mattr(ds.words, window_len=20))
+    assert ds.mttr == pytest.approx(calc_mttr(ds.words, base=e))
+    assert ds.mtld == pytest.approx(calc_mtld(ds.words, min_len=10, threshold=0.9))
+    assert ds.hdd == pytest.approx(calc_hdd(ds.words, sample_size=30))
     assert ds.windowed("mattr", window_len=40).mean == pytest.approx(
-        calc_windowed(ds.words, lambda words: calc_mattr(words, 20), window_len=40).mean
+        calc_windowed(ds.words, lambda words: calc_mattr(words, window_len=20), window_len=40).mean
     )
 
 
@@ -274,7 +274,7 @@ def test_empty_text_zero(func):
 @pytest.mark.parametrize("base", [1, 0, 0.5, -2])
 def test_log_base_validation(func, base):
     with pytest.raises(ParameterError):
-        func(riddle, base)
+        func(riddle, base=base)
 
 
 def test_words(ds):
@@ -317,7 +317,7 @@ def test_mattr(ds):
 
 def test_mattr_n_words():
     text = ["one", "two"]
-    assert calc_mattr(text, 50) == calc_ttr(text)
+    assert calc_mattr(text, window_len=50) == calc_ttr(text)
 
 
 def test_msttr(ds):
@@ -326,7 +326,7 @@ def test_msttr(ds):
 
 def test_msttr_n_words():
     text = ["one", "two"]
-    assert calc_msttr(text, 50) == calc_ttr(text)
+    assert calc_msttr(text, segment_len=50) == calc_ttr(text)
 
 
 def test_mtld(ds):
@@ -339,14 +339,14 @@ def test_mtld_threshold():
     # backward: the threshold is not reached, a partial factor remains (11 lexemes on 15 words)
     threshold = 9 / 13
     backward = 15 / ((1 - 11 / 15) / (1 - threshold))
-    assert calc_mtld(riddle, 10, threshold) == pytest.approx((15 + backward) / 2)
+    assert calc_mtld(riddle, min_len=10, threshold=threshold) == pytest.approx((15 + backward) / 2)
     assert calc_mtld(["a", "b", "c"]) == inf
 
 
 def test_mtld_partial_factor():
     words = ["a", "b", "c", "d", "a", "b", "c", "d", "a", "b", "c"]
     factors = 1 + (1 - 4 / 5) / (1 - 0.72)
-    assert calc_mtld(words, 4, 0.72) == pytest.approx(len(words) / factors)
+    assert calc_mtld(words, min_len=4, threshold=0.72) == pytest.approx(len(words) / factors)
 
 
 def test_mtld_partial_factor_clamp():
@@ -568,7 +568,7 @@ def test_hdd_n_words():
 def test_hdd_params(ds):
     for sample_size in (0, -1):
         with pytest.raises(ParameterError):
-            calc_hdd(ds.words, sample_size)
+            calc_hdd(ds.words, sample_size=sample_size)
     for func, kwargs in (
         (calc_mattr, {"window_len": 0}),
         (calc_msttr, {"segment_len": 0}),
@@ -584,9 +584,9 @@ def test_hdd_long_text():
     # C(N, k) overflows at N = 3000 and k = 200
     rng = random.Random(0)
     words = [str(rng.randrange(1000)) for _ in range(3000)]
-    value = calc_hdd(words, 200)
+    value = calc_hdd(words, sample_size=200)
     assert 0.9 < value < 0.92
-    assert calc_hdd(words, 42) == pytest.approx(
+    assert calc_hdd(words, sample_size=42) == pytest.approx(
         sum(
             (1 - comb(3000 - freq, 42, exact=True) / comb(3000, 42, exact=True)) / 42
             for freq in Counter(words).values()
@@ -595,9 +595,11 @@ def test_hdd_long_text():
 
 
 def test_hdd_sample_size_longer_than_text(ds):
-    assert isnan(calc_hdd(ds.words, len(ds.words) + 1))
+    assert isnan(calc_hdd(ds.words, sample_size=len(ds.words) + 1))
     assert isnan(DiversityStats(WORDS, hdd_sample_size=100).hdd)
-    assert DiversityStats(WORDS, hdd_sample_size=30).hdd == pytest.approx(calc_hdd(ds.words, 30))
+    assert DiversityStats(WORDS, hdd_sample_size=30).hdd == pytest.approx(
+        calc_hdd(ds.words, sample_size=30)
+    )
 
 
 def test_simpson_index(ds):
@@ -669,17 +671,17 @@ def test_brunet_w(ds):
     assert isnan(calc_brunet_w([]))
     # an integer exponent of numpy and a bare integer give the same as a float
     assert (
-        calc_brunet_w(riddle, np.int64(1))
-        == calc_brunet_w(riddle, 1)
-        == calc_brunet_w(riddle, 1.0)
+        calc_brunet_w(riddle, a=np.int64(1))
+        == calc_brunet_w(riddle, a=1)
+        == calc_brunet_w(riddle, a=1.0)
     )
     with pytest.raises(ParameterError, match=r"^The exponent must be a number, not str$"):
-        calc_brunet_w(riddle, "x")
+        calc_brunet_w(riddle, a="x")
 
 
 def test_dugast_k(ds):
     assert calc_dugast_k(riddle) == pytest.approx(log10(11) / log10(log10(15)))
-    assert calc_dugast_k(riddle, e) == pytest.approx(log(11) / log(log(15)))
+    assert calc_dugast_k(riddle, base=e) == pytest.approx(log(11) / log(log(15)))
     assert isnan(calc_dugast_k(["a"] * 10))
 
 
@@ -810,14 +812,14 @@ def test_windowed_errors(ds):
     with pytest.raises(ParameterError, match=r"^The step must be an integer, not float$"):
         calc_windowed(riddle, calc_ttr, step=2.0)
     with pytest.raises(ParameterError, match=r"^The confidence must be a number, not str$"):
-        calc_windowed(riddle, calc_ttr, 3, confidence="0.95")
+        calc_windowed(riddle, calc_ttr, window_len=3, confidence="0.95")
     with pytest.raises(SourceTypeError, match=r"^The metric must be a function, not str$"):
         calc_windowed(riddle, "ttr")
 
 
 def test_sttr_base():
-    assert calc_sttr(riddle, e) != pytest.approx(calc_sttr(riddle))
-    assert isnan(calc_sttr(["a"], e))
+    assert calc_sttr(riddle, base=e) != pytest.approx(calc_sttr(riddle))
+    assert isnan(calc_sttr(["a"], base=e))
 
 
 @pytest.mark.parametrize(
@@ -967,11 +969,11 @@ def test_windowed_unhashable_function():
 
 def test_calc_mattr_by_position():
     words = list("abcabdabcdeabcfgabch") * 5
-    expected = calc_mattr(words, 10)
-    assert calc_mattr(pd.Series(words, index=range(99, -1, -1)), 10) == expected
+    expected = calc_mattr(words, window_len=10)
+    assert calc_mattr(pd.Series(words, index=range(99, -1, -1)), window_len=10) == expected
     series = pd.Series(words)
     kept = [word for word in words if word != "a"]
-    assert calc_mattr(series[series != "a"], 10) == calc_mattr(kept, 10)
+    assert calc_mattr(series[series != "a"], window_len=10) == calc_mattr(kept, window_len=10)
 
 
 @pytest.mark.parametrize("container", [deque, lambda words: dict(enumerate(words)).values()])
@@ -997,4 +999,6 @@ def test_words_without_slices(container):
     ] * 5
     for calc in (calc_mtld, calc_mamtld, partial(calc_msttr, segment_len=5)):
         assert calc(container(words)) == calc(words)
-    assert calc_windowed(container(words), calc_ttr, 10) == calc_windowed(words, calc_ttr, 10)
+    assert calc_windowed(container(words), calc_ttr, window_len=10) == calc_windowed(
+        words, calc_ttr, window_len=10
+    )

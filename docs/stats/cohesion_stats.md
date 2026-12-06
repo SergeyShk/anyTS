@@ -1,7 +1,7 @@
 # Cohesion statistics
 
 ``` {.python .signature}
-CohesionStats(source, sents_extractor=None, connectors=None, blank_lines=False)
+CohesionStats(source, *, sents_extractor=None, connectors=None, blank_lines=False)
 ```
 
 <!-- --8<-- [start:CohesionStats] -->
@@ -162,7 +162,7 @@ Every metric is an attribute of the object, computed when it is created; `get_st
 
 <!-- --8<-- [start:calc_overlap] -->
 ``` {.python .signature}
-calc_overlap(sets, adjacent=True)
+calc_overlap(sets, *, adjacent=True)
 ```
 
 The binary overlap of Coh-Metrix (CRFNO1, CRFAO1, CRFSO1 over the adjacent pairs, CRFNOa, CRFAOa, CRFSOa over all of them): the share of the pairs of sentences that share at least one element; `nan` for a text shorter than two sentences.
@@ -188,7 +188,7 @@ $$
 
 <!-- --8<-- [start:calc_proportional_overlap] -->
 ``` {.python .signature}
-calc_proportional_overlap(sets, adjacent=True)
+calc_proportional_overlap(sets, *, adjacent=True)
 ```
 
 The proportional overlap of Coh-Metrix (CRFCWO1, CRFCWOa): the Dice coefficient of a pair of sentences (`dice`) averaged over the pairs; `nan` for a text shorter than two sentences.
@@ -235,7 +235,7 @@ The adjacent overlap of TAACO, by the lemmas of the nouns, of the arguments and 
 
 <!-- --8<-- [start:calc_forward_overlap] -->
 ``` {.python .signature}
-calc_forward_overlap(sets, span=1)
+calc_forward_overlap(sets, *, span=1)
 ```
 
 The share of the elements of a segment repeated in the next ones: the distinct elements of every segment with `span` segments after it that one of these segments holds, over the distinct elements of those segments; `nan` for no more segments than `span` or for segments without elements.
@@ -391,7 +391,7 @@ The methods `get_stats`, `to_dataframe`, `print_stats` and `describe` are those 
 
 <!-- --8<-- [start:calc_overlaps] -->
 ``` {.python .signature}
-calc_overlaps(sets, proportional=True)
+calc_overlaps(sets, *, proportional=True)
 ```
 
 The values of `calc_overlap` and `calc_proportional_overlap` over the adjacent and over all the pairs at once, as an `Overlap` named tuple with the fields `adjacent`, `all`, `prop_adjacent` and `prop_all`; without `proportional` the last two are `nan`. The values over all the pairs come without going through every pair, and none of them depends on the order of the elements in the sets.

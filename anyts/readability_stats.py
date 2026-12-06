@@ -5,6 +5,7 @@ from functools import partial
 from math import floor, isfinite, nan, sqrt
 from numbers import Real
 from statistics import median
+from string import ascii_lowercase
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from .basic_stats import BasicStats, _check_extractors
@@ -219,6 +220,7 @@ class ReadabilityStats(Stats):
     def __init__(
         self,
         source: str | Document | BasicStats,
+        *,
         sents_extractor: SentsExtractor | None = None,
         words_extractor: WordsExtractor | None = None,
         preset: str | None = None,
@@ -249,6 +251,11 @@ class ReadabilityStats(Stats):
             self, source, self.basic_stats_class, sents_extractor, words_extractor, filter_nums
         )
 
+    def _coefficients(self, formula: str) -> dict[str, float]:
+        """Coefficients of a formula of the preset by their names, a, b, c and on: a formula
+        refuses one it has not"""
+        return dict(zip(ascii_lowercase, self.coefficients.get(formula, ()), strict=False))
+
     @property
     def preset(self) -> str:
         return self._preset
@@ -259,7 +266,7 @@ class ReadabilityStats(Stats):
             self.bs.n_syllables,
             self.bs.n_words,
             self.bs.n_sents,
-            *self.coefficients.get("flesch_reading_easy", ()),
+            **self._coefficients("flesch_reading_easy"),
         )
 
     @property
@@ -268,7 +275,7 @@ class ReadabilityStats(Stats):
             self.bs.n_syllables,
             self.bs.n_words,
             self.bs.n_sents,
-            *self.coefficients.get("flesch_kincaid_grade", ()),
+            **self._coefficients("flesch_kincaid_grade"),
         )
 
     @property
@@ -277,7 +284,7 @@ class ReadabilityStats(Stats):
             _word_letters(self.bs),
             self.bs.n_words,
             self.bs.n_sents,
-            *self.coefficients.get("coleman_liau_index", ()),
+            **self._coefficients("coleman_liau_index"),
         )
 
     @property
@@ -286,7 +293,7 @@ class ReadabilityStats(Stats):
             _word_letters(self.bs),
             self.bs.n_words,
             self.bs.n_sents,
-            *self.coefficients.get("automated_readability_index", ()),
+            **self._coefficients("automated_readability_index"),
         )
 
     @property
@@ -294,7 +301,7 @@ class ReadabilityStats(Stats):
         return calc_smog_index(
             self.bs.count_words_by_syllables(self.smog_complex_syl_factor),
             self.bs.n_sents,
-            *self.coefficients.get("smog_index", ()),
+            **self._coefficients("smog_index"),
         )
 
     @property
@@ -303,7 +310,7 @@ class ReadabilityStats(Stats):
             self.bs.count_words_by_syllables(self.smog_complex_syl_factor),
             self.bs.n_words,
             self.bs.n_sents,
-            *self.coefficients.get("gunning_fog_index", ()),
+            **self._coefficients("gunning_fog_index"),
         )
 
     @property
@@ -327,11 +334,17 @@ class ReadabilityStats(Stats):
     @property
     def consensus_grade(self) -> float:
         grades = [getattr(self, stat) for stat in self.grade_stats]
-        return calc_consensus_grade(grades, self.flesch_reading_easy, self.reading_ease_to_grade)
+        return calc_consensus_grade(
+            grades,
+            flesch_reading_easy=self.flesch_reading_easy,
+            to_grade=self.reading_ease_to_grade,
+        )
 
     @property
     def reading_time(self) -> float:
-        return calc_reading_time(_read_words(self.bs), self.reading_speed, messages=self.messages)
+        return calc_reading_time(
+            _read_words(self.bs), wpm=self.reading_speed, messages=self.messages
+        )
 
     def reading_ease_to_grade(self, flesch_reading_easy: float) -> float:
         """
@@ -396,7 +409,9 @@ class ReadabilityStats(Stats):
             raise ParameterError(
                 self.messages["not_grade_formula"].format(stat=stat, grade_stats=grade_stats)
             )
-        return grade_to_age(getattr(self, stat), self.grade_age_levels, self.postgraduate_level)
+        return grade_to_age(
+            getattr(self, stat), levels=self.grade_age_levels, above=self.postgraduate_level
+        )
 
     def describe_level(self, stat: str = "flesch_reading_easy") -> str:
         """
@@ -446,13 +461,13 @@ class ReadabilityStats(Stats):
         if isinstance(value, Real) and not isfinite(value):
             return None
         if stat in ("consensus_grade", *self.grade_stats):
-            return grade_to_age(value, self.grade_age_levels, self.postgraduate_level)
+            return grade_to_age(value, levels=self.grade_age_levels, above=self.postgraduate_level)
         scale = self.level_scale(stat)
         if scale is not None:
             return scale_level(value, scale)
         if stat in self.grade_scales:
             grade = scale_level(value, self.grade_scales[stat])
-            return grade_to_age(grade, self.grade_age_levels, self.postgraduate_level)
+            return grade_to_age(grade, levels=self.grade_age_levels, above=self.postgraduate_level)
         return None
 
     def reading_time_by_speed(self, wpm: float) -> float:
@@ -468,7 +483,7 @@ class ReadabilityStats(Stats):
         Raises:
             ParameterError: If the reading speed is not a positive number
         """
-        return calc_reading_time(_read_words(self.bs), wpm, messages=self.messages)
+        return calc_reading_time(_read_words(self.bs), wpm=wpm, messages=self.messages)
 
     def reading_time_by_norm(self, norm: str) -> tuple[float, ...]:
         """
@@ -490,7 +505,7 @@ class ReadabilityStats(Stats):
                 )
             )
         return tuple(
-            calc_reading_time(_read_words(self.bs), wpm, messages=self.messages)
+            calc_reading_time(_read_words(self.bs), wpm=wpm, messages=self.messages)
             for wpm in self.reading_speed_norms[norm]
         )
 
@@ -555,7 +570,13 @@ def _read_basic_stats(
             filter_nums = getattr(stats, "filter_nums", False)
         # Only when set, so a basic_stats_class without the parameter keeps working
         extra = {"filter_nums": True} if filter_nums else {}
-        make = partial(basic_stats_class, source, sents_extractor, words_extractor, **extra)
+        make = partial(
+            basic_stats_class,
+            source,
+            sents_extractor=sents_extractor,
+            words_extractor=words_extractor,
+            **extra,
+        )
         if sents_extractor is None and words_extractor is None and is_document(source):
             from .document import _shared_value
 
@@ -651,6 +672,7 @@ def calc_flesch_reading_easy(
     n_syllables: int,
     n_words: int,
     n_sents: int,
+    *,
     a: float = 1.015,
     b: float = 84.6,
     c: float = 206.835,
@@ -679,13 +701,18 @@ def calc_flesch_reading_easy(
     Returns:
         float: Value of the index, nan without words or sentences
     """
-    return c - safe_divide(a * n_words, n_sents, nan) - safe_divide(b * n_syllables, n_words, nan)
+    return (
+        c
+        - safe_divide(a * n_words, n_sents, default=nan)
+        - safe_divide(b * n_syllables, n_words, default=nan)
+    )
 
 
 def calc_flesch_kincaid_grade(
     n_syllables: int,
     n_words: int,
     n_sents: int,
+    *,
     a: float = 0.39,
     b: float = 11.8,
     c: float = 15.59,
@@ -715,13 +742,18 @@ def calc_flesch_kincaid_grade(
     Returns:
         float: Value of the grade, nan without words or sentences
     """
-    return safe_divide(a * n_words, n_sents, nan) + safe_divide(b * n_syllables, n_words, nan) - c
+    return (
+        safe_divide(a * n_words, n_sents, default=nan)
+        + safe_divide(b * n_syllables, n_words, default=nan)
+        - c
+    )
 
 
 def calc_coleman_liau_index(
     n_letters: int,
     n_words: int,
     n_sents: int,
+    *,
     a: float = 0.0588,
     b: float = 0.296,
     c: float = 15.8,
@@ -751,8 +783,8 @@ def calc_coleman_liau_index(
         float: Value of the index, nan without words
     """
     return (
-        safe_divide(a * n_letters, n_words, nan) * 100
-        - safe_divide(b * n_sents, n_words, nan) * 100
+        safe_divide(a * n_letters, n_words, default=nan) * 100
+        - safe_divide(b * n_sents, n_words, default=nan) * 100
         - c
     )
 
@@ -761,6 +793,7 @@ def calc_automated_readability_index(
     n_letters: int,
     n_words: int,
     n_sents: int,
+    *,
     a: float = 4.71,
     b: float = 0.5,
     c: float = 21.43,
@@ -789,11 +822,15 @@ def calc_automated_readability_index(
     Returns:
         float: Value of the index, nan without words or sentences
     """
-    return safe_divide(a * n_letters, n_words, nan) + safe_divide(b * n_words, n_sents, nan) - c
+    return (
+        safe_divide(a * n_letters, n_words, default=nan)
+        + safe_divide(b * n_words, n_sents, default=nan)
+        - c
+    )
 
 
 def calc_smog_index(
-    n_complex: int, n_sents: int, a: float = 1.043, b: float = 30, c: float = 3.1291
+    n_complex: int, n_sents: int, *, a: float = 1.043, b: float = 30, c: float = 3.1291
 ) -> float:
     """
     Computing the SMOG index
@@ -829,10 +866,10 @@ def calc_smog_index(
         check_integer(count, what)
         if count < 0:
             raise ParameterError(f"The {what} cannot be negative")
-    return a * sqrt(safe_divide(b * n_complex, n_sents, nan)) + c
+    return a * sqrt(safe_divide(b * n_complex, n_sents, default=nan)) + c
 
 
-def calc_gunning_fog_index(n_complex: int, n_words: int, n_sents: int, a: float = 0.4) -> float:
+def calc_gunning_fog_index(n_complex: int, n_words: int, n_sents: int, *, a: float = 0.4) -> float:
     """
     Computing the Gunning fog index
 
@@ -854,7 +891,10 @@ def calc_gunning_fog_index(n_complex: int, n_words: int, n_sents: int, a: float 
     Returns:
         float: Value of the index, nan without words or sentences
     """
-    return a * (safe_divide(n_words, n_sents, nan) + safe_divide(100 * n_complex, n_words, nan))
+    return a * (
+        safe_divide(n_words, n_sents, default=nan)
+        + safe_divide(100 * n_complex, n_words, default=nan)
+    )
 
 
 def calc_lix(n_long_words: int, n_words: int, n_sents: int) -> float:
@@ -879,7 +919,9 @@ def calc_lix(n_long_words: int, n_words: int, n_sents: int) -> float:
     Returns:
         float: Value of the index, nan without words or sentences
     """
-    return safe_divide(n_words, n_sents, nan) + safe_divide(100 * n_long_words, n_words, nan)
+    return safe_divide(n_words, n_sents, default=nan) + safe_divide(
+        100 * n_long_words, n_words, default=nan
+    )
 
 
 def calc_rix(n_long_words: int, n_sents: int) -> float:
@@ -903,7 +945,7 @@ def calc_rix(n_long_words: int, n_sents: int) -> float:
     Returns:
         float: Value of the index, nan without sentences
     """
-    return safe_divide(n_long_words, n_sents, nan)
+    return safe_divide(n_long_words, n_sents, default=nan)
 
 
 def calc_mu_index(c_letters: Mapping[int, int]) -> float:
@@ -947,6 +989,7 @@ def calc_mu_index(c_letters: Mapping[int, int]) -> float:
 
 def flesch_reading_easy_to_grade(
     flesch_reading_easy: float,
+    *,
     grades: Iterable[tuple[float, float]] = READING_EASE_GRADES,
     below: float = 13,
 ) -> float:
@@ -983,6 +1026,7 @@ def flesch_reading_easy_to_grade(
 
 def calc_consensus_grade(
     grades: Iterable[float],
+    *,
     flesch_reading_easy: float | None = None,
     to_grade: Callable[[float], float] = flesch_reading_easy_to_grade,
 ) -> float:
@@ -1026,6 +1070,7 @@ def calc_consensus_grade(
 
 def grade_to_age(
     grade: float,
+    *,
     levels: Iterable[tuple[int, int, str, str]] = GRADE_AGE_LEVELS,
     above: tuple[str, str] = POSTGRADUATE_LEVEL,
 ) -> str:
@@ -1066,7 +1111,7 @@ def grade_to_age(
 
 
 def calc_reading_time(
-    n_words: int, wpm: float = READING_SPEED_WPM, *, messages: Mapping[str, str] = MESSAGES
+    n_words: int, *, wpm: float = READING_SPEED_WPM, messages: Mapping[str, str] = MESSAGES
 ) -> float:
     """
     Computing the reading time of a text

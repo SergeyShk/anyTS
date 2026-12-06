@@ -310,13 +310,13 @@ class SyntaxStats(Stats):
         sent_maxima = [max(sent) for sent in distances if sent]
         self.max_dependency_distance = safe_mean(sent_maxima)
         self.p_adjacent_dependencies = safe_divide(
-            sum(1 for distance in all_distances if distance == 1), len(all_distances), nan
+            sum(1 for distance in all_distances if distance == 1), len(all_distances), default=nan
         )
         self.tree_depth = fmean(depths)
         self.leaves_per_sent = self.n_leaves / self.n_sents
         self.subtrees_per_sent = self.n_subtrees / self.n_sents
         self.nodes_per_leaf = fmean(
-            safe_divide(len(sent), n_leaves, nan)
+            safe_divide(len(sent), n_leaves, default=nan)
             for sent, n_leaves in zip(sents, leaves, strict=True)
         )
         roots = [
@@ -324,32 +324,34 @@ class SyntaxStats(Stats):
         ]
         self.words_before_root = safe_mean([i for i in roots if i is not None])
         self.verb_valency = safe_divide(
-            sum(_calc_valency(word) for word in finite_verbs), len(finite_verbs), nan
+            sum(_calc_valency(word) for word in finite_verbs), len(finite_verbs), default=nan
         )
         self.coordination_chains_per_sent = self.n_coordination_chains / self.n_sents
         self.mean_coordination_chain_len = safe_mean(chains)
         self.clauses_per_sent = self.n_clauses / self.n_sents
-        self.mean_clause_len = safe_divide(self.n_words, self.n_clauses, nan)
+        self.mean_clause_len = safe_divide(self.n_words, self.n_clauses, default=nan)
         self.subordinate_clauses_per_sent = self.n_subordinate_clauses / self.n_sents
         self.p_complex_sents = self.n_complex_sents / self.n_sents
         self.infinitive_clauses_per_sent = self.n_infinitive_clauses / self.n_sents
         self.modifiers_per_noun = safe_divide(
-            sum(_count_noun_modifiers(word) for word in nouns), self.n_nouns, nan
+            sum(_count_noun_modifiers(word) for word in nouns), self.n_nouns, default=nan
         )
         self.participle_clauses_per_sent = self.n_participle_clauses / self.n_sents
         self.mean_participle_clause_len = safe_mean(participle_clauses)
-        self.p_passive = safe_divide(self.n_passive, self.n_verbs, nan)
-        self.p_agentless_passive = safe_divide(self.n_agentless_passive, self.n_passive, nan)
+        self.p_passive = safe_divide(self.n_passive, self.n_verbs, default=nan)
+        self.p_agentless_passive = safe_divide(
+            self.n_agentless_passive, self.n_passive, default=nan
+        )
         self.infinitives_per_sent = self.n_infinitives / self.n_sents
         self.negations_per_sent = self.n_negations / self.n_sents
         self.split_predicates_per_sent = self.n_split_predicates / self.n_sents
         self.p_preverbal_subjects = safe_divide(
-            self.n_preverbal_subjects, self.n_nominal_subjects, nan
+            self.n_preverbal_subjects, self.n_nominal_subjects, default=nan
         )
         self.p_preverbal_objects = safe_divide(
-            self.n_preverbal_objects, self.n_nominal_objects, nan
+            self.n_preverbal_objects, self.n_nominal_objects, default=nan
         )
-        self.noun_verb_ratio = safe_divide(self.n_nouns, self.n_verbs, nan)
+        self.noun_verb_ratio = safe_divide(self.n_nouns, self.n_verbs, default=nan)
         del self._climbs
 
     @cached_property
@@ -463,15 +465,15 @@ class SyntaxStats(Stats):
         """Whether an infinitive conjunct makes one predicate with its head by the language check,
         a part of the verb phrase of the first conjunct a model attaches as conj (must leave),
         no member of a coordination"""
-        return _predicate_form(word, self.verb_form) == "Inf" and self.is_infinitive_periphrasis(
-            word
-        )
+        return _predicate_form(
+            word, verb_form=self.verb_form
+        ) == "Inf" and self.is_infinitive_periphrasis(word)
 
     def _is_attributive(self, word: TreeWord, firsts: Mapping[int, TreeWord | None]) -> bool:
         """Whether a non-finite verb form is an attribute of a noun: under amod or acl, or
         coordinated to one, without an auxiliary or a copula, which L2SCA takes for a part of
         the noun phrase; one with a subject of its own stays a predicate (is_predicate)"""
-        if _predicate_form(word, self.verb_form) not in NONFINITE_CLAUSE_FORMS:
+        if _predicate_form(word, verb_form=self.verb_form) not in NONFINITE_CLAUSE_FORMS:
             return False
         first = firsts[word.index]
         return _base_dep(first if first is not None else word) in ("acl", "amod") and not any(
@@ -508,27 +510,27 @@ class SyntaxStats(Stats):
 
     @property
     def mean_t_unit_len(self) -> float:
-        return safe_divide(self.n_words, self.n_t_units, nan)
+        return safe_divide(self.n_words, self.n_t_units, default=nan)
 
     @property
     def clauses_per_t_unit(self) -> float:
-        return safe_divide(self.n_l2sca_clauses, self.n_t_units, nan)
+        return safe_divide(self.n_l2sca_clauses, self.n_t_units, default=nan)
 
     @property
     def p_complex_t_units(self) -> float:
-        return safe_divide(self.n_complex_t_units, self.n_t_units, nan)
+        return safe_divide(self.n_complex_t_units, self.n_t_units, default=nan)
 
     @property
     def verb_phrases_per_t_unit(self) -> float:
-        return safe_divide(self.n_verb_phrases, self.n_t_units, nan)
+        return safe_divide(self.n_verb_phrases, self.n_t_units, default=nan)
 
     @property
     def coordinate_phrases_per_clause(self) -> float:
-        return safe_divide(self.n_coordinate_phrases, self.n_l2sca_clauses, nan)
+        return safe_divide(self.n_coordinate_phrases, self.n_l2sca_clauses, default=nan)
 
     @property
     def complex_nominals_per_clause(self) -> float:
-        return safe_divide(self.n_complex_nominals, self.n_l2sca_clauses, nan)
+        return safe_divide(self.n_complex_nominals, self.n_l2sca_clauses, default=nan)
 
     @cached_property
     def _prep_chains(self) -> list[int]:
@@ -711,7 +713,7 @@ class SyntaxStats(Stats):
         Returns:
             bool: Result of the check
         """
-        return _is_participle_clause(word, self.verb_form)
+        return _is_participle_clause(word, verb_form=self.verb_form)
 
     def is_passive(self, word: TreeWord) -> bool:
         """
@@ -968,7 +970,7 @@ def _mean_edit_distance(sents: Sequence[Sequence[Hashable]]) -> float:
     """Mean edit distance of the adjacent sentences, without the checks"""
     return safe_mean(
         [
-            safe_divide(_edit_distance(first, second), max(len(first), len(second)), 0.0)
+            safe_divide(_edit_distance(first, second), max(len(first), len(second)), default=0.0)
             for first, second in pairwise(sents)
         ]
     )
@@ -1331,7 +1333,7 @@ def _word_parents(words: Sequence[TreeWord]) -> list[int | None]:
 
 
 @_takes_word
-def predicate_form(word: TreeWord, verb_form: Callable[[TreeWord], str] | None = None) -> str:
+def predicate_form(word: TreeWord, *, verb_form: Callable[[TreeWord], str] | None = None) -> str:
     """
     Getting the verb form of a predicate
 
@@ -1476,7 +1478,7 @@ def _chain_sizes(nodes: Iterable[int], links: Iterable[tuple[int, int]]) -> list
 
 
 @_takes_word
-def is_predicate(word: TreeWord, verb_form: Callable[[TreeWord], str] | None = None) -> bool:
+def is_predicate(word: TreeWord, *, verb_form: Callable[[TreeWord], str] | None = None) -> bool:
     """
     Checking whether a word can be the predicate of its clause
 
@@ -1519,7 +1521,7 @@ _is_predicate = unchecked(is_predicate)
 
 @_takes_word
 def is_participle_clause(
-    word: TreeWord, verb_form: Callable[[TreeWord], str] | None = None
+    word: TreeWord, *, verb_form: Callable[[TreeWord], str] | None = None
 ) -> bool:
     """
     Checking whether a word heads a participial clause
@@ -1587,6 +1589,7 @@ _is_parenthetical_parataxis = unchecked(is_parenthetical_parataxis)
 @_takes_word
 def is_clause_head(
     word: TreeWord,
+    *,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None = None,
     verb_form: Callable[[TreeWord], str] | None = None,
 ) -> bool:
@@ -1668,7 +1671,7 @@ def _climb_to_clause(
         head = word.head
         if head is None:
             return True, False
-        form = _predicate_form(word, verb_form)
+        form = _predicate_form(word, verb_form=verb_form)
         if form in NONFINITE_CLAUSE_FORMS:
             return False, False
         dep = _base_dep(word)
@@ -1697,15 +1700,15 @@ def _climb_to_clause(
             if dep not in CLAUSE_DEPS:
                 return False, False
             if dep == "parataxis":
-                return _is_predicate(word, verb_form) and not _is_parenthetical_parataxis(
-                    word
-                ), False
+                return _is_predicate(
+                    word, verb_form=verb_form
+                ) and not _is_parenthetical_parataxis(word), False
             if dep == "csubj" and form == "Inf" and is_infinitive_periphrasis:
                 return not is_infinitive_periphrasis(word), False
             if (
                 dep in ("acl", "advcl")
                 and word.deprel != "acl:relcl"
-                and not _is_predicate(word, verb_form)
+                and not _is_predicate(word, verb_form=verb_form)
             ):
                 return False, False
             return not (dep == "acl" and form == "Inf"), False
@@ -1714,7 +1717,7 @@ def _climb_to_clause(
             # chain with a predicate of a subject of its own (he must leave and she stayed)
             if not own:
                 return False, False
-        elif not _is_predicate(word, verb_form):
+        elif not _is_predicate(word, verb_form=verb_form):
             return False, False
         own = own or (form != "Inf" and not _shares_subject(word))
         seen.add(word.index)
@@ -1725,6 +1728,7 @@ def _climb_to_clause(
 @_takes_word
 def is_infinitive_clause(
     word: TreeWord,
+    *,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None = None,
     is_clause_head: Callable[[TreeWord], bool] | None = None,
     verb_form: Callable[[TreeWord], str] | None = None,
@@ -1800,7 +1804,7 @@ def _is_infinitive_complement(
     verb_form: Callable[[TreeWord], str] | None,
 ) -> bool:
     """Infinitive under xcomp that makes no periphrasis with its head"""
-    if _base_dep(word) != "xcomp" or _predicate_form(word, verb_form) != "Inf":
+    if _base_dep(word) != "xcomp" or _predicate_form(word, verb_form=verb_form) != "Inf":
         return False
     return not (is_infinitive_periphrasis is not None and is_infinitive_periphrasis(word))
 
@@ -1826,7 +1830,10 @@ def _completed_word(
         and completed.head is not None
         and completed.index not in seen
         and (
-            (_base_dep(completed) == "xcomp" and _predicate_form(completed, verb_form) != "Fin")
+            (
+                _base_dep(completed) == "xcomp"
+                and _predicate_form(completed, verb_form=verb_form) != "Fin"
+            )
             or (
                 is_infinitive_periphrasis is not None
                 and _base_dep(completed) in ("conj", "csubj")
@@ -1860,14 +1867,14 @@ def _in_periphrasis(
     """Whether an infinitive makes one predicate with its head (is_infinitive_periphrasis),
     itself or through the infinitive conjuncts above it, or a finite form under xcomp does,
     as is_clause_head asks"""
-    if _base_dep(word) == "xcomp" and _predicate_form(word, verb_form) == "Fin":
+    if _base_dep(word) == "xcomp" and _predicate_form(word, verb_form=verb_form) == "Fin":
         return is_infinitive_periphrasis(word)
     seen = set()
     current: TreeWord | None = word
     while (
         current is not None
         and current.index not in seen
-        and _predicate_form(current, verb_form) == "Inf"
+        and _predicate_form(current, verb_form=verb_form) == "Inf"
     ):
         dep = _base_dep(current)
         if dep in ("xcomp", "csubj", "conj") and is_infinitive_periphrasis(current):
@@ -1882,6 +1889,7 @@ def _in_periphrasis(
 @_takes_word
 def is_subordinate_clause_head(
     word: TreeWord,
+    *,
     is_clause_head: Callable[[TreeWord], bool] | None = None,
     verb_form: Callable[[TreeWord], str] | None = None,
     subordinating_marks: Collection[str] = (),
@@ -1942,16 +1950,16 @@ def _subordinate_clause_head(
     if _is_root(word) or not is_clause_head(word):
         return False
     first, dep = _clause_relation(word, is_marked, verb_form, climbs)
-    if _predicate_form(word, verb_form) == "Inf":
+    if _predicate_form(word, verb_form=verb_form) == "Inf":
         return False
-    if _predicate_form(first, verb_form) == "Inf":
+    if _predicate_form(first, verb_form=verb_form) == "Inf":
         # A finite conjunct with a subject of its own, which a model attaches to an infinitive,
         # takes the kind of the clause the chain of infinitives completes
         owner = None if _shares_subject(word) else _infinitive_owner(first, verb_form)
         if owner is None:
             return False
         first, dep = _clause_relation(owner, is_marked, verb_form, climbs)
-        if _predicate_form(first, verb_form) == "Inf":
+        if _predicate_form(first, verb_form=verb_form) == "Inf":
             return False
     return dep == "xcomp" or (not _is_root(first) and dep in SUBORDINATE_CLAUSE_DEPS)
 
@@ -1959,6 +1967,7 @@ def _subordinate_clause_head(
 @_takes_word
 def is_infinitive_clause_head(
     word: TreeWord,
+    *,
     is_clause_head: Callable[[TreeWord], bool] | None = None,
     verb_form: Callable[[TreeWord], str] | None = None,
     subordinating_marks: Collection[str] = (),
@@ -2014,7 +2023,7 @@ def _infinitive_clause_head(
     if _is_root(word) or not is_clause_head(word):
         return False
     _, dep = _clause_relation(word, is_marked, verb_form, climbs)
-    return _predicate_form(word, verb_form) == "Inf" and (
+    return _predicate_form(word, verb_form=verb_form) == "Inf" and (
         dep == "xcomp" or dep in SUBORDINATE_CLAUSE_DEPS
     )
 
@@ -2025,7 +2034,7 @@ def _infinitive_owner(
     """Word a chain of infinitives completes: the first word above an infinitive that is no
     infinitive, or the head of the sentence; None in a loop"""
     seen = {word.index}
-    while _predicate_form(word, verb_form) == "Inf" and word.head is not None:
+    while _predicate_form(word, verb_form=verb_form) == "Inf" and word.head is not None:
         word = word.head
         if word.index in seen:
             return None
@@ -2114,7 +2123,7 @@ def _inherits_mark(word: TreeWord, verb_form: Callable[[TreeWord], str] | None) 
     he was tired and she slept) - its child, or a child of the clause it hangs on between the two,
     as ClearNLP attaches it; one sharing the subject or without a conjunction may be a predicate
     of the main clause a model attaches to the marked one"""
-    if _predicate_form(word, verb_form) == "Inf":
+    if _predicate_form(word, verb_form=verb_form) == "Inf":
         return True
     if _shares_subject(word):
         return False
@@ -2136,7 +2145,7 @@ def _has_mark(word: TreeWord, is_subordinating_mark: Callable[[TreeWord], bool])
 
 
 @_takes_word
-def is_subordinating_mark(word: TreeWord, subordinating_marks: Collection[str] = ()) -> bool:
+def is_subordinating_mark(word: TreeWord, *, subordinating_marks: Collection[str] = ()) -> bool:
     """
     Checking whether a mark is a subordinating conjunction
 
@@ -2164,8 +2173,9 @@ def is_subordinating_mark(word: TreeWord, subordinating_marks: Collection[str] =
         ...     head=[0, 5, 2, 5, 1], deprel=["root", "mark", "fixed", "nsubj", "parataxis"]
         ... )
         >>> so = get_tree(document).words[1]
-        >>> is_subordinating_mark(so, {"so that"}), is_subordinating_mark(so, {"so"})
-        (True, False)
+        >>> marks = ({"so that"}, {"so"})
+        >>> [is_subordinating_mark(so, subordinating_marks=found) for found in marks]
+        [True, False]
     """
     check_words(subordinating_marks, "subordinating_marks", ordered=False)
     return _is_subordinating_mark(word, subordinating_marks)

@@ -20,9 +20,9 @@ if TYPE_CHECKING:
 def dispersion_plot(
     words: Sequence[str],
     targets: Sequence[str],
+    *,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -83,12 +83,12 @@ def dispersion_plot(
 def keyness_plot(
     positive: Iterable[Keyword],
     negative: Iterable[Keyword] = (),
+    *,
     top_n: int = 20,
     labels: tuple[str, str] | Mapping[str, str] | None = None,
     field: str = "score",
     log: bool = False,
     ax: Axes | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -190,8 +190,8 @@ def _bars(
 
 def collocation_network(
     collocations: Iterable[Collocation],
-    top_n: int | None = None,
     *,
+    top_n: int | None = None,
     messages: Mapping[str, str] | None = None,
 ) -> Graph:
     """

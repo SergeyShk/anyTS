@@ -1,7 +1,7 @@
 # Phonetic statistics
 
 ``` {.python .signature}
-PhonStats(source, words_extractor=None, window_len=3)
+PhonStats(source, *, words_extractor=None, window_len=3)
 ```
 
 <!-- --8<-- [start:PhonStats] -->
@@ -148,7 +148,7 @@ $$
 
 <!-- --8<-- [start:consonant_clusters] -->
 ``` {.python .signature}
-consonant_clusters(sounds, consonants, skipped=())
+consonant_clusters(sounds, consonants, *, skipped=())
 ```
 
 The lengths of the consonant clusters of a word in order: a cluster is a run of consonants, a single one included; a sound of `skipped` neither counts nor breaks the run, any other sound breaks it.
@@ -171,7 +171,7 @@ The lengths of the consonant clusters of a word in order: a cluster is a run of 
 
 <!-- --8<-- [start:count_hiatus] -->
 ``` {.python .signature}
-count_hiatus(sounds, vowels, glides=())
+count_hiatus(sounds, vowels, *, glides=())
 ```
 
 The number of the hiatuses of a word by its vowels in a row: a run of two vowels or more is one hiatus; a vowel of `glides` after a vowel makes none.
@@ -255,7 +255,7 @@ $$
 
 <!-- --8<-- [start:calc_repetition_index] -->
 ``` {.python .signature}
-calc_repetition_index(words, window_len, features=None)
+calc_repetition_index(words, window_len, *, features=None)
 ```
 
 The repetition index: the number of windows of `window_len` neighbouring words where a feature (a letter or a sound) occurs in two words or more, summed over the features, divided by the number expected if the words stood in random order. A window of shuffled words is a sample without replacement, so for a feature found in \(K\) of the \(N\) words, a window of \(w\) words holds it in two words or more with the hypergeometric probability
@@ -303,7 +303,7 @@ The functions know no language: a word is given as its letters (the characters o
     cv_pattern("strong", vowels, consonants)
     consonant_clusters("strength", consonants)
     count_hiatus("cooperation", vowels)
-    calc_repetition_index(["sea", "sun", "gas", "fog", "box", "hat"], 2, {"s"})
+    calc_repetition_index(["sea", "sun", "gas", "fog", "box", "hat"], 2, features={"s"})
     ```
 
 === "Result"
