@@ -9,6 +9,7 @@ nav:
       - Installation: installation.md
       - Document model: document.md
       - Exceptions: exceptions.md
+      - Versions and compatibility: versions.md
       - Authors: authors.md
     - Extraction:
       - Sentence extraction: extractors/sentences.md
