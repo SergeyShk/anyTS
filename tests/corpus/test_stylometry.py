@@ -341,7 +341,10 @@ def test_rolling_delta_with_statistics():
 
 def test_rolling_delta_errors():
     text = corpus["A"]
-    with pytest.raises(ParameterError, match=r"^Unknown variant of Delta: manhattan$"):
+    with pytest.raises(
+        ParameterError,
+        match=r"^Unknown variant of Delta: manhattan\. Available variants: \('burrows', ",
+    ):
         rolling_delta(corpus, text, window=8, step=3, variant="manhattan")
     for window, step, message in (
         (0, 1, r"^The window must be greater than 0$"),

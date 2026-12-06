@@ -94,7 +94,7 @@ Every metric is an attribute of the object, computed when it is created, and `ge
 | [`p_voiceless`](#sound_shares) | Share of the voiceless obstruents among the sounds of the classes | 0-1, `nan` without sounds | More voiceless obstruents |
 | [`consonant_vowel_ratio`](#consonant_vowel_ratio) | Ratio of the consonants to the vowels | 0 and above, `nan` without vowels | Denser consonants |
 | [`p_heavy_clusters`](#consonant_clusters) | Share of the clusters of three consonants or more | 0-1, `nan` without clusters | Heavier clusters |
-| [`p_hiatus`](#hiatus) | Hiatuses of `word_hiatus` per word | 0 and above, `nan` without sounds | More vowels in a row |
+| [`hiatuses_per_word`](#hiatus) | Hiatuses of `word_hiatus` per word | 0 and above, `nan` without sounds | More vowels in a row |
 | [`p_junction_hiatus`](#junctions) | Share of the junctions of words with a vowel on both sides | 0-1, `nan` without junctions | More vowels meeting between the words |
 | [`p_junction_clusters`](#junctions) | Share of the junctions of words with `JUNCTION_CLUSTER_LEN` (4) consonants or more in a row | 0-1, `nan` without junctions | More consonants meeting between the words |
 | [`cv_entropy`](#cv_entropy) | Shannon entropy of the CV patterns of the words, in bits | 0 and above, `nan` without sounds | More varied shapes of the words |
@@ -166,7 +166,7 @@ The lengths of the consonant clusters of a word in order: a cluster is a run of 
 
 ### Hiatuses { #hiatus }
 
-`p_hiatus`
+`hiatuses_per_word`
 { .metric-meta }
 
 <!-- --8<-- [start:count_hiatus] -->

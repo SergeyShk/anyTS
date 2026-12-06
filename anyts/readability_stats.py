@@ -66,7 +66,7 @@ class ReadabilityStats(Stats):
         coefficients (dict[str, tuple[float, ...]]): Coefficients of the preset by
             formula, a copy that can be changed for one object; a formula missing
             from it takes the defaults of its function
-        flesch_reading_easy (float): Flesch reading ease
+        flesch_reading_ease (float): Flesch reading ease
         flesch_kincaid_grade (float): Flesch-Kincaid grade
         coleman_liau_index (float): Coleman-Liau index
         automated_readability_index (float): Automated readability index
@@ -88,7 +88,7 @@ class ReadabilityStats(Stats):
         reading_time_by_norm: Reading times at the speeds of a norm
 
     Class attributes:
-        filter_nums (bool): Whether the numbers are left out by default, False
+        filter_nums (bool): Whether the numbers are left out by default, True
         basic_stats_class (type[BasicStats]): Basic statistics of a string or a Document;
             without it the source must be a BasicStats object
         presets (dict[str, dict[str, tuple[float, ...]]]): Coefficients of the formulas
@@ -146,13 +146,13 @@ class ReadabilityStats(Stats):
     default_preset: ClassVar[str] = "original"
     grade_stats: ClassVar[tuple[str, ...]] = READABILITY_GRADE_STATS
     stats_desc: ClassVar[Mapping[str, str]] = READABILITY_STATS_DESC
-    filter_nums: ClassVar[bool] = False
+    filter_nums: ClassVar[bool] = True
     stats_headers: ClassVar[tuple[str, str]] = ("Metric", "Value")
     smog_complex_syl_factor: ClassVar[int] = SMOG_COMPLEX_SYL_FACTOR
     lix_long_word_letter_factor: ClassVar[int] = LIX_LONG_WORD_LETTER_FACTOR
     grade_age_levels: ClassVar[tuple[tuple[int, int, str, str], ...]] = GRADE_AGE_LEVELS
     level_scales: ClassVar[Mapping[str, tuple[tuple[float, str], ...]]] = {
-        "flesch_reading_easy": READING_EASE_LEVELS,
+        "flesch_reading_ease": READING_EASE_LEVELS,
         "lix": LIX_LEVELS,
         "rix": RIX_LEVELS,
     }
@@ -261,12 +261,12 @@ class ReadabilityStats(Stats):
         return self._preset
 
     @property
-    def flesch_reading_easy(self) -> float:
-        return calc_flesch_reading_easy(
+    def flesch_reading_ease(self) -> float:
+        return calc_flesch_reading_ease(
             self.bs.n_syllables,
             self.bs.n_words,
             self.bs.n_sents,
-            **self._coefficients("flesch_reading_easy"),
+            **self._coefficients("flesch_reading_ease"),
         )
 
     @property
@@ -336,7 +336,7 @@ class ReadabilityStats(Stats):
         grades = [getattr(self, stat) for stat in self.grade_stats]
         return calc_consensus_grade(
             grades,
-            flesch_reading_easy=self.flesch_reading_easy,
+            flesch_reading_ease=self.flesch_reading_ease,
             to_grade=self.reading_ease_to_grade,
         )
 
@@ -346,7 +346,7 @@ class ReadabilityStats(Stats):
             _read_words(self.bs), wpm=self.reading_speed, messages=self.messages
         )
 
-    def reading_ease_to_grade(self, flesch_reading_easy: float, /) -> float:
+    def reading_ease_to_grade(self, flesch_reading_ease: float, /) -> float:
         """
         Converting the Flesch reading ease into years of schooling
 
@@ -355,7 +355,7 @@ class ReadabilityStats(Stats):
             preset in preset_reading_ease_grades, else of reading_ease_grades
 
         Arguments:
-            flesch_reading_easy (float): Value of the reading ease
+            flesch_reading_ease (float): Value of the reading ease
 
         Returns:
             float: Years of schooling
@@ -364,10 +364,10 @@ class ReadabilityStats(Stats):
             ParameterError: If the reading ease is not a finite number
         """
         check_number(
-            flesch_reading_easy, "flesch_reading_easy", message=self.messages["number_param"]
+            flesch_reading_ease, "flesch_reading_ease", message=self.messages["number_param"]
         )
         grades = self.preset_reading_ease_grades.get(self.preset, self.reading_ease_grades)
-        return scale_level(flesch_reading_easy, grades)
+        return scale_level(flesch_reading_ease, grades)
 
     def level_scale(self, stat: str, /) -> tuple[tuple[float, str], ...] | None:
         """
@@ -413,7 +413,7 @@ class ReadabilityStats(Stats):
             getattr(self, stat), levels=self.grade_age_levels, above=self.postgraduate_level
         )
 
-    def describe_level(self, stat: str = "flesch_reading_easy") -> str:
+    def describe_level(self, stat: str = "flesch_reading_ease") -> str:
         """
         Getting the band of the interpretation scale of a metric
 
@@ -668,7 +668,7 @@ def _check_levels(levels: object, above: object, what: str) -> list[tuple[int, i
     return stages
 
 
-def calc_flesch_reading_easy(
+def calc_flesch_reading_ease(
     n_syllables: int,
     n_words: int,
     n_sents: int,
@@ -987,8 +987,8 @@ def calc_mu_index(c_letters: Mapping[int, int]) -> float:
     return mean / variance * 100
 
 
-def flesch_reading_easy_to_grade(
-    flesch_reading_easy: float,
+def flesch_reading_ease_to_grade(
+    flesch_reading_ease: float,
     *,
     grades: Iterable[tuple[float, float]] = READING_EASE_GRADES,
     below: float = 13,
@@ -1004,7 +1004,7 @@ def flesch_reading_easy_to_grade(
         below 30 - 13
 
     Arguments:
-        flesch_reading_easy (float): Value of the reading ease
+        flesch_reading_ease (float): Value of the reading ease
         grades (list[tuple[float, float]]): Lower bounds and their grades in
             descending order of the bounds
         below (float): Grade below the last bound
@@ -1016,10 +1016,10 @@ def flesch_reading_easy_to_grade(
         ParameterError: If the reading ease or the grade below is not a finite number,
             or the grades are not a scale of finite grades (scale_level)
     """
-    check_number(flesch_reading_easy, "reading ease")
+    check_number(flesch_reading_ease, "reading ease")
     check_number(below, "grade below the last bound")
     for threshold, grade in _check_grades(grades, "scale of the grades"):
-        if flesch_reading_easy >= threshold:
+        if flesch_reading_ease >= threshold:
             return grade
     return below
 
@@ -1027,8 +1027,8 @@ def flesch_reading_easy_to_grade(
 def calc_consensus_grade(
     grades: Iterable[float],
     *,
-    flesch_reading_easy: float | None = None,
-    to_grade: Callable[[float], float] = flesch_reading_easy_to_grade,
+    flesch_reading_ease: float | None = None,
+    to_grade: Callable[[float], float] = flesch_reading_ease_to_grade,
 ) -> float:
     """
     Computing the consensus grade
@@ -1040,7 +1040,7 @@ def calc_consensus_grade(
 
     Arguments:
         grades (list[float]): Values of the grade formulas
-        flesch_reading_easy (float): Value of the reading ease
+        flesch_reading_ease (float): Value of the reading ease
         to_grade (Callable): Conversion of the reading ease into years of schooling
 
     Returns:
@@ -1060,9 +1060,9 @@ def calc_consensus_grade(
     for grade in grades:
         check_number(grade, "grade")
         values.append(float(floor(grade + 0.5)))
-    if flesch_reading_easy is not None:
-        check_number(flesch_reading_easy, "reading ease")
-        values.append(to_grade(flesch_reading_easy))
+    if flesch_reading_ease is not None:
+        check_number(flesch_reading_ease, "reading ease")
+        values.append(to_grade(flesch_reading_ease))
     if not values:
         raise ParameterError("The list of grade formulas is empty")
     return float(median(values))

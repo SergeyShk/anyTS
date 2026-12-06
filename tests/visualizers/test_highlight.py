@@ -149,7 +149,9 @@ def test_layers_unknown_column():
 def test_layers_selection():
     assert Marks(text, layers=["stopwords", "long_sents"]).layers == ("long_sents", "stopwords")
     assert Marks(text, layers=(layer for layer in ["stopwords"])).layers == ("stopwords",)
-    with pytest.raises(ParameterError, match=r"^Unknown layer of the highlighting: rhymes$"):
+    with pytest.raises(
+        ParameterError, match=r"^Unknown layer of the highlighting: rhymes\. Available layers: \("
+    ):
         Marks(text, layers=["stopwords", "rhymes"])
     with pytest.raises(ParameterError, match=r"^Unknown layer"):
         Marks(text, layers=[["stopwords"]])

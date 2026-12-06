@@ -360,7 +360,9 @@ class HighlightedText:
             raise ParameterError(messages["layers_type"]) from e
         for layer in layers:
             if not isinstance(layer, str) or layer not in cls.layers_desc:
-                raise ParameterError(messages["unknown_layer"].format(layer=layer))
+                raise ParameterError(
+                    messages["unknown_layer"].format(layer=layer, available=tuple(cls.layers_desc))
+                )
             if layer not in available:
                 needs = list(
                     dict.fromkeys(

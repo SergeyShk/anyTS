@@ -79,7 +79,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         p_vowels, p_sonorants, p_voiced, p_voiceless (float): Shares of the sounds
         consonant_vowel_ratio (float): Ratio of the consonants to the vowels
         p_heavy_clusters (float): Share of the clusters of three consonants or more
-        p_hiatus (float): Hiatuses per word
+        hiatuses_per_word (float): Hiatuses per word
         p_junction_hiatus (float): Share of the junctions of words with a vowel on both sides
         p_junction_clusters (float): Share of the junctions of words with
             JUNCTION_CLUSTER_LEN consonants or more in a row from both words
@@ -208,7 +208,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
             default=nan,
         )
         n_hiatus = sum(self.word_hiatus(word) * count for word, count in counts.items())
-        self.p_hiatus = n_hiatus / len(words) if n_sounds else nan
+        self.hiatuses_per_word = n_hiatus / len(words) if n_sounds else nan
         n_junctions, n_junction_hiatus, n_junction_clusters = self._junctions(document, consonants)
         self.p_junction_hiatus = safe_divide(n_junction_hiatus, n_junctions, default=nan)
         self.p_junction_clusters = safe_divide(n_junction_clusters, n_junctions, default=nan)

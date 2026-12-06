@@ -84,7 +84,7 @@ def test_metrics(stats):
     assert stats.c_clusters == {1: 7, 2: 4, 3: 1}
     assert stats.p_heavy_clusters == 1 / 12
     # poet and stream, one hiatus each
-    assert stats.p_hiatus == 2 / 9
+    assert stats.hiatuses_per_word == 2 / 9
     patterns = ["CCV", "CVVC", "CVC", "VC", "V", "CCVCV", "CC", "CCV", "CCCVVC"]
     total = len(patterns)
     counts = {pattern: patterns.count(pattern) for pattern in dict.fromkeys(patterns)}
@@ -132,7 +132,7 @@ def test_results_of_the_hooks_are_checked(hook, result, expected):
 def test_hooks():
     stats = Transcribed("The poet sat")
     assert stats.sounds[0] == ("θ", "e")
-    assert stats.p_hiatus == 7 / 3
+    assert stats.hiatuses_per_word == 7 / 3
     assert stats.c_clusters == {1: 4}
 
     class Unsigned(English):
@@ -150,8 +150,8 @@ def test_hooks():
     class Glided(English):
         glides = frozenset("e")
 
-    assert Glided("poet").p_hiatus == 0
-    assert English("poet").p_hiatus == 1
+    assert Glided("poet").hiatuses_per_word == 0
+    assert English("poet").hiatuses_per_word == 1
 
 
 def test_syllable_sounds_follow_transcribe():
@@ -179,7 +179,7 @@ def test_source_of_a_document_and_an_extractor():
 def test_text_without_sounds():
     stats = English("2020 1999")
     assert stats.n_vowels == stats.n_consonants == 0
-    assert isnan(stats.p_vowels) and isnan(stats.p_hiatus) and isnan(stats.cv_entropy)
+    assert isnan(stats.p_vowels) and isnan(stats.hiatuses_per_word) and isnan(stats.cv_entropy)
     assert stats.c_clusters == {}
 
 

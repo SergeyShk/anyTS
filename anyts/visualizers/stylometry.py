@@ -65,7 +65,11 @@ def dendrogram_plot(
     check_viz("matplotlib", messages)
     captions = merge_labels(VISUALIZER_LABELS["dendrogram_plot"], labels, messages=messages)
     if not isinstance(method, str) or method not in _LINKAGE_METHODS:
-        raise ParameterError(messages["linkage_method"].format(method=method))
+        raise ParameterError(
+            messages["linkage_method"].format(
+                method=method, available=tuple(sorted(_LINKAGE_METHODS))
+            )
+        )
     values = _distance_matrix(distances, messages)
     check_axes(ax, messages)
     if ax is None:

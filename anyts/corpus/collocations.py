@@ -90,7 +90,11 @@ def collocations(
     """
     messages = _messages(messages)
     if not isinstance(measure, str) or measure not in COLLOCATION_MEASURES:
-        raise ParameterError(messages["association_measure"].format(measure=measure))
+        raise ParameterError(
+            messages["association_measure"].format(
+                measure=measure, available=tuple(COLLOCATION_MEASURES)
+            )
+        )
     check_integer(window, "window", message=messages["integer_param"])
     if window < 1:
         raise ParameterError(messages["positive_param"].format(param="window"))
