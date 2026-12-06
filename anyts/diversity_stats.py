@@ -77,19 +77,19 @@ class WindowStats(NamedTuple):
 
 
 def check_params(
-    window_len: int = MATTR_WINDOW_LEN,
+    *,
+    mattr_window_len: int = MATTR_WINDOW_LEN,
     mtld_threshold: float = MTLD_TTR_THRESHOLD,
     mtld_min_len: int = MTLD_MIN_LEN,
     hdd_sample_size: int = HDD_SAMPLE_SIZE,
     log_base: float = DIVERSITY_LOG_BASE,
-    *,
     messages: Mapping[str, str] = MESSAGES,
 ) -> None:
     """
     Checking the parameters of the lexical diversity metrics
 
     Arguments:
-        window_len (int): Window size for MATTR and segment size for MSTTR
+        mattr_window_len (int): Window size for MATTR and segment size for MSTTR
         mtld_threshold (float): TTR threshold for MTLD, MA-MTLD and MTLD-W
         mtld_min_len (int): Minimum factor length for MTLD, MA-MTLD and MTLD-W
         hdd_sample_size (int): Sample size for HD-D
@@ -100,8 +100,8 @@ def check_params(
         ParameterError: If a parameter is not a number of its type or is out of range
     """
     messages = _messages(messages)
-    check_integer(window_len, "window_len", message=messages["integer_param"])
-    if window_len < 1:
+    check_integer(mattr_window_len, "mattr_window_len", message=messages["integer_param"])
+    if mattr_window_len < 1:
         raise ParameterError(messages["window_len"])
     _check_mtld_params(mtld_threshold, mtld_min_len, messages, ("mtld_threshold", "mtld_min_len"))
     check_integer(hdd_sample_size, "hdd_sample_size", message=messages["integer_param"])
@@ -163,7 +163,7 @@ class DiversityStats(Stats):
     Arguments:
         words (iterable[str]): Words of the text, used as given (a language library
             folds them by fold_form)
-        window_len (int): Window size for MATTR and segment size for MSTTR
+        mattr_window_len (int): Window size for MATTR and segment size for MSTTR
         mtld_threshold (float): TTR threshold for MTLD, MA-MTLD and MTLD-W
         mtld_min_len (int): Minimum factor length for MTLD, MA-MTLD and MTLD-W
         hdd_sample_size (int): Sample size for HD-D
@@ -171,7 +171,7 @@ class DiversityStats(Stats):
 
     Attributes:
         words (tuple[str]): Tuple of the words
-        window_len (int): Window size for MATTR and segment size for MSTTR
+        mattr_window_len (int): Window size for MATTR and segment size for MSTTR
         mtld_threshold (float): TTR threshold for MTLD, MA-MTLD and MTLD-W
         mtld_min_len (int): Minimum factor length for MTLD, MA-MTLD and MTLD-W
         hdd_sample_size (int): Sample size for HD-D
@@ -237,18 +237,19 @@ class DiversityStats(Stats):
     def __init__(
         self,
         words: Iterable[str],
-        window_len: int = MATTR_WINDOW_LEN,
+        *,
+        mattr_window_len: int = MATTR_WINDOW_LEN,
         mtld_threshold: float = MTLD_TTR_THRESHOLD,
         mtld_min_len: int = MTLD_MIN_LEN,
         hdd_sample_size: int = HDD_SAMPLE_SIZE,
         log_base: float = DIVERSITY_LOG_BASE,
     ):
         check_params(
-            window_len,
-            mtld_threshold,
-            mtld_min_len,
-            hdd_sample_size,
-            log_base,
+            mattr_window_len=mattr_window_len,
+            mtld_threshold=mtld_threshold,
+            mtld_min_len=mtld_min_len,
+            hdd_sample_size=hdd_sample_size,
+            log_base=log_base,
             messages=self.messages,
         )
         message = self.messages["words_param"]
@@ -258,7 +259,7 @@ class DiversityStats(Stats):
         check_words(self.words, message=message)
         if not self.words:
             raise SourceError(self.messages["no_words"])
-        self.window_len = window_len
+        self.mattr_window_len = mattr_window_len
         self.mtld_threshold = mtld_threshold
         self.mtld_min_len = mtld_min_len
         self.hdd_sample_size = hdd_sample_size
@@ -275,8 +276,8 @@ class DiversityStats(Stats):
             "sttr": partial(calc_sttr, base=self.log_base),
             "mttr": partial(calc_mttr, base=self.log_base),
             "dttr": partial(calc_dttr, base=self.log_base),
-            "mattr": partial(calc_mattr, window_len=self.window_len),
-            "msttr": partial(calc_msttr, segment_len=self.window_len),
+            "mattr": partial(calc_mattr, window_len=self.mattr_window_len),
+            "msttr": partial(calc_msttr, segment_len=self.mattr_window_len),
             "mtld": partial(calc_mtld, min_len=self.mtld_min_len, threshold=self.mtld_threshold),
             "mamtld": partial(
                 calc_mamtld, min_len=self.mtld_min_len, threshold=self.mtld_threshold
@@ -452,6 +453,7 @@ class DiversityStats(Stats):
     def windowed(
         self,
         stat: str,
+        *,
         window_len: int = 100,
         step: int | None = None,
         confidence: float = 0.95,
@@ -481,7 +483,12 @@ class DiversityStats(Stats):
                 self.messages["unknown_stat"].format(stat=stat, stats=tuple(calculators))
             )
         return calc_windowed(
-            self.words, calculators[stat], window_len, step, confidence, messages=self.messages
+            self.words,
+            calculators[stat],
+            window_len=window_len,
+            step=step,
+            confidence=confidence,
+            messages=self.messages,
         )
 
 
@@ -605,7 +612,7 @@ def calc_httr(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_sttr(text: Sequence[str], base: float = DIVERSITY_LOG_BASE) -> float:
+def calc_sttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float:
     """
     Computing the Summer Type-Token Ratio (STTR)
 
@@ -636,7 +643,7 @@ def calc_sttr(text: Sequence[str], base: float = DIVERSITY_LOG_BASE) -> float:
 
 
 @_checks_words
-def calc_mttr(text: Sequence[str], base: float = DIVERSITY_LOG_BASE) -> float:
+def calc_mttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float:
     """
     Computing the Maas Type-Token Ratio (MTTR)
 
@@ -665,7 +672,7 @@ def calc_mttr(text: Sequence[str], base: float = DIVERSITY_LOG_BASE) -> float:
 
 
 @_checks_words
-def calc_dttr(text: Sequence[str], base: float = DIVERSITY_LOG_BASE) -> float:
+def calc_dttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float:
     """
     Computing the Dugast Type-Token Ratio (DTTR)
 
@@ -692,11 +699,11 @@ def calc_dttr(text: Sequence[str], base: float = DIVERSITY_LOG_BASE) -> float:
         return 0
     n_lexemes = len(set(text))
     log_words = log(n_words, base)
-    return safe_divide(log_words**2, log_words - log(n_lexemes, base), inf)
+    return safe_divide(log_words**2, log_words - log(n_lexemes, base), default=inf)
 
 
 @_checks_words
-def calc_mattr(text: Sequence[str], window_len: int = MATTR_WINDOW_LEN) -> float:
+def calc_mattr(text: Sequence[str], *, window_len: int = MATTR_WINDOW_LEN) -> float:
     """
     Computing the Moving Average Type-Token Ratio (MATTR)
 
@@ -734,7 +741,7 @@ def calc_mattr(text: Sequence[str], window_len: int = MATTR_WINDOW_LEN) -> float
 
 
 @_checks_words
-def calc_msttr(text: Sequence[str], segment_len: int = MATTR_WINDOW_LEN) -> float:
+def calc_msttr(text: Sequence[str], *, segment_len: int = MATTR_WINDOW_LEN) -> float:
     """
     Computing the Mean Segmental Type-Token Ratio (MSTTR)
 
@@ -768,7 +775,7 @@ def calc_msttr(text: Sequence[str], segment_len: int = MATTR_WINDOW_LEN) -> floa
 
 @_checks_words
 def calc_mtld(
-    text: Sequence[str], min_len: int = MTLD_MIN_LEN, threshold: float = MTLD_TTR_THRESHOLD
+    text: Sequence[str], *, min_len: int = MTLD_MIN_LEN, threshold: float = MTLD_TTR_THRESHOLD
 ) -> float:
     """
     Computing the Measure of Textual Lexical Diversity (MTLD)
@@ -797,8 +804,10 @@ def calc_mtld(
     """
     _check_mtld_params(threshold, min_len)
     n_words = len(text)
-    forward = safe_divide(n_words, _count_mtld_factors(text, threshold, min_len), inf)
-    backward = safe_divide(n_words, _count_mtld_factors(text[::-1], threshold, min_len), inf)
+    forward = safe_divide(n_words, _count_mtld_factors(text, threshold, min_len), default=inf)
+    backward = safe_divide(
+        n_words, _count_mtld_factors(text[::-1], threshold, min_len), default=inf
+    )
     return (forward + backward) / 2
 
 
@@ -823,6 +832,7 @@ def _count_mtld_factors(text: Sequence[str], threshold: float, min_len: int) -> 
 @_checks_words
 def calc_mamtld(
     text: Sequence[str],
+    *,
     min_len: int = MTLD_MIN_LEN,
     threshold: float = MTLD_TTR_THRESHOLD,
     step: int = 1,
@@ -860,7 +870,7 @@ def calc_mamtld(
         raise ParameterError(f"The step of the factors must be greater than 0, not {step}")
     lengths = _mtld_factor_lengths(text, threshold, min_len, wrap=False, step=step)
     lengths += _mtld_factor_lengths(text[::-1], threshold, min_len, wrap=False, step=step)
-    return safe_divide(sum(lengths), len(lengths), nan)
+    return safe_divide(sum(lengths), len(lengths), default=nan)
 
 
 def _mtld_factor_lengths(
@@ -950,7 +960,7 @@ def _max_types(threshold: float, max_len: int) -> np.ndarray:
 
 @_checks_words
 def calc_mtldw(
-    text: Sequence[str], min_len: int = MTLD_MIN_LEN, threshold: float = MTLD_TTR_THRESHOLD
+    text: Sequence[str], *, min_len: int = MTLD_MIN_LEN, threshold: float = MTLD_TTR_THRESHOLD
 ) -> float:
     """
     Computing MTLD with a moving window and text wrap (MTLD-W)
@@ -976,11 +986,11 @@ def calc_mtldw(
     """
     _check_mtld_params(threshold, min_len)
     lengths = _mtld_factor_lengths(text, threshold, min_len, wrap=True)
-    return safe_divide(sum(lengths), len(lengths), nan)
+    return safe_divide(sum(lengths), len(lengths), default=nan)
 
 
 @_checks_words
-def calc_hdd(text: Sequence[str], sample_size: int = HDD_SAMPLE_SIZE) -> float:
+def calc_hdd(text: Sequence[str], *, sample_size: int = HDD_SAMPLE_SIZE) -> float:
     """
     Computing the Hypergeometric Distribution D (HD-D)
 
@@ -1070,7 +1080,7 @@ def calc_inverse_simpson_index(text: Sequence[str]) -> float:
     Raises:
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    return safe_divide(1, _unchecked(calc_simpson_index)(text), inf)
+    return safe_divide(1, _unchecked(calc_simpson_index)(text), default=inf)
 
 
 @_checks_words
@@ -1126,7 +1136,7 @@ def calc_hapax_index(text: Sequence[str]) -> float:
     num = 100 * log(n_words)
     hapaxes = _unchecked(calc_frequency_spectrum)(text).get(1, 0)
     den = 1 - (safe_divide(hapaxes, n_lexemes))
-    return safe_divide(num, den, inf)
+    return safe_divide(num, den, default=inf)
 
 
 @_checks_words
@@ -1183,7 +1193,7 @@ def calc_yule_i(text: Sequence[str]) -> float:
     n_lexemes = len(set(text))
     spectrum = _unchecked(calc_frequency_spectrum)(text)
     sum_squares = sum(freq**2 * count for freq, count in spectrum.items())
-    return safe_divide(n_lexemes**2, sum_squares - n_lexemes, inf)
+    return safe_divide(n_lexemes**2, sum_squares - n_lexemes, default=inf)
 
 
 @_checks_words
@@ -1255,11 +1265,11 @@ def calc_michea_m(text: Sequence[str]) -> float:
         SourceTypeError: If the words are not a list of strings (check_words)
     """
     spectrum = _unchecked(calc_frequency_spectrum)(text)
-    return safe_divide(len(set(text)), spectrum.get(2, 0), inf)
+    return safe_divide(len(set(text)), spectrum.get(2, 0), default=inf)
 
 
 @_checks_words
-def calc_brunet_w(text: Sequence[str], a: float = BRUNET_W_EXPONENT) -> float:
+def calc_brunet_w(text: Sequence[str], *, a: float = BRUNET_W_EXPONENT) -> float:
     """
     Computing Brunet's measure (Brunet's W)
 
@@ -1287,7 +1297,7 @@ def calc_brunet_w(text: Sequence[str], a: float = BRUNET_W_EXPONENT) -> float:
 
 
 @_checks_words
-def calc_dugast_k(text: Sequence[str], base: float = DIVERSITY_LOG_BASE) -> float:
+def calc_dugast_k(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float:
     """
     Computing Dugast's measure (Dugast's k)
 
@@ -1725,7 +1735,7 @@ def calc_heaps_beta(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_burstiness(text: Sequence[str], min_freq: int = BURSTINESS_MIN_FREQ) -> float:
+def calc_burstiness(text: Sequence[str], *, min_freq: int = BURSTINESS_MIN_FREQ) -> float:
     """
     Computing the burstiness of the lexemes
 
@@ -1789,11 +1799,11 @@ def _burstiness(occurrences: Sequence[int], n_words: int) -> float:
 @_checks_words
 def calc_windowed(
     text: Sequence[str],
-    func: Calculator,
+    metric: Calculator,
+    *,
     window_len: int = 100,
     step: int | None = None,
     confidence: float = 0.95,
-    *,
     messages: Mapping[str, str] = MESSAGES,
 ) -> WindowStats:
     """
@@ -1808,7 +1818,7 @@ def calc_windowed(
 
     Arguments:
         text (list[str]): List of words
-        func (callable): Function computing the metric from a list of words
+        metric (callable): Function computing the metric from a list of words
         window_len (int): Window size
         step (int): Window step, by default equal to the window size (windows do not overlap)
         confidence (float): Confidence level
@@ -1832,15 +1842,15 @@ def calc_windowed(
     check_integer(step, "step", message=messages["integer_param"])
     if step < 1:
         raise ParameterError(messages["window_step"])
-    if not callable(func):
-        raise SourceTypeError(messages["window_metric"].format(type=type(func).__name__))
+    if not callable(metric):
+        raise SourceTypeError(messages["window_metric"].format(type=type(metric).__name__))
     check_number(confidence, "confidence", message=messages["number_param"])
     if not 0 < confidence < 1:
         raise ParameterError(messages["confidence"])
     starts = range(0, max(len(text) - window_len, 0) + 1, step)
     # The windows are slices of words checked on the way in
-    func = _unchecked(func)
-    values = np.array([func(text[start : start + window_len]) for start in starts], dtype=float)
+    compute = _unchecked(metric)
+    values = np.array([compute(text[start : start + window_len]) for start in starts], dtype=float)
     values = values[~np.isnan(values)]
     n_windows = int(values.size)
     if not n_windows:

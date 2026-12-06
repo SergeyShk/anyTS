@@ -1,7 +1,7 @@
 # Text highlighting
 
 ``` {.python .signature}
-HighlightedText(source, layers=None)
+HighlightedText(source, *, layers=None)
 ```
 
 <!-- --8<-- [start:HighlightedText] -->
@@ -186,7 +186,7 @@ The layers the languages share are found by functions that take the language as 
 
 <!-- --8<-- [start:find_long_sents] -->
 ``` {.python .signature}
-find_long_sents(sents, long_sent_word_factor, note=None, *, messages=None)
+find_long_sents(sents, long_sent_word_factor, *, note=None, messages=None)
 ```
 
 The layer `long_sents`: the sentences of `long_sent_word_factor` words or more.
@@ -205,7 +205,7 @@ A `long_sent_word_factor` that is not an integer of at least one raises `Paramet
 
 <!-- --8<-- [start:find_complex_words] -->
 ``` {.python .signature}
-find_complex_words(words, complex_syl_factor, count_syllables, note=None, *, messages=None)
+find_complex_words(words, complex_syl_factor, count_syllables, *, note=None, messages=None)
 ```
 
 The layer `complex_words`: the words of `complex_syl_factor` syllables of `count_syllables` or more.
@@ -225,7 +225,7 @@ A `complex_syl_factor` that is not an integer of at least one raises `ParameterE
 
 <!-- --8<-- [start:find_words] -->
 ``` {.python .signature}
-find_words(words, is_match, layer, note='', *, messages=None)
+find_words(words, is_match, layer, *, note='', messages=None)
 ```
 
 A layer of single words, such as stopwords, rare words or verbal nouns: the words the check `is_match` of a language accepts.
@@ -243,7 +243,7 @@ A layer of single words, such as stopwords, rare words or verbal nouns: the word
 
 <!-- --8<-- [start:find_phrase_highlights] -->
 ``` {.python .signature}
-find_phrase_highlights(words, phrases, layer, note=None, normalize=fold_form, *, is_match=None, messages=None)
+find_phrase_highlights(words, phrases, layer, *, note=None, normalize=fold_form, is_match=None, messages=None)
 ```
 
 A layer of the phrases of a list, such as compound prepositions, clichés or parentheticals. The phrases are matched by the normalized forms of their words, each normalized alone as in the text (`find_phrases`). A mapping gives their variants - contractions, forms of verbs - with the phrase each stands for; of the variants that normalize alike the first wins. A set of phrases is read in order (`in_order`). A fragment spans the phrase in the text; its note reads the phrase of the list, in quotes by default. An occurrence counts where `is_match` accepts it, as the hook `is_phrase_match` of `StyleStats`.
@@ -265,7 +265,7 @@ Phrases that are not a collection of strings or a mapping of strings raise `Sour
 
 <!-- --8<-- [start:find_connector_highlights] -->
 ``` {.python .signature}
-find_connector_highlights(words, sents, matcher, note=None, pos=None, text=None, blocked=None, *, messages=None)
+find_connector_highlights(words, sents, matcher, *, note=None, pos=None, text=None, blocked=None, messages=None)
 ```
 
 The layer `connectors`: the connectors of a `ConnectorMatcher` of the language inside every sentence, in the whole text when the sentences are `None`; a one-word connector is checked by its part of speech when a word of the sentence has one - its own, or that of the hook `pos`. With the `text`, a character of `is_punctuation` between two words is a punctuation mark, which the rules of the matcher do not read through; a quote, an apostrophe, an invisible separator (the soft hyphen, zero-width characters, the byte order mark) and the hyphen that joins two parts of a word are none. No connector starts at a word the hook `blocked` rules out, such as one its parse makes no connector. The note gives the text, the class and the kind of the connector by default.
@@ -288,7 +288,7 @@ A hook that cannot be called or a `text` that is not a string raises `SourceType
 
 <!-- --8<-- [start:find_split_predicate_highlights] -->
 ``` {.python .signature}
-find_split_predicate_highlights(pairs, note=None, *, messages=None)
+find_split_predicate_highlights(pairs, *, note=None, messages=None)
 ```
 
 The layer `split_predicates`: a fragment for every pair of a light verb and its noun a language finds, words of the tree of a document, from the first word of the pair to the last; by default the note reads their lemmas, or the forms of the words without them, in lower case.
@@ -304,7 +304,7 @@ The layer `split_predicates`: a fragment for every pair of a light verb and its 
 
 <!-- --8<-- [start:calc_alliteration_runs] -->
 ``` {.python .signature}
-calc_alliteration_runs(words, frequencies, threshold=0.001, stem=list, is_transparent=None, *, messages=None)
+calc_alliteration_runs(words, frequencies, *, threshold=0.001, stem=list, is_transparent=None, messages=None)
 ```
 
 The runs of two or more neighbouring words with a consonant of `frequencies` in the stem of each (the stem of a language leaves out the endings that repeat by agreement) and a probability below the threshold. The probability under an independent spread of the consonants is the product over the words of $1 - (1 - f)^n$, $f$ the frequency of the consonant and $n$ the length of the stem. A transparent word - by default one shorter than `ALLITERATION_MIN_WORD_LEN` (3) letters, a stopword for a language - neither breaks nor continues a run; the words are folded by `fold_form`. A run is a triple of the index of its first word, the index after its last word and its consonant, in the order of the text.
@@ -325,7 +325,7 @@ Words that are not a list of strings and frequencies that are not a mapping of s
 
 <!-- --8<-- [start:find_alliteration] -->
 ``` {.python .signature}
-find_alliteration(words, sents, frequencies, threshold=0.001, stem=list, is_transparent=None, note=None, *, messages=None)
+find_alliteration(words, sents, frequencies, *, threshold=0.001, stem=list, is_transparent=None, note=None, messages=None)
 ```
 
 The layer `alliteration`: the runs of `calc_alliteration_runs` inside every sentence, in the whole text when the sentences are `None`.

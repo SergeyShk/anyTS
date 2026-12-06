@@ -53,9 +53,9 @@ _local = threading.local()
 
 def to_document(
     source: str | Document,
+    *,
     tokenize: Spans | None = None,
     sentenize: Spans | None = None,
-    *,
     messages: Mapping[str, str] = MESSAGES,
 ) -> Document:
     """

@@ -51,10 +51,10 @@ COMPARISON_COLUMNS = (
 def compare_features(
     table_a: pd.DataFrame,
     table_b: pd.DataFrame,
+    *,
     labels: tuple[str, str] = ("A", "B"),
     n_bootstrap: int = 1000,
     seed: int | np.random.Generator | None = 0,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> pd.DataFrame:
     """
@@ -100,7 +100,7 @@ def compare_features(
         ParameterError: If the parameters fail check_comparison_params
     """
     messages = _messages(messages)
-    check_comparison_params(labels, n_bootstrap, seed, messages=messages)
+    check_comparison_params(labels=labels, n_bootstrap=n_bootstrap, seed=seed, messages=messages)
     for table in (table_a, table_b):
         _check_table(table, messages)
     base = seed if isinstance(seed, Integral) else np.random.default_rng(seed).integers(2**63)
@@ -174,10 +174,10 @@ def _check_table(table: object, messages: Mapping[str, str]) -> None:
 
 
 def check_comparison_params(
+    *,
     labels: tuple[str, str] = ("A", "B"),
     n_bootstrap: int = 1000,
     seed: int | np.random.Generator | None = 0,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> None:
     """
@@ -202,7 +202,7 @@ def check_comparison_params(
 
     Example:
         >>> from anyts.corpus import check_comparison_params
-        >>> check_comparison_params(("A", "A"))
+        >>> check_comparison_params(labels=("A", "A"))
         Traceback (most recent call last):
         ...
         anyts.exceptions.ParameterError: The names of the corpora must be two strings that give distinct columns
@@ -221,6 +221,11 @@ def check_comparison_params(
     ):
         raise ParameterError(messages["corpus_labels"])
     _check_n_bootstrap(n_bootstrap, messages)
+    _check_seed(seed, messages)
+
+
+def _check_seed(seed: int | np.random.Generator | None, messages: Mapping[str, str]) -> None:
+    """Checking that a seed is None, a non-negative integer or a numpy Generator"""
     if seed is not None and not isinstance(seed, np.random.Generator):
         check_integer(seed, "seed", message=messages["integer_param"])
         if seed < 0:
@@ -248,7 +253,6 @@ def _compare_values(
     p_holm nan; undefined and infinite values are dropped together with their texts"""
     messages = _messages(messages)
     _check_n_bootstrap(n_bootstrap, messages)
-    _check_rng(rng, messages)
     values_a, texts_a = _finite(values_a, texts_a, "values_a", messages)
     values_b, texts_b = _finite(values_b, texts_b, "values_b", messages)
     n_a, n_b = len(values_a), len(values_b)
@@ -262,7 +266,7 @@ def _compare_values(
         p_value = nan
     auc = float(u) / (n_a * n_b)
     ci_low, ci_high = bootstrap_median_diff(
-        values_a, values_b, n_bootstrap, rng, texts_a=texts_a, texts_b=texts_b
+        values_a, values_b, n_bootstrap=n_bootstrap, seed=rng, texts_a=texts_a, texts_b=texts_b
     )
     return (
         float(values_a.mean()),
@@ -283,12 +287,6 @@ def _compare_values(
         n_texts_a,
         n_texts_b,
     )
-
-
-def _check_rng(rng: object, messages: Mapping[str, str]) -> None:
-    """Checking that a random number generator is a numpy Generator or None"""
-    if rng is not None and not isinstance(rng, np.random.Generator):
-        raise ParameterError(messages["rng_type"].format(type=type(rng).__name__))
 
 
 def _finite(
@@ -437,12 +435,12 @@ def calc_cliff_delta(
 def bootstrap_median_diff(
     values_a: Values,
     values_b: Values,
+    *,
     n_bootstrap: int = 1000,
-    rng: np.random.Generator | None = None,
+    seed: int | np.random.Generator | None = 0,
     confidence: float = 0.95,
     texts_a: Values | None = None,
     texts_b: Values | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> tuple[float, float]:
     """
@@ -458,7 +456,8 @@ def bootstrap_median_diff(
         values_a (list[float]): Values in the first corpus
         values_b (list[float]): Values in the second corpus
         n_bootstrap (int): Number of samples
-        rng (Generator): Random number generator; None - a new one without a seed
+        seed (int|Generator): Seed of the random number generator or the
+            generator itself; None - a new one without a seed
         confidence (float): Confidence level
         texts_a (list): Texts of the values in the first corpus; None - every
             value is resampled on its own
@@ -472,8 +471,9 @@ def bootstrap_median_diff(
     Raises:
         SourceTypeError: If the values are not a flat list of numbers
         ParameterError: If the number of samples is below one, the confidence
-            level is outside the interval (0, 1), the generator is not a numpy
-            Generator or the texts are given and are not as many as the values
+            level is outside the interval (0, 1), the seed is neither None, a
+            non-negative integer nor a generator, or the texts are given and are
+            not as many as the values
 
     Example:
         >>> from anyts.corpus import bootstrap_median_diff
@@ -485,7 +485,7 @@ def bootstrap_median_diff(
     check_number(confidence, "confidence", message=messages["number_param"])
     if not 0 < confidence < 1:
         raise ParameterError(messages["confidence"])
-    _check_rng(rng, messages)
+    _check_seed(seed, messages)
     a = _as_values(values_a, "values_a", messages)
     b = _as_values(values_b, "values_b", messages)
     _check_texts(a, texts_a, messages)
@@ -494,7 +494,7 @@ def bootstrap_median_diff(
         return nan, nan
     if any(texts is not None and len(np.unique(texts)) < 2 for texts in (texts_a, texts_b)):
         return nan, nan
-    generator = rng if rng is not None else np.random.default_rng()
+    generator = seed if isinstance(seed, np.random.Generator) else np.random.default_rng(seed)
     differences = _resampled_medians(a, texts_a, n_bootstrap, generator) - _resampled_medians(
         b, texts_b, n_bootstrap, generator
     )
@@ -574,9 +574,9 @@ def holm_correction(
 
 def split_windows(
     text: str,
+    *,
     window: int | None = 1000,
     min_words: int | None = None,
-    *,
     tokenize: Tokenizer | None = None,
     opening_marks: Collection[str] = OPENING_MARKS,
     symmetric_marks: Collection[str] = SYMMETRIC_MARKS,
@@ -623,9 +623,9 @@ def split_windows(
 
     Example:
         >>> from anyts.corpus import split_windows
-        >>> split_windows('He said: "Go home." Then he left the room', 4)
+        >>> split_windows('He said: "Go home." Then he left the room', window=4)
         ['He said: "Go home."', 'Then he left the']
-        >>> split_windows("One two three four five", 2, min_words=1)
+        >>> split_windows("One two three four five", window=2, min_words=1)
         ['One two', 'three four', 'five']
     """
     messages = _messages(messages)

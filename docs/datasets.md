@@ -5,7 +5,7 @@ The base of a dataset and the functions that download, verify and extract its ar
 ## Dataset
 
 ``` {.python .signature}
-Dataset(name, meta=None)
+Dataset(name, *, meta=None)
 ```
 
 <!-- --8<-- [start:Dataset] -->
@@ -21,7 +21,7 @@ An abstract dataset: a name, a dictionary of reference information `meta` and th
 
 <!-- --8<-- [start:fetch_archive] -->
 ``` {.python .signature}
-fetch_archive(url, filepath, checksum, missing, force=False, user_agent='anyTS', *, messages=None)
+fetch_archive(url, filepath, checksum, missing, *, force=False, user_agent='anyTS', messages=None)
 ```
 
 Downloads the archive of a dataset; when it is just downloaded or `missing` says the extracted files are not all in place, verifies it and extracts the files. The SHA-256 checksum may be in upper or lower case; an archive that fails it is removed and downloaded again once. The files are extracted aside, next to the archive, and replace the directory of the dataset (or a link in its place) only once complete, the earlier directory removed only once they are in place: an interrupted extraction or a failed replacement leaves the earlier files intact, and concurrent calls do not share partial files. The name of the archive needs an extension, since the directory is named after the archive without it.
@@ -43,7 +43,7 @@ A name of the archive without an extension raises `ParameterError` before the do
 
 <!-- --8<-- [start:download_file] -->
 ``` {.python .signature}
-download_file(url, dirpath, filename=None, force=False, user_agent='anyTS', *, messages=None)
+download_file(url, dirpath, *, filename=None, force=False, user_agent='anyTS', messages=None)
 ```
 
 Downloads a file into a directory and returns its path, or an empty string if the file is already there and `force` is off. The name of the file is the decoded last part of the path of the address; an address without one needs `filename`. The file is written under a temporary name and renamed once complete: a broken, interrupted or cut download (shorter than the announced length) leaves no partial file, and concurrent downloads do not share partial files. The server is waited for at most `DOWNLOAD_TIMEOUT` (60) seconds.
@@ -66,7 +66,7 @@ A language library passes its own name as `user_agent`.
 
 <!-- --8<-- [start:extract_archive] -->
 ``` {.python .signature}
-extract_archive(archive_file, extract_dir=None, *, messages=None)
+extract_archive(archive_file, *, extract_dir=None, messages=None)
 ```
 
 Extracts a ZIP or TAR archive and returns the directory with the files. Paths leading outside the directory (absolute, with a drive or a network share, or with `..`) and links are refused before anything is written, on any version of Python. The archive is extracted aside and put in place once complete: a single root directory takes the name of the archive without its extensions (`corpus_v1.tar.xz` - `corpus_v1`), replacing an earlier extraction; otherwise the files go into the directory, replacing those of the same names and keeping the others. A file in the place of a directory or the other way round, or in the place of the archive itself, is refused before anything is replaced.
@@ -166,7 +166,7 @@ A bound that is not an integer or is below one, or a minimum greater than the ma
 <!-- --8<-- [end:length_filters] -->
 
 ``` {.python .signature}
-substring_filter(field, value, fold=fold_diacritics, *, messages=None)
+substring_filter(field, value, *, fold=fold_diacritics, messages=None)
 ```
 
 <!-- --8<-- [start:substring_filter] -->

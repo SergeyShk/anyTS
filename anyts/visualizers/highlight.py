@@ -219,7 +219,7 @@ class HighlightedText:
                     )
                 )
 
-    def __init__(self, source: str | Document, layers: Sequence[str] | str | None = None):
+    def __init__(self, source: str | Document, *, layers: Sequence[str] | str | None = None):
         document = _parsed(self, source)
         self.text = document.text
         words = self.doc_words(document)
@@ -266,7 +266,7 @@ class HighlightedText:
             checked.append(h)
         return checked
 
-    def parse(self, source: str | Document) -> Document:
+    def parse(self, source: str | Document, /) -> Document:
         """
         Getting the document of a data source
 
@@ -285,7 +285,7 @@ class HighlightedText:
         """
         return to_document(source, messages=self.messages)
 
-    def doc_words(self, document: Document) -> list[Word]:
+    def doc_words(self, document: Document, /) -> list[Word]:
         """
         Extracting the words of a document with their positions
 
@@ -301,7 +301,7 @@ class HighlightedText:
         return get_doc_words(document)
 
     def find(
-        self, layer: str, words: Sequence[Word], sents: Sequence[Sent], document: Document
+        self, layer: str, words: Sequence[Word], sents: Sequence[Sent], document: Document, /
     ) -> list[Highlight]:
         """
         Finding the fragments of a layer
@@ -409,7 +409,7 @@ class HighlightedText:
             layer: sum(1 for h in self.highlights if h.layer == layer) for layer in self.layers
         }
 
-    def to_html(self, legend: bool = True, css: bool = True) -> str:
+    def to_html(self, *, legend: bool = True, css: bool = True) -> str:
         """
         Getting the HTML markup of the highlighted text
 
@@ -631,8 +631,8 @@ def split_segments(
 def find_long_sents(
     sents: Iterable[Sent],
     long_sent_word_factor: int,
-    note: Callable[[int], str] | None = None,
     *,
+    note: Callable[[int], str] | None = None,
     messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
@@ -684,8 +684,8 @@ def find_complex_words(
     words: Iterable[Word],
     complex_syl_factor: int,
     count_syllables: Callable[[str], int],
-    note: Callable[[int], str] | None = None,
     *,
+    note: Callable[[int], str] | None = None,
     messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
@@ -722,8 +722,8 @@ def find_words(
     words: Iterable[Word],
     is_match: Callable[[Word], bool],
     layer: str,
-    note: str = "",
     *,
+    note: str = "",
     messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
@@ -754,9 +754,9 @@ def find_phrase_highlights(
     words: Sequence[Word],
     phrases: Mapping[str, str] | Collection[str],
     layer: str,
+    *,
     note: Callable[[str], str] | None = None,
     normalize: Callable[[str], str] = fold_form,
-    *,
     is_match: Callable[[Sequence[str], str, int, int], bool] | None = None,
     messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
@@ -809,7 +809,7 @@ def find_phrase_highlights(
     normalized = [normalize(word.text) for word in words]
     texts = [word.text for word in words]
     highlights = []
-    for start, end in find_phrases(normalized, forms, str):
+    for start, end in find_phrases(normalized, forms, normalize=str):
         phrase = forms[" ".join(normalized[start:end])]
         if is_match is None or is_match(texts, phrase, start, end):
             highlights.append(
@@ -822,11 +822,11 @@ def find_connector_highlights(
     words: Sequence[Word],
     sents: Sequence[Sent] | None,
     matcher: ConnectorMatcher,
+    *,
     note: Callable[[Connector], str] | None = None,
     pos: Callable[[Word], str | None] | None = None,
     text: str | None = None,
     blocked: Callable[[Word], bool] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
@@ -889,10 +889,12 @@ def find_connector_highlights(
             )
             for connector in matcher.find(
                 texts,
-                0,
-                tags if any(tags) else None,
-                breaks,
-                None if blocked is None else {i for i, word in enumerate(group) if blocked(word)},
+                sent_index=0,
+                pos=tags if any(tags) else None,
+                breaks=breaks,
+                blocked=None
+                if blocked is None
+                else {i for i, word in enumerate(group) if blocked(word)},
             )
         )
     return highlights
@@ -900,8 +902,8 @@ def find_connector_highlights(
 
 def find_split_predicate_highlights(
     pairs: Iterable[tuple[TreeWord, TreeWord]],
-    note: Callable[[TreeWord, TreeWord], str] | None = None,
     *,
+    note: Callable[[TreeWord, TreeWord], str] | None = None,
     messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """
@@ -941,10 +943,10 @@ def find_split_predicate_highlights(
 def calc_alliteration_runs(
     words: Sequence[str],
     frequencies: Mapping[str, float],
+    *,
     threshold: float = ALLITERATION_THRESHOLD,
     stem: Callable[[str], Sequence[str]] = list,
     is_transparent: Callable[[str], bool] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> list[tuple[int, int, str]]:
     """
@@ -1044,11 +1046,11 @@ def find_alliteration(
     words: Sequence[Word],
     sents: Sequence[Sent] | None,
     frequencies: Mapping[str, float],
+    *,
     threshold: float = ALLITERATION_THRESHOLD,
     stem: Callable[[str], Sequence[str]] = list,
     is_transparent: Callable[[str], bool] | None = None,
     note: Callable[[str], str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> list[Highlight]:
     """

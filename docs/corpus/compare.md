@@ -2,7 +2,7 @@
 
 <!-- --8<-- [start:compare_features] -->
 ``` {.python .signature}
-compare_features(table_a, table_b, labels=('A', 'B'), n_bootstrap=1000, seed=0, *, messages=None)
+compare_features(table_a, table_b, *, labels=('A', 'B'), n_bootstrap=1000, seed=0, messages=None)
 ```
 
 Compares two corpora feature by feature. Each corpus is a table of the features of its windows, parts of the texts of about equal size, so the features do not depend on text length. The result has one row per column, by descending absolute Cliff's delta: first the features that differ after Holm's correction (`p_holm` below 0.05), so that a rare feature with a large chance delta does not come before them, then the others, and the features without statistics last. The bootstrap resamples whole texts by the index level `text`; without it every row is a text of its own. Every feature has a generator of its own, from the seed and the name of the feature, so its interval does not change with the other columns. A column missing from one table gives `nan`.
@@ -46,7 +46,7 @@ A table that is not a `DataFrame`, repeats the name of a column or has a column 
 
 <!-- --8<-- [start:check_comparison_params] -->
 ``` {.python .signature}
-check_comparison_params(labels=('A', 'B'), n_bootstrap=1000, seed=0, *, messages=None)
+check_comparison_params(*, labels=('A', 'B'), n_bootstrap=1000, seed=0, messages=None)
 ```
 
 Checks the parameters of `compare_features` before the texts are processed: it raises `ParameterError` unless the labels are two strings that give distinct columns (`("diff", "B")` would repeat `median_diff`), the number of bootstrap samples is an integer of at least one and the seed is `None`, a non-negative integer or a numpy `Generator`.
@@ -111,7 +111,7 @@ A value that is neither a number nor a missing one (`None`, `NA`) and values tha
 
 <!-- --8<-- [start:bootstrap_median_diff] -->
 ``` {.python .signature}
-bootstrap_median_diff(values_a, values_b, n_bootstrap=1000, rng=None, confidence=0.95, texts_a=None, texts_b=None, *, messages=None)
+bootstrap_median_diff(values_a, values_b, *, n_bootstrap=1000, seed=0, confidence=0.95, texts_a=None, texts_b=None, messages=None)
 ```
 
 The percentile bootstrap interval of the difference of the medians. With `texts_a` and `texts_b` whole texts are resampled, the median of a draw taken over the values of its texts; with fewer than two texts on a side the interval is `nan`.
@@ -121,13 +121,13 @@ The percentile bootstrap interval of the difference of the medians. With `texts_
 | `values_a` | `list[float]` | - | Values in the first corpus |
 | `values_b` | `list[float]` | - | Values in the second corpus |
 | `n_bootstrap` | `int` | `1000` | Number of bootstrap samples |
-| `rng` | `Generator` | `None` | Random number generator of numpy; `None` - a new one without a seed |
+| `seed` | `int` / `Generator` | `0` | Seed of the random number generator, a non-negative integer, or a numpy `Generator`; `None` - a random one |
 | `confidence` | `float` | `0.95` | Confidence level |
 | `texts_a` | `list` | `None` | Texts of the values in the first corpus; `None` - every value is resampled on its own |
 | `texts_b` | `list` | `None` | Texts of the values in the second corpus |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
-A value that is neither a number nor a missing one, values that are not a flat list and texts that are not labels of one type raise `SourceTypeError`; an `n_bootstrap` that is not an integer of at least one, a `confidence` that is not a number in (0, 1), texts not as many as the values and an `rng` that is not a numpy `Generator` raise `ParameterError`.
+A value that is neither a number nor a missing one, values that are not a flat list and texts that are not labels of one type raise `SourceTypeError`; an `n_bootstrap` that is not an integer of at least one, a `confidence` that is not a number in (0, 1), texts not as many as the values and a `seed` that is neither `None`, a non-negative integer nor a `Generator` raise `ParameterError`.
 <!-- --8<-- [end:bootstrap_median_diff] -->
 
 <!-- --8<-- [start:holm_correction] -->
@@ -166,7 +166,7 @@ A p-value that is neither a number nor a missing one and p-values that are not a
 ## Windows of a text { #split_windows }
 
 ``` {.python .signature}
-split_windows(text, window=1000, min_words=None, *, tokenize=None, opening_marks=OPENING_MARKS, symmetric_marks=SYMMETRIC_MARKS, closing_marks=CLOSING_MARKS, messages=None)
+split_windows(text, *, window=1000, min_words=None, tokenize=None, opening_marks=OPENING_MARKS, symmetric_marks=SYMMETRIC_MARKS, closing_marks=CLOSING_MARKS, messages=None)
 ```
 
 <!-- --8<-- [start:split_windows] -->
@@ -193,8 +193,8 @@ The marks of the core are those of `anyts.constants`: quotes, brackets and dashe
     ``` python
     from anyts.corpus import split_windows
 
-    split_windows("One two three four five", 2, min_words=1)
-    split_windows('He said: "Go home." Then he left the room', 4)
+    split_windows("One two three four five", window=2, min_words=1)
+    split_windows('He said: "Go home." Then he left the room', window=4)
     ```
 
 === "Result"

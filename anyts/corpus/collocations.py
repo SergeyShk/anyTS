@@ -31,13 +31,13 @@ class Collocation(NamedTuple):
 
 def collocations(
     words: Sequence[str] | Sequence[Sequence[str]],
+    *,
     window: int = 5,
     measure: str = "logdice",
     min_freq: int = 2,
     node: str | None = None,
     top_n: int | None = None,
     side: str | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> list[Collocation]:
     """

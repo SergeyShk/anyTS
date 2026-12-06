@@ -41,22 +41,25 @@ def test_spam():
 
 def test_nausea_words_and_academic_nausea():
     words = ["the", "cat", "and", "the", "dog", "and", "the", "cat", "ran"]
-    assert find_nausea_words(words, 2) == {"the": 3, "cat": 2}
-    assert find_nausea_words(words, 2, STOPWORDS) == {"cat": 2, "dog": 1}
-    assert find_nausea_words(words, 2, is_stopword=STOPWORDS.__contains__) == {"cat": 2, "dog": 1}
-    assert find_nausea_words(["The", "cat"], 1, ["the"]) == {"cat": 1}
-    upper = find_nausea_words(["THE", "cat"], 1, ["the"], normalize=str.upper)
+    assert find_nausea_words(words, top_n=2) == {"the": 3, "cat": 2}
+    assert find_nausea_words(words, top_n=2, stopwords=STOPWORDS) == {"cat": 2, "dog": 1}
+    assert find_nausea_words(words, top_n=2, is_stopword=STOPWORDS.__contains__) == {
+        "cat": 2,
+        "dog": 1,
+    }
+    assert find_nausea_words(["The", "cat"], top_n=1, stopwords=["the"]) == {"cat": 1}
+    upper = find_nausea_words(["THE", "cat"], top_n=1, stopwords=["the"], normalize=str.upper)
     assert upper == {"cat": 1}
-    assert calc_academic_nausea(words, 2, STOPWORDS) == pytest.approx(100 * 3 / 9)
-    assert calc_academic_nausea([], 2) == 0.0
+    assert calc_academic_nausea(words, top_n=2, stopwords=STOPWORDS) == pytest.approx(100 * 3 / 9)
+    assert calc_academic_nausea([], top_n=2) == 0.0
 
 
 def test_water():
     words = ["the", "cat", "and", "the", "dog"]
-    assert calc_water(words, STOPWORDS) == 60.0
+    assert calc_water(words, stopwords=STOPWORDS) == 60.0
     assert calc_water(words, is_water_word=lambda word: word == "and") == 20.0
     assert calc_water(words) == 0.0
-    assert calc_water(["The", "cat"], ["the"]) == 50.0
+    assert calc_water(["The", "cat"], stopwords=["the"]) == 50.0
 
 
 @pytest.mark.parametrize(
@@ -77,7 +80,7 @@ def test_water():
     ],
 )
 def test_zipf_naturalness(words, top_n, expected):
-    value = calc_zipf_naturalness(words, top_n)
+    value = calc_zipf_naturalness(words, top_n=top_n)
     assert (isnan(value) and isnan(expected)) or value == pytest.approx(expected)
 
 
@@ -136,19 +139,19 @@ def test_check_params():
 
 
 @pytest.mark.parametrize(
-    ("func", "args"),
+    ("func", "args", "kwargs"),
     [
-        (calc_classic_nausea, ("cat",)),
-        (calc_spam, (["cat", 1],)),
-        (calc_water, (["cat"], "the")),
-        (find_nausea_words, (["cat"], 1, "the")),
-        (calc_keyword_density, (["cat"], "cat")),
-        (calc_phrase_density, (["cat"], "a cat")),
+        (calc_classic_nausea, ("cat",), {}),
+        (calc_spam, (["cat", 1],), {}),
+        (calc_water, (["cat"],), {"stopwords": "the"}),
+        (find_nausea_words, (["cat"],), {"top_n": 1, "stopwords": "the"}),
+        (calc_keyword_density, (["cat"], "cat"), {}),
+        (calc_phrase_density, (["cat"], "a cat"), {}),
     ],
 )
-def test_errors_of_the_words(func, args):
+def test_errors_of_the_words(func, args, kwargs):
     with pytest.raises(SourceTypeError):
-        func(*args)
+        func(*args, **kwargs)
 
 
 class EnglishStyle(StyleStats):
@@ -212,8 +215,10 @@ def test_metrics_of_a_subclass(style):
     stats = style.get_stats()
     assert list(stats) == list(STYLE_STATS_DESC)
     assert stats["classic_nausea"] == sqrt(4)
-    assert stats["academic_nausea"] == pytest.approx(calc_academic_nausea(words, 10, STOPWORDS))
-    assert stats["water"] == pytest.approx(calc_water(words, STOPWORDS))
+    assert stats["academic_nausea"] == pytest.approx(
+        calc_academic_nausea(words, top_n=10, stopwords=STOPWORDS)
+    )
+    assert stats["water"] == pytest.approx(calc_water(words, stopwords=STOPWORDS))
     assert stats["verbal_nouns"] == pytest.approx(100 * 3 / 5)
     assert stats["compound_prepositions"] == pytest.approx(100 / 25)
     assert stats["parentheticals"] == pytest.approx(100 * 3 / 25)
@@ -369,7 +374,7 @@ def test_functions_check_their_hooks():
     words = ["the", "cat", "and", "the", "dog"]
     calls = [
         lambda: calc_water(words, is_water_word=42),
-        lambda: calc_water(words, ["the"], normalize=42),
+        lambda: calc_water(words, stopwords=["the"], normalize=42),
         lambda: find_nausea_words(words, is_stopword=42),
         lambda: calc_academic_nausea(words, is_stopword=42),
         lambda: calc_phrase_density(words, ["the cat"], expand=42),
@@ -389,9 +394,9 @@ def test_keyword_density_by_a_normalization():
     words = ["Café", "and", "cafe", "café"]
     assert calc_keyword_density(words, ["café"]) == {"café": 50.0}
     plain = lambda word: word.lower().replace("é", "e")  # noqa: E731
-    assert calc_keyword_density(words, ["café"], plain) == {"café": 75.0}
+    assert calc_keyword_density(words, ["café"], normalize=plain) == {"café": 75.0}
     with pytest.raises(SourceTypeError):
-        calc_keyword_density(words, ["café"], "lower")
+        calc_keyword_density(words, ["café"], normalize="lower")
 
 
 def test_keyword_density_of_a_class_by_its_normalization():
@@ -405,17 +410,17 @@ def test_keyword_density_of_a_class_by_its_normalization():
 def test_parentheticals_of_the_module(style):
     forms = list(style.forms)
     hooks = {"is_parenthetical": style.is_parenthetical, "expand": style.expand_phrases}
-    spans = find_parentheticals(forms, EnglishStyle.parentheticals_list, **hooks)
+    spans = find_parentheticals(forms, phrases=EnglishStyle.parentheticals_list, **hooks)
     assert [" ".join(forms[start:end]) for start, end in spans] == list(
         style.markers()["parentheticals"]
     )
-    assert calc_parentheticals(forms, EnglishStyle.parentheticals_list, **hooks) == pytest.approx(
-        style.parentheticals
-    )
-    assert find_parentheticals(forms, ["of course"]) == [
+    assert calc_parentheticals(
+        forms, phrases=EnglishStyle.parentheticals_list, **hooks
+    ) == pytest.approx(style.parentheticals)
+    assert find_parentheticals(forms, phrases=["of course"]) == [
         (forms.index("of"), forms.index("of") + 2)
     ]
-    assert find_parentheticals(["In", "fact"], ["in fact"], normalize=str) == []
+    assert find_parentheticals(["In", "fact"], phrases=["in fact"], normalize=str) == []
     assert calc_parentheticals(forms) == 0.0
     for hook in ("is_parenthetical", "expand"):
         with pytest.raises(SourceTypeError):
@@ -427,14 +432,14 @@ def test_flags_of_the_functions():
     flags = [True, False, False, True, False]
     assert calc_water(words, flags=flags) == 40.0
     assert calc_water(words, is_water_word=lambda word: True, flags=flags) == 40.0
-    assert calc_water(words, ["and"], flags=flags) == 20.0
-    assert find_nausea_words(words, 2, flags=flags) == {"cat": 1, "and": 1}
-    assert calc_academic_nausea(words, 2, flags=flags) == 40.0
+    assert calc_water(words, stopwords=["and"], flags=flags) == 20.0
+    assert find_nausea_words(words, top_n=2, flags=flags) == {"cat": 1, "and": 1}
+    assert calc_academic_nausea(words, top_n=2, flags=flags) == 40.0
     marks = [False, False, True, False, True]
-    assert find_parentheticals(words, ["and the"], flags=marks) == [(2, 4), (4, 5)]
+    assert find_parentheticals(words, phrases=["and the"], flags=marks) == [(2, 4), (4, 5)]
     found = find_parentheticals(words, is_parenthetical=lambda word: True, flags=marks)
     assert found == [(2, 3), (4, 5)]
-    assert calc_parentheticals(words, ["and the"], flags=marks) == 40.0
+    assert calc_parentheticals(words, phrases=["and the"], flags=marks) == 40.0
 
 
 @pytest.mark.parametrize(

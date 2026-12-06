@@ -130,7 +130,7 @@ class Extractor(metaclass=ABCMeta):
 
     @abstractmethod
     def __init__(
-        self, tokenizer: Tokenizer | None = None, min_len: int = 0, max_len: int = 0
+        self, *, tokenizer: Tokenizer | None = None, min_len: int = 0, max_len: int = 0
     ) -> None:
         self.tokenizer = tokenizer
         self.min_len = min_len
@@ -247,18 +247,19 @@ class SentsExtractor(Extractor):
 
     def __init__(
         self,
+        *,
         tokenizer: Tokenizer | None = None,
         min_len: int = 0,
         max_len: int = 0,
     ) -> None:
-        super().__init__(tokenizer, min_len, max_len)
+        super().__init__(tokenizer=tokenizer, min_len=min_len, max_len=max_len)
         messages = self.messages
         _check_length_bounds(
             min_len, max_len, messages, messages["sent_len_bounds"], messages["sent_len_order"]
         )
         self.sents: tuple[str, ...] = ()
 
-    def sentenize(self, text: str) -> Iterable[str]:
+    def sentenize(self, text: str, /) -> Iterable[str]:
         """
         Splitting a text into sentences by default
 
@@ -531,6 +532,7 @@ class WordsExtractor(Extractor):
 
     def __init__(
         self,
+        *,
         tokenizer: Tokenizer | None = None,
         filter_punct: bool = True,
         filter_nums: bool = False,
@@ -541,7 +543,7 @@ class WordsExtractor(Extractor):
         min_len: int = 0,
         max_len: int = 0,
     ) -> None:
-        super().__init__(tokenizer, min_len, max_len)
+        super().__init__(tokenizer=tokenizer, min_len=min_len, max_len=max_len)
         messages = self.messages
         for value, name in (
             (filter_punct, "filter_punct"),
@@ -579,7 +581,7 @@ class WordsExtractor(Extractor):
         )
         self.words: tuple[str, ...] = ()
 
-    def tokenize(self, text: str) -> Iterable[str]:
+    def tokenize(self, text: str, /) -> Iterable[str]:
         """
         Splitting a text into words by default
 
@@ -591,7 +593,7 @@ class WordsExtractor(Extractor):
         """
         return _word_pattern().findall(text)
 
-    def lemmatize(self, word: str) -> str:
+    def lemmatize(self, word: str, /) -> str:
         """
         Getting the lemma of a word
 
@@ -620,7 +622,7 @@ class WordsExtractor(Extractor):
         if self.filter_punct:
             words = (word for word in words if not is_punctuation(word))
         if self.filter_nums:
-            words = (word for word in words if not is_number(word, self.number_pattern))
+            words = (word for word in words if not is_number(word, pattern=self.number_pattern))
         if self.use_lexemes:
             words = (self.lemmatize(word) for word in words)
         if self.lowercase:
@@ -636,12 +638,12 @@ class WordsExtractor(Extractor):
             self.words = self.__make_ngrams()
         return self.words
 
-    def get_most_common(self, n: int = 10) -> list[tuple[str, int]]:
+    def get_most_common(self, *, top_n: int = 10) -> list[tuple[str, int]]:
         """
         Getting the top words with their frequencies
 
         Arguments:
-            n (int): Number of words
+            top_n (int): Number of words
 
         Returns:
             list[tuple[str, int]]: Pairs (word, frequency), the most frequent first
@@ -649,10 +651,10 @@ class WordsExtractor(Extractor):
         Raises:
             ParameterError: If the number of words is not an integer or is less than 1
         """
-        check_integer(n, "n", message=self.messages["integer_param"])
-        if n < 1:
+        check_integer(top_n, "top_n", message=self.messages["integer_param"])
+        if top_n < 1:
             raise ParameterError(self.messages["top_words"])
-        return Counter(self.words).most_common(n)
+        return Counter(self.words).most_common(top_n)
 
     def __make_ngrams(self) -> tuple[str, ...]:
         """
@@ -679,7 +681,7 @@ class CharNgramsExtractor(Extractor):
         >>> ce = CharNgramsExtractor(n=3, lowercase=True)
         >>> ce.extract(text)[:6]
         ('the', 'he ', 'e c', ' ca', 'cat', 'at ')
-        >>> ce.get_most_common(2)
+        >>> ce.get_most_common(top_n=2)
         [('the', 4), ('he ', 4)]
         >>> CharNgramsExtractor(n=4, lowercase=True, within_words=True).extract(text)
         ('slep', 'lept', 'sill', 'floo', 'loor')
@@ -712,12 +714,13 @@ class CharNgramsExtractor(Extractor):
 
     def __init__(
         self,
+        *,
         n: int = 2,
         lowercase: bool = False,
         within_words: bool = False,
         tokenizer: Tokenizer | None = None,
     ) -> None:
-        super().__init__(tokenizer)
+        super().__init__(tokenizer=tokenizer)
         messages = self.messages
         check_bool(lowercase, "lowercase", message=messages["bool_param"])
         check_bool(within_words, "within_words", message=messages["bool_param"])
@@ -729,7 +732,7 @@ class CharNgramsExtractor(Extractor):
         self.within_words = within_words
         self.ngrams: tuple[str, ...] = ()
 
-    def tokenize(self, text: str) -> Iterable[str]:
+    def tokenize(self, text: str, /) -> Iterable[str]:
         """
         Splitting a text into words by default
 
@@ -772,12 +775,12 @@ class CharNgramsExtractor(Extractor):
         )
         return self.ngrams
 
-    def get_most_common(self, n: int = 10) -> list[tuple[str, int]]:
+    def get_most_common(self, *, top_n: int = 10) -> list[tuple[str, int]]:
         """
         Getting the top N-grams with their frequencies
 
         Arguments:
-            n (int): Number of N-grams
+            top_n (int): Number of N-grams
 
         Returns:
             list[tuple[str, int]]: Pairs (N-gram, frequency), the most frequent first
@@ -785,10 +788,10 @@ class CharNgramsExtractor(Extractor):
         Raises:
             ParameterError: If the number of N-grams is not an integer or is less than 1
         """
-        check_integer(n, "n", message=self.messages["integer_param"])
-        if n < 1:
+        check_integer(top_n, "top_n", message=self.messages["integer_param"])
+        if top_n < 1:
             raise ParameterError(self.messages["top_ngrams"])
-        return Counter(self.ngrams).most_common(n)
+        return Counter(self.ngrams).most_common(top_n)
 
 
 class FixedSentsExtractor(SentsExtractor):

@@ -1,7 +1,7 @@
 # Keywords
 
 ``` {.python .signature}
-keyness(target, reference, measure='log_likelihood', min_freq=1, positive=True, top_n=None, n=1, *, messages=None)
+keyness(target, reference, *, measure='log_likelihood', min_freq=1, positive=True, top_n=None, n=1, messages=None)
 ```
 
 <!-- --8<-- [start:keyness] -->
@@ -58,7 +58,7 @@ The parameters and the target corpus are checked by `check_keyness_params`; an `
 
 <!-- --8<-- [start:check_keyness_params] -->
 ``` {.python .signature}
-check_keyness_params(measure='log_likelihood', min_freq=1, top_n=None, target=None, n=1, positive=True, *, messages=None)
+check_keyness_params(*, measure='log_likelihood', min_freq=1, top_n=None, target=None, n=1, positive=True, messages=None)
 ```
 
 Checks the parameters of `keyness` before a frequency dictionary is read: it raises `ParameterError` unless the measure is one of `KEYNESS_MEASURES`, the minimum frequency is an integer, the number of keywords is `None` or an integer of at least one, the length of the n-grams `n` is an integer of at least one and `positive` is a `bool`. With `target` it also raises `SourceTypeError` unless the target corpus is a list of strings, a list of such lists or a mapping of strings to whole frequencies, or if most of its words or of the words of one of its texts hold a space, and `SourceError` for a negative, nan or infinite frequency.

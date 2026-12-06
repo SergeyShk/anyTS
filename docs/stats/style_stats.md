@@ -1,7 +1,7 @@
 # Style metrics
 
 ``` {.python .signature}
-StyleStats(source, words_extractor=None, stopwords=None, top_n=10, cliches=None, nausea_stopwords=None)
+StyleStats(source, *, words_extractor=None, stopwords=None, top_n=10, cliches=None, nausea_stopwords=None)
 ```
 
 <!-- --8<-- [start:StyleStats] -->
@@ -128,7 +128,7 @@ $$
 
 <!-- --8<-- [start:calc_academic_nausea] -->
 ``` {.python .signature}
-calc_academic_nausea(text, top_n=10, stopwords=None, *, is_stopword=None, flags=None, normalize=fold_form, messages=MESSAGES)
+calc_academic_nausea(text, *, top_n=10, stopwords=None, is_stopword=None, flags=None, normalize=fold_form, messages=MESSAGES)
 ```
 
 The share of the occurrences of the `top_n` most frequent significant words among all the words, in percent. Without the stopwords the most frequent words of any text would be its conjunctions and prepositions.
@@ -152,7 +152,7 @@ A `top_n` that is not an integer of at least one raises `ParameterError`.
 
 <!-- --8<-- [start:find_nausea_words] -->
 ``` {.python .signature}
-find_nausea_words(text, top_n=10, stopwords=None, *, is_stopword=None, flags=None, normalize=fold_form, messages=MESSAGES)
+find_nausea_words(text, *, top_n=10, stopwords=None, is_stopword=None, flags=None, normalize=fold_form, messages=MESSAGES)
 ```
 
 The `top_n` most frequent words without the stopwords, those the academic nausea counts, with their occurrences: the most frequent first, words of equal frequency in the order of the text. A stopword is a word of `stopwords` by its normalized form or, without the list, a word of the `flags` or `is_stopword` accepts; without them there are no stopwords.
@@ -181,7 +181,7 @@ A `top_n` that is not an integer of at least one raises `ParameterError`.
 
 <!-- --8<-- [start:calc_water] -->
 ``` {.python .signature}
-calc_water(text, stopwords=None, *, is_water_word=None, flags=None, normalize=fold_form)
+calc_water(text, *, stopwords=None, is_water_word=None, flags=None, normalize=fold_form)
 ```
 
 The share of the words without content, in percent: the words of `stopwords` by their normalized forms or, without the list, those the `flags` or `is_water_word` accept.
@@ -235,7 +235,7 @@ $$
 
 <!-- --8<-- [start:calc_zipf_naturalness] -->
 ``` {.python .signature}
-calc_zipf_naturalness(text, top_n=10, *, messages=MESSAGES)
+calc_zipf_naturalness(text, *, top_n=10, messages=MESSAGES)
 ```
 
 The agreement of the frequencies of the most frequent words with the ideal distribution $f_r = f_1 / r$, where $r$ is the rank. The first rank is ideal by construction, and above $f_1$ the ideal frequency falls below one, so the ranks run from 2 to $R = \min(\textrm{top\_n}, V, f_1)$. Negative values are cut to 0. Without ranks to compare - all the words hapaxes, one lexeme or `top_n` below 2 - the value is `nan`.
@@ -306,7 +306,7 @@ $$
 
 <!-- --8<-- [start:find_parentheticals] -->
 ``` {.python .signature}
-find_parentheticals(text, phrases=(), *, is_parenthetical=None, flags=None, expand=None, normalize=fold_form)
+find_parentheticals(text, *, phrases=(), is_parenthetical=None, flags=None, expand=None, normalize=fold_form)
 ```
 
 The parenthetical expressions of a text: the phrases of the list, spelled out by `expand` as in `calc_phrase_density`, and the single words accepted by the `flags` or `is_parenthetical` outside the phrases found. The result is their bounds as slices of the words, in order. `StyleStats` counts its `parentheticals` and finds their markers this way, with its hooks.
@@ -323,7 +323,7 @@ The parenthetical expressions of a text: the phrases of the list, spelled out by
 
 <!-- --8<-- [start:calc_parentheticals] -->
 ``` {.python .signature}
-calc_parentheticals(text, phrases=(), *, is_parenthetical=None, flags=None, expand=None, normalize=fold_form)
+calc_parentheticals(text, *, phrases=(), is_parenthetical=None, flags=None, expand=None, normalize=fold_form)
 ```
 
 The expressions of `find_parentheticals` with the same arguments per 100 words.
@@ -340,7 +340,7 @@ The expressions of `find_parentheticals` with the same arguments per 100 words.
 
 <!-- --8<-- [start:calc_keyword_density] -->
 ``` {.python .signature}
-calc_keyword_density(text, keywords, normalize=fold_form)
+calc_keyword_density(text, keywords, *, normalize=fold_form)
 ```
 
 The occurrences of every keyword per 100 words. A keyword of several words separated by spaces is a sequence of words whose occurrences may overlap. The words and the keywords are compared by their normalized forms, and the keywords of a set come in sorted order.

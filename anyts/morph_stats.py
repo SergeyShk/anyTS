@@ -197,7 +197,7 @@ class MorphStats(Stats):
         for stat, values in zip(self.feature_names, columns, strict=True):
             setattr(self, stat, values)
 
-    def analyze(self, source: str | Document) -> Iterable[MorphWord]:
+    def analyze(self, source: str | Document, /) -> Iterable[MorphWord]:
         """
         Getting the words of a source with their features
 
@@ -331,7 +331,7 @@ class MorphStats(Stats):
                 print(f"{self._value_desc(descs, value):30}|{number!s:^10}")
             print()
 
-    def value_desc(self, stat: str, value: Hashable) -> str:
+    def value_desc(self, stat: str, value: Hashable, /) -> str:
         """
         Getting the description of a value of a statistic, as print_stats
 

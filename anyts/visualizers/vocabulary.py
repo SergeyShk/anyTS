@@ -17,9 +17,9 @@ if TYPE_CHECKING:
 
 def heaps_plot(
     words: Sequence[str],
+    *,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -79,9 +79,9 @@ def heaps_plot(
 
 def frequency_spectrum_plot(
     words: Sequence[str],
+    *,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """

@@ -59,7 +59,7 @@ class Dataset(metaclass=ABCMeta):
     name_key: ClassVar[str] = "name"
 
     @abstractmethod
-    def __init__(self, name: str, meta: dict[str, str] | None = None) -> None:
+    def __init__(self, name: str, *, meta: dict[str, str] | None = None) -> None:
         self.name = name
         self.meta = meta or {}
 
@@ -90,7 +90,7 @@ class Dataset(metaclass=ABCMeta):
         raise NotImplementedError
 
     @abstractmethod
-    def download(self, force: bool = False) -> None:
+    def download(self, *, force: bool = False) -> None:
         raise NotImplementedError
 
 
@@ -99,9 +99,9 @@ def fetch_archive(
     filepath: str | Path,
     checksum: str,
     missing: bool,
+    *,
     force: bool = False,
     user_agent: str = USER_AGENT,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> None:
     """
@@ -166,7 +166,7 @@ def fetch_archive(
     partial = _partial(target)
     try:
         partial.mkdir()
-        extracted = Path(extract_archive(filepath, partial, **given))
+        extracted = Path(extract_archive(filepath, extract_dir=partial, **given))
         _replace(extracted, target)
     except OSError as e:
         raise DataFileError(messages["replace_directory"].format(path=target, error=e)) from e
@@ -280,8 +280,8 @@ _HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-"})
 def substring_filter(
     field: str,
     value: str,
-    fold: Callable[[str], str] = fold_diacritics,
     *,
+    fold: Callable[[str], str] = fold_diacritics,
     messages: Mapping[str, str] | None = None,
 ) -> Filter:
     """
@@ -387,10 +387,10 @@ def to_path(path: str | Path, *, messages: Mapping[str, str] | None = None) -> P
 def download_file(
     url: str,
     dirpath: str | Path,
+    *,
     filename: str | None = None,
     force: bool = False,
     user_agent: str = USER_AGENT,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> str:
     """
@@ -477,8 +477,8 @@ def _is_outside(member: str) -> bool:
 
 def extract_archive(
     archive_file: str | Path,
-    extract_dir: str | Path | None = None,
     *,
+    extract_dir: str | Path | None = None,
     messages: Mapping[str, str] | None = None,
 ) -> str:
     """

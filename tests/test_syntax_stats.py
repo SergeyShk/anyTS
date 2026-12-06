@@ -189,20 +189,20 @@ def test_predicate_form_of_a_finite_auxiliary_after_another():
 def test_predicate_form_by_the_hook():
     # The hook reads every form: an auxiliary the model leaves without one, a form read otherwise
     word = predicate(["habéis", "llegado"], ["aux"], ["", "VerbForm=Part"])
-    assert predicate_form(word, finite_by_ending) == "Fin"
-    assert predicate_form(word, infinitive_by_form) == "Part"
+    assert predicate_form(word, verb_form=finite_by_ending) == "Fin"
+    assert predicate_form(word, verb_form=infinitive_by_form) == "Part"
     word = predicate(["á", "haber", "llegado"], ["aux", "aux"], ["", "VerbForm=Inf", ""])
-    assert predicate_form(word, finite_by_ending) == "Inf"
+    assert predicate_form(word, verb_form=finite_by_ending) == "Inf"
     short = predicate(["построен"], [], ["VerbForm=Part|Variant=Short"])
     assert predicate_form(short) == "Part"
-    assert predicate_form(short, short_is_finite) == "Fin"
+    assert predicate_form(short, verb_form=short_is_finite) == "Fin"
 
 
 def test_predicate_form_hook_must_be_callable():
     with pytest.raises(
         SourceTypeError, match=r"^The verb form of a word must be callable, not str$"
     ):
-        predicate_form(predicate(["arrived"], [], ["VerbForm=Part"]), "Fin")
+        predicate_form(predicate(["arrived"], [], ["VerbForm=Part"]), verb_form="Fin")
 
 
 def test_valency():
@@ -700,7 +700,7 @@ def test_is_predicate():
     )
     words = tree(doc)
     assert not is_predicate(words[2]) and not is_clause_head(words[2])
-    assert is_predicate(words[2], lambda word: "Fin")
+    assert is_predicate(words[2], verb_form=lambda word: "Fin")
     assert SyntaxStats(doc).n_verb_phrases == 1
     # An auxiliary with a non-finite form is one: the copula of ClearNLP heads its clause
     words = tree(
@@ -715,7 +715,7 @@ def test_is_predicate():
     assert is_predicate(words[3]) and is_clause_head(words[3])
     # A short form is a predicate by the hook of the language: упитаны
     word = tree(parse(["упитаны"], [0], ["ROOT"], ["Variant=Short"], pos=["ADJ"]))[0]
-    assert not is_predicate(word) and is_predicate(word, short_is_finite)
+    assert not is_predicate(word) and is_predicate(word, verb_form=short_is_finite)
 
 
 def test_is_parenthetical_parataxis():
@@ -1258,9 +1258,9 @@ def test_subordinating_marks():
     words = tree(doc)
     # A mark in NFD matches the list in NFC (fold_form)
     mark = tree(parse(["Segu\u0301n", "vino"], [1, 1], ["mark", "ROOT"], pos=["SCONJ", "VERB"]))[0]
-    assert is_subordinating_mark(mark, {"según"})
+    assert is_subordinating_mark(mark, subordinating_marks={"según"})
     with pytest.raises(SourceTypeError):
-        is_subordinating_mark(words[3], "so that")
+        is_subordinating_mark(words[3], subordinating_marks="so that")
     with pytest.raises(SourceTypeError):
         is_subordinate_clause_head(words[6], is_subordinating_mark="so that")
     with pytest.raises(SourceTypeError):
@@ -1283,10 +1283,12 @@ def test_is_subordinating_mark():
             pos=["PRON", "VERB", "PUNCT", "ADV", "SCONJ", "PRON", "VERB"],
         )
     )
-    assert is_subordinating_mark(words[3], {"so that"})
-    assert not is_subordinating_mark(words[3], {"so"})
+    assert is_subordinating_mark(words[3], subordinating_marks={"so that"})
+    assert not is_subordinating_mark(words[3], subordinating_marks={"so"})
     # A word of another relation and no marks are none
-    assert not is_subordinating_mark(words[4], {"that"}) and not is_subordinating_mark(words[3])
+    assert not is_subordinating_mark(
+        words[4], subordinating_marks={"that"}
+    ) and not is_subordinating_mark(words[3])
 
 
 def test_finite_conjunct_of_an_infinitive_clause():
@@ -1406,7 +1408,7 @@ def test_finite_conjunct_of_an_infinitive_clause():
             pos=["VERB", "VERB", "CCONJ", "PRON", "VERB"],
         )
     )
-    assert not is_subordinate_clause_head(cycle[4], lambda word: True)
+    assert not is_subordinate_clause_head(cycle[4], is_clause_head=lambda word: True)
     # An infinitive at the head of the sentence leaves the conjunct without a kind
     root = tree(
         parse(
@@ -1417,7 +1419,7 @@ def test_finite_conjunct_of_an_infinitive_clause():
             pos=["VERB", "CCONJ", "PRON", "VERB"],
         )
     )
-    assert not is_subordinate_clause_head(root[3], lambda word: True)
+    assert not is_subordinate_clause_head(root[3], is_clause_head=lambda word: True)
 
 
 def test_infinitive_clauses_of_the_subordinate_relations():
@@ -2080,7 +2082,7 @@ def test_clause_heads_by_the_form_of_an_auxiliary():
     assert is_clause_head(words[4], verb_form=finite_by_ending)
     assert is_subordinate_clause_head(words[4], verb_form=finite_by_ending)
     assert is_subordinate_clause_head(
-        words[4], lambda word: is_clause_head(word, verb_form=finite_by_ending)
+        words[4], is_clause_head=lambda word: is_clause_head(word, verb_form=finite_by_ending)
     )
 
     class Spanish(SyntaxStats):
@@ -2265,9 +2267,9 @@ def test_subordinate_clause_head_by_a_hook():
         )
     )[4]
     assert is_subordinate_clause_head(came)
-    assert not is_subordinate_clause_head(came, lambda word: False)
+    assert not is_subordinate_clause_head(came, is_clause_head=lambda word: False)
     with pytest.raises(SourceTypeError):
-        is_subordinate_clause_head(came, "clause")
+        is_subordinate_clause_head(came, is_clause_head="clause")
 
 
 # He can come and go . She wants to leave and rest , seems happy and said he came
@@ -2325,10 +2327,18 @@ def test_infinitive_clauses(periphrasis, heads_of_clauses, infinitive):
 
     assert [word.form for word in words if is_head(word)] == heads_of_clauses
     # came is finite under xcomp: a complement clause, subordinate
-    assert [word.form for word in words if is_subordinate_clause_head(word, is_head)] == ["came"]
-    assert [word.form for word in words if is_infinitive_clause_head(word, is_head)] == infinitive
-    assert is_infinitive_clause(words[8], periphrasis) and not is_infinitive_clause(words[12])
-    assert is_infinitive_clause(words[2], periphrasis) is (periphrasis is None)
+    assert [
+        word.form for word in words if is_subordinate_clause_head(word, is_clause_head=is_head)
+    ] == ["came"]
+    assert [
+        word.form for word in words if is_infinitive_clause_head(word, is_clause_head=is_head)
+    ] == infinitive
+    assert is_infinitive_clause(
+        words[8], is_infinitive_periphrasis=periphrasis
+    ) and not is_infinitive_clause(words[12])
+    assert is_infinitive_clause(words[2], is_infinitive_periphrasis=periphrasis) is (
+        periphrasis is None
+    )
     assert not is_infinitive_clause(words[4]) and not is_infinitive_clause(words[15])
 
 
@@ -2348,8 +2358,10 @@ def test_infinitive_clause_by_the_hooks_of_its_clause_head():
     def periphrasis(word):
         return word.head.form == "Debe"
 
-    assert not is_infinitive_clause(words[5], periphrasis)
-    assert is_infinitive_clause(words[5], periphrasis, is_clause_head)
+    assert not is_infinitive_clause(words[5], is_infinitive_periphrasis=periphrasis)
+    assert is_infinitive_clause(
+        words[5], is_infinitive_periphrasis=periphrasis, is_clause_head=is_clause_head
+    )
 
 
 @pytest.mark.parametrize(("verb", "dep"), [("Tiene", "conj"), ("Hay", "csubj")])
@@ -2370,7 +2382,7 @@ def test_infinitive_clause_under_a_periphrasis_attached_as_conj_or_csubj(verb, d
         return word.head.form == verb
 
     assert not is_clause_head(words[2], is_infinitive_periphrasis=periphrasis)
-    assert is_infinitive_clause(words[3], periphrasis)
+    assert is_infinitive_clause(words[3], is_infinitive_periphrasis=periphrasis)
     assert is_clause_head(words[3], is_infinitive_periphrasis=periphrasis)
 
 
@@ -2395,8 +2407,10 @@ def test_infinitive_under_a_conjunct_of_a_periphrasis():
         return is_clause_head(word, is_infinitive_periphrasis=periphrasis)
 
     assert [word.form for word in words if is_head(word)] == ["ready", "live"]
-    assert is_infinitive_clause(words[8], periphrasis)
-    assert [word.form for word in words if is_infinitive_clause_head(word, is_head)] == ["live"]
+    assert is_infinitive_clause(words[8], is_infinitive_periphrasis=periphrasis)
+    assert [
+        word.form for word in words if is_infinitive_clause_head(word, is_clause_head=is_head)
+    ] == ["live"]
 
 
 def is_has(word):
@@ -2494,8 +2508,10 @@ def test_infinitive_clause_cases(
         return is_clause_head(word, is_infinitive_periphrasis=periphrasis)
 
     assert [word.form for word in found if is_head(word)] == heads_of_clauses
-    assert not any(is_subordinate_clause_head(word, is_head) for word in found)
-    assert [word.form for word in found if is_infinitive_clause_head(word, is_head)] == infinitive
+    assert not any(is_subordinate_clause_head(word, is_clause_head=is_head) for word in found)
+    assert [
+        word.form for word in found if is_infinitive_clause_head(word, is_clause_head=is_head)
+    ] == infinitive
 
 
 def is_need(word):
@@ -2522,18 +2538,18 @@ def test_infinitive_subject_of_a_modal_word(periphrasis, heads_of_clauses):
 
     assert [word.form for word in words if is_head(word)] == heads_of_clauses
     # An infinitive subject that is a clause is an infinitive clause, not a subordinate one
-    assert not any(is_subordinate_clause_head(word, is_head) for word in words)
-    assert [word.form for word in words if is_infinitive_clause_head(word, is_head)] == (
-        heads_of_clauses[1:]
-    )
+    assert not any(is_subordinate_clause_head(word, is_clause_head=is_head) for word in words)
+    assert [
+        word.form for word in words if is_infinitive_clause_head(word, is_clause_head=is_head)
+    ] == (heads_of_clauses[1:])
 
 
 def test_infinitive_clause_head_by_a_hook():
     words = tree(infinitives())
     assert is_infinitive_clause_head(words[8]) and not is_infinitive_clause_head(words[6])
-    assert not is_infinitive_clause_head(words[8], lambda word: False)
+    assert not is_infinitive_clause_head(words[8], is_clause_head=lambda word: False)
     with pytest.raises(SourceTypeError):
-        is_infinitive_clause_head(words[8], "clause")
+        is_infinitive_clause_head(words[8], is_clause_head="clause")
 
 
 def test_infinitive_clause_by_a_check_of_a_clause_head():
@@ -2652,10 +2668,10 @@ def test_clauses_of_a_long_chain(dep, form, monkeypatch):
     calls = 0
     predicate_form = anyts.syntax_stats._predicate_form
 
-    def counted(*args):
+    def counted(*args, **kwargs):
         nonlocal calls
         calls += 1
-        return predicate_form(*args)
+        return predicate_form(*args, **kwargs)
 
     monkeypatch.setattr(anyts.syntax_stats, "_predicate_form", counted)
     stats = SyntaxStats(doc)
@@ -2829,7 +2845,9 @@ def test_short_forms_by_the_hook():
         )
     )
     assert not is_clause_head(words[3]) and is_clause_head(words[3], verb_form=short_is_finite)
-    assert is_participle_clause(words[5]) and is_participle_clause(words[5], short_is_finite)
+    assert is_participle_clause(words[5]) and is_participle_clause(
+        words[5], verb_form=short_is_finite
+    )
     short = tree(
         document(
             ["дом", "построен", "в", "лесу"],
@@ -2839,10 +2857,12 @@ def test_short_forms_by_the_hook():
             feats=["Case=Nom", "Variant=Short|VerbForm=Part", "", ""],
         )
     )
-    assert is_participle_clause(short[1]) and not is_participle_clause(short[1], short_is_finite)
+    assert is_participle_clause(short[1]) and not is_participle_clause(
+        short[1], verb_form=short_is_finite
+    )
     assert not is_clause_head(short[1]) and is_clause_head(short[1], verb_form=short_is_finite)
     with pytest.raises(SourceTypeError, match=r"^The verb form of a word must be callable"):
-        is_participle_clause(short[1], "Fin")
+        is_participle_clause(short[1], verb_form="Fin")
 
 
 def test_finite_complement_of_a_periphrasis():
@@ -2856,7 +2876,9 @@ def test_finite_complement_of_a_periphrasis():
     )
     words = tree(doc)
     assert is_clause_head(words[1])
-    assert not is_clause_head(words[1], lambda word: word.head.form == "Давай")
+    assert not is_clause_head(
+        words[1], is_infinitive_periphrasis=lambda word: word.head.form == "Давай"
+    )
 
     class Russian(SyntaxStats):
         def is_infinitive_periphrasis(self, word):

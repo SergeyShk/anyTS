@@ -2,7 +2,7 @@
 
 <!-- --8<-- [start:dispersion] -->
 ``` {.python .signature}
-dispersion(words, parts=10, word=None, min_freq=1, *, messages=None)
+dispersion(words, *, parts=10, word=None, min_freq=1, messages=None)
 ```
 
 The dispersion of a word is how evenly it is spread over the parts of a text or of a corpus. Frequency does not tell a word occurring once in every chapter from one gathered in a single chapter; the measures of dispersion ([Gries 2008](https://www.stgries.info/research/2008_STG_Dispersion_IJCL.pdf), [2020](https://www.stgries.info/research/2020_STG_Dispersion_PHCL.pdf)) complement it.

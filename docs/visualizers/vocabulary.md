@@ -6,7 +6,7 @@ Two plots of the distribution of the words of a text that complement [Zipf's law
 
 <!-- --8<-- [start:heaps_plot] -->
 ``` {.python .signature}
-heaps_plot(words, ax=None, labels=None, *, messages=None)
+heaps_plot(words, *, ax=None, labels=None, messages=None)
 ```
 
 The size of the vocabulary $V$ after every word of the text and the fitted curve $V(N) = K \cdot N^{\beta}$ of `fit_heaps` with its parameters in the legend; the curve depends on the order of the words.
@@ -25,7 +25,7 @@ Words that are not a list of strings raise `SourceTypeError`, fewer than two wor
 
 <!-- --8<-- [start:frequency_spectrum_plot] -->
 ``` {.python .signature}
-frequency_spectrum_plot(words, ax=None, labels=None, *, messages=None)
+frequency_spectrum_plot(words, *, ax=None, labels=None, messages=None)
 ```
 
 The number of word types $V(m)$ that occur exactly $m$ times (`calc_frequency_spectrum`) in logarithmic coordinates; the left edge is the hapaxes. The spectrum underlies the measures of diversity of Yule, Sichel, Michéa and Honoré, and its shape shows how far the vocabulary of the text is from being exhausted.

@@ -88,7 +88,7 @@ class Stats:
         check_messages(cls.messages)
         _check_scales(cls.level_scales, f"level_scales of {cls.__name__}")
 
-    def parse(self, source: str | Document) -> Document:
+    def parse(self, source: str | Document, /) -> Document:
         """
         Getting the document of a data source
 
@@ -111,7 +111,7 @@ class Stats:
 
         return to_document(source, messages=self.messages)
 
-    def document_of(self, source: str | Document) -> Document:
+    def document_of(self, source: str | Document, /) -> Document:
         """
         Getting the document of parse, checked to be a Document
 
@@ -134,7 +134,7 @@ class Stats:
 
     @classmethod
     def by_parts(
-        cls, source: str | Document, parts: str | None = None, **params: Any
+        cls, source: str | Document, *, kind: str | None = None, **params: Any
     ) -> DataFrame:
         """
         Getting the statistics of every sentence, line or paragraph of a data source
@@ -156,7 +156,7 @@ class Stats:
 
         Arguments:
             source (str|Document): Data source
-            parts (str): Parts, one of part_kinds of the class; the first of them by
+            kind (str): Parts, one of part_kinds of the class; the first of them by
                 default
             **params: Parameters of the class
 
@@ -164,7 +164,7 @@ class Stats:
             pandas.DataFrame: Table of the parts, indexed by their number
 
         Raises:
-            ParameterError: If the class counts no parts, or the parts are not one of
+            ParameterError: If the class counts no parts, or the kind is not one of
                 part_kinds
             SourceTypeError, SourceError: As the class raises for the source, when it
                 can count none of its parts
@@ -180,7 +180,7 @@ class Stats:
             0             0   15        3
             1            16   35        4
         """
-        kind = cls._parts_kind(parts)
+        kind = cls._parts_kind(kind)
         return _parts_dataframe(
             [
                 (number, *part)
@@ -190,7 +190,7 @@ class Stats:
         )
 
     @classmethod
-    def parts_document(cls, source: str | Document, **params: Any) -> Document:
+    def parts_document(cls, source: str | Document, /, **params: Any) -> Document:
         """
         Getting the document whose parts by_parts counts
 
@@ -291,7 +291,7 @@ class Stats:
             [(desc, stats[stat]) for stat, desc in self.stats_desc.items()], self.stats_headers
         )
 
-    def value_desc(self, stat: str, value: Hashable) -> str:
+    def value_desc(self, stat: str, value: Hashable, /) -> str:
         """
         Getting the description of a value of a dictionary statistic
 
@@ -308,7 +308,7 @@ class Stats:
         """
         return str(value)
 
-    def level_scale(self, stat: str) -> tuple[tuple[float, str], ...] | None:
+    def level_scale(self, stat: str, /) -> tuple[tuple[float, str], ...] | None:
         """
         Getting the interpretation scale of a statistic
 
@@ -482,8 +482,8 @@ def scale_level(value: float, scale: Iterable[tuple[float, Band]]) -> Band:
 
 def stats_dataframe(
     stats: Iterable[Stats],
-    index: Sequence[Hashable] | None = None,
     *,
+    index: Sequence[Hashable] | None = None,
     messages: Mapping[str, str] | None = None,
 ) -> DataFrame:
     """

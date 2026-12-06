@@ -83,7 +83,7 @@ The band is found by [`scale_level`](readability_stats.md#scale_level); `Readabi
 ## Parts of a text { #by_parts }
 
 <!-- --8<-- [start:Stats-by_parts] -->
-`by_parts(source, parts=None, **params)`, a class method, returns the statistics of every sentence (`parts="sentences"`), line (`"lines"`) or paragraph (`"paragraphs"`) of a data source, the first of the `part_kinds` of the class by default, as a `DataFrame`: a row per part, indexed by its number, with its `start` and `end` in the text and its flat statistics, joined by `stats_dataframe`. A line is the sentences between line breaks and a paragraph those between blank lines, so a text with a paragraph on every line has one paragraph; a sentence that runs over a line break, as in a verse, stays in one line. The source is parsed once, and the class with the parameters `params` counts every part. A part without words, such as a line of asterisks, or one the class cannot count keeps its row without statistics; a source with no part the class can count raises the error of the class. The numbers of the words and the sentences of the parts add up to those of the whole text, while the unique words, the shares and the means are those of every part, and a statistic that compares the sentences of a text is undefined in a part of one sentence.
+`by_parts(source, *, kind=None, **params)`, a class method, returns the statistics of every sentence (`kind="sentences"`), line (`"lines"`) or paragraph (`"paragraphs"`) of a data source, the first of the `part_kinds` of the class by default, as a `DataFrame`: a row per part, indexed by its number, with its `start` and `end` in the text and its flat statistics, joined by `stats_dataframe`. A line is the sentences between line breaks and a paragraph those between blank lines, so a text with a paragraph on every line has one paragraph; a sentence that runs over a line break, as in a verse, stays in one line. The source is parsed once, and the class with the parameters `params` counts every part. A part without words, such as a line of asterisks, or one the class cannot count keeps its row without statistics; a source with no part the class can count raises the error of the class. The numbers of the words and the sentences of the parts add up to those of the whole text, while the unique words, the shares and the means are those of every part, and a statistic that compares the sentences of a text is undefined in a part of one sentence.
 
 The parts of a class are its `part_kinds`: `CohesionStats`, whose links run between sentences, counts lines, its paragraphs by default, and paragraphs, and `DiversityStats`, which takes words, no parts. Other parts and a class without parts raise `ParameterError`; the source and a part raise the errors of the class.
 <!-- --8<-- [end:Stats-by_parts] -->
@@ -101,7 +101,7 @@ The parts of a class are its `part_kinds`: `CohesionStats`, whose links run betw
 
     text = "The cat sleeps. A dog barks loudly.\n\nA bird sings."
     Vowels.by_parts(text)[["start", "end", "n_words", "n_syllables"]]
-    Vowels.by_parts(text, "paragraphs")[["start", "end", "n_sents", "n_words"]]
+    Vowels.by_parts(text, kind="paragraphs")[["start", "end", "n_sents", "n_words"]]
     ```
 
 === "Result"
@@ -122,7 +122,7 @@ The parts of a class are its `part_kinds`: `CohesionStats`, whose links run betw
 
 <!-- --8<-- [start:stats_dataframe] -->
 ``` {.python .signature}
-stats_dataframe(stats, index=None, *, messages=None)
+stats_dataframe(stats, *, index=None, messages=None)
 ```
 
 Returns the flat statistics of several objects of statistics as one `DataFrame`: a row per object, labelled by `index` or numbered, and a column for every key of any of them. A value of a dictionary statistic an object lacks is 0, since its text has no such value, while any other value it lacks is `NaN`. The values of a dictionary with keys of numbers, such as the words by their length, go in the order of the keys.
