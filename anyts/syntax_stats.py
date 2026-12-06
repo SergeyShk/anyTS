@@ -224,7 +224,7 @@ class SyntaxStats(Stats):
 
     def __init__(self, source: str | Document):
         messages = self.messages
-        document = self._document(source)
+        document = self.document_of(source)
         if not any(document.column("deprel")):
             parsed = any(map(has_words, document.column("form")))
             raise SourceError(messages["no_parse" if parsed else "no_words"])

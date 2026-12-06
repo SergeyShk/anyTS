@@ -36,7 +36,6 @@ from anyts.diversity_stats import (
     calc_hdd,
     calc_heaps_beta,
     calc_herdan_vm,
-    calc_honore_r,
     calc_httr,
     calc_inverse_simpson_index,
     calc_mamtld,
@@ -631,11 +630,6 @@ def test_hapax_index(ds):
 def test_hapax_index_all_hapaxes():
     text = ["one", "two"]
     assert calc_hapax_index(text) == inf
-
-
-def test_honore_r(ds):
-    assert ds.honore_r == ds.hapax_index
-    assert calc_honore_r is calc_hapax_index
 
 
 def test_frequency_spectrum(ds):

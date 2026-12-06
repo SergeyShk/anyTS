@@ -150,12 +150,16 @@ def test_collocations_measures(measure):
         {"min_freq": 1.5},
         {"min_freq": True},
         {"min_freq": "2"},
-        {"node": ["wine"]},
     ],
 )
 def test_collocations_errors(kwargs):
     with pytest.raises(ParameterError):
         collocations(words, **kwargs)
+
+
+def test_node_that_is_not_a_string():
+    with pytest.raises(SourceTypeError, match=r"^The node must be a string, not list$"):
+        collocations(words, node=["wine"])
 
 
 @pytest.mark.parametrize("source", ["the cat sleeps", set(words), dict.fromkeys(words)])

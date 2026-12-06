@@ -17,7 +17,6 @@ from ..utils import (
     check_callable,
     check_counts,
     check_integer,
-    check_number,
 )
 
 _ZERO_ADJUSTMENT = 0.5
@@ -138,15 +137,15 @@ def keyness(
         SourceTypeError: If a corpus is not a list of strings (check_words), a
             list of such lists or a counter (check_counts), most words of a corpus
             or of one of its texts hold a space, a frequency of the target corpus
-            is not a whole number, key, keep or keys of a FrequencyReference is not
-            callable, or keys does not give a string for every word of a text
+            is not a whole number, the size, the frequency of a missing key, key,
+            keep or keys of a FrequencyReference is not a number or not callable,
+            or keys does not give a string for every word of a text
         ParameterError: If the measure is unknown, top_n or n is below one,
-            min_freq or n is not an integer, positive is not a bool, n is above
-            one with frequencies or a FrequencyReference, or the size or the
-            frequency of a missing key of a FrequencyReference is not a finite
-            number or is negative
+            min_freq or n is not an integer, positive is not a bool, or n is above
+            one with frequencies or a FrequencyReference
         SourceError: If one of the corpora is empty or shorter than n words, or a
-            frequency of the reference is negative, nan or infinite
+            frequency, the size or the frequency of a missing key of the reference
+            is negative, nan or infinite
 
     Example:
         >>> from anyts.corpus import keyness
@@ -293,10 +292,8 @@ def _check_reference(reference: FrequencyReference, messages: Mapping[str, str])
         raise SourceTypeError(
             messages["reference_counts"].format(type=type(reference.counts).__name__)
         )
-    for value, what in ((reference.size, "size"), (reference.missing, "missing")):
-        check_number(value, what, message=messages["number_param"])
-        if value < 0:
-            raise ParameterError(messages["negative_param"].format(param=what))
+    for value in (reference.size, reference.missing):
+        _check_frequency(value, messages)
     for hook, what in ((reference.key, "key"), (reference.keep, "keep"), (reference.keys, "keys")):
         if hook is not None:
             check_callable(hook, what, message=messages["callable_param"])

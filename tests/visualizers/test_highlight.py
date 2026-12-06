@@ -692,7 +692,7 @@ def test_finders_check_their_hooks():
         ),
         (
             lambda: calc_alliteration_runs(["a"], {"c": -0.1}),
-            ParameterError,
+            SourceError,
             r"\[0, 1\], not -0.1",
         ),
         (lambda: calc_alliteration_runs(["a"], {1: 0.1}), SourceTypeError, r"^The consonant must"),
@@ -714,7 +714,7 @@ def test_finders_take_messages():
     assert find_long_sents([], 5, messages=messages) == []
     with pytest.raises(ParameterError, match=r"^Few words$"):
         find_long_sents([], 0, messages=messages)
-    with pytest.raises(ParameterError, match=r"^Bad 2$"):
+    with pytest.raises(SourceError, match=r"^Bad 2$"):
         find_alliteration([], None, {"c": 2}, messages=messages)
     with pytest.raises(SourceTypeError, match=r"^The is_match must be callable, not int$"):
         find_words([], 5, "x", messages=messages)

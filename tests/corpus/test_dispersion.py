@@ -174,10 +174,15 @@ def test_dispersion_of_an_empty_corpus():
         dispersion(np.array([], dtype=str), parts=2)
 
 
-@pytest.mark.parametrize("kwargs", [{"min_freq": 1.5}, {"min_freq": "2"}, {"word": ["cat"]}])
+@pytest.mark.parametrize("kwargs", [{"min_freq": 1.5}, {"min_freq": "2"}])
 def test_dispersion_parameters(kwargs):
     with pytest.raises(ParameterError):
         dispersion(words, parts=2, **kwargs)
+
+
+def test_word_that_is_not_a_string():
+    with pytest.raises(SourceTypeError, match=r"^The word must be a string, not list$"):
+        dispersion(words, parts=2, word=["cat"])
 
 
 @pytest.mark.parametrize("source", ["the cat sleeps", set(words), Counter(words)])

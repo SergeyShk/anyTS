@@ -195,7 +195,6 @@ class DiversityStats(Stats):
         inverse_simpson_index (float): Inverse Simpson's index (1/D)
         gini_simpson_index (float): Gini-Simpson index (1-D)
         hapax_index (float): Hapax index, a.k.a. Honoré's R
-        honore_r (float): Alias for the hapax index
         yule_k (float): Yule's characteristic (Yule's K)
         yule_i (float): Inverse Yule's characteristic (Yule's I)
         herdan_vm (float): Herdan's Vm
@@ -380,10 +379,6 @@ class DiversityStats(Stats):
 
     @property
     def hapax_index(self) -> float:
-        return self._calc("hapax_index")
-
-    @property
-    def honore_r(self) -> float:
         return self._calc("hapax_index")
 
     @property
@@ -1111,7 +1106,6 @@ def calc_hapax_index(text: Sequence[str]) -> float:
         Honoré's measure (1979): R = 100 · ln N / (1 - V1/V), where N is the number
         of words, V the number of lexemes, V1 the number of hapaxes (words that occur
         once); infinity if all words of the text are hapaxes
-        Available under the alias calc_honore_r
 
     References:
         https://en.wikipedia.org/wiki/Hapax_legomenon
@@ -1133,9 +1127,6 @@ def calc_hapax_index(text: Sequence[str]) -> float:
     hapaxes = _unchecked(calc_frequency_spectrum)(text).get(1, 0)
     den = 1 - (safe_divide(hapaxes, n_lexemes))
     return safe_divide(num, den, inf)
-
-
-calc_honore_r = calc_hapax_index
 
 
 @_checks_words

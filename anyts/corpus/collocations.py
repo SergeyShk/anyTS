@@ -4,7 +4,7 @@ from math import isnan, log, log2, nan, sqrt
 from typing import NamedTuple
 
 from ..constants import COLLOCATION_MEASURES
-from ..exceptions import ParameterError, SourceError
+from ..exceptions import ParameterError, SourceError, SourceTypeError
 from ..utils import _check_corpus_words, _holds_texts, _messages, _sliceable, check_integer
 
 
@@ -75,12 +75,12 @@ def collocations(
 
     Raises:
         SourceTypeError: If the words are not a list of strings (check_words) or
-            a list of such lists, or most words of the text or of one of the texts
-            hold a space
+            a list of such lists, most words of the text or of one of the texts
+            hold a space, or the node is not a string
         SourceError: If there are no words
         ParameterError: If the measure is unknown, the window or top_n is below
-            one, min_freq is not an integer, the node is not a string, or the side
-            is neither left nor right or comes without a node
+            one, min_freq is not an integer, or the side is neither left nor right
+            or comes without a node
 
     Example:
         >>> from anyts.corpus import collocations
@@ -100,7 +100,7 @@ def collocations(
         raise ParameterError(messages["positive_param"].format(param="top_n"))
     check_integer(min_freq, "min_freq", message=messages["integer_param"])
     if node is not None and not isinstance(node, str):
-        raise ParameterError(messages["node_type"].format(type=type(node).__name__))
+        raise SourceTypeError(messages["node_type"].format(type=type(node).__name__))
     if side is not None and side not in ("left", "right"):
         raise ParameterError(messages["collocation_side"].format(side=repr(side)))
     if side is not None and node is None:

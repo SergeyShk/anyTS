@@ -531,6 +531,16 @@ def test_hanging_hyphen_before_a_conjunction_after_any_space(space):
     assert (counts["dash"], counts["hyphen"]) == (0, 2)
 
 
+def test_characters_of_a_text_in_nfd():
+    """A letter with its accent is one character in NFD too, and the shares of the characters
+    are those of the text in NFC"""
+    text = "Además, la canción."
+    nfc = Stats(text, normalize=True)
+    nfd = Stats(unicodedata.normalize("NFD", text), normalize=True)
+    assert (nfd.n_chars, nfd.n_letters) == (nfc.n_chars, nfc.n_letters) == (19, 15)
+    assert nfd.p_letters == nfc.p_letters
+
+
 def test_n_chars_without_any_line_break():
     """Every line break of LINE_BREAK is left out of the characters, CRLF as one"""
     for text in ("One.\nTwo", "One.\r\nTwo", "One.\x0cTwo", "One.\u2028Two", "One.\u2029Two"):

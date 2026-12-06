@@ -462,11 +462,11 @@ The default speed is the silent reading speed of adults in English, 238 words pe
 ## Methods
 
 <!-- --8<-- [start:ReadabilityStats-describe_grade] -->
-`describe_grade(stat)` returns the school stage and reader age for the consensus grade or the grade formula `stat`, `consensus_grade` by default; another metric raises `ParameterError`.
+`describe_grade(stat)` returns the school stage and reader age for the consensus grade or the grade formula `stat`, `consensus_grade` by default; a name that is no statistic of the class raises `UnknownStatError`, another metric `ParameterError`.
 <!-- --8<-- [end:ReadabilityStats-describe_grade] -->
 
 <!-- --8<-- [start:ReadabilityStats-describe_level] -->
-`describe_level(stat)` returns the band of the interpretation scale (`level_scale`) of the metric `stat`, `flesch_reading_easy` by default; a metric without a scale of bands and an undefined value (nan) raise `ParameterError`.
+`describe_level(stat)` returns the band of the interpretation scale (`level_scale`) of the metric `stat`, `flesch_reading_easy` by default; a name that is no statistic of the class raises `UnknownStatError`, a metric without a scale of bands and an undefined value (nan) `ParameterError`.
 <!-- --8<-- [end:ReadabilityStats-describe_level] -->
 
 <!-- --8<-- [start:ReadabilityStats-describe] -->

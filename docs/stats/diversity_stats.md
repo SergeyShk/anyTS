@@ -78,7 +78,7 @@ Raises:
 <!-- --8<-- [end:DiversityStats-parameters] -->
 
 <!-- --8<-- [start:DiversityStats-attributes] -->
-The object keeps the words in `words`, a tuple, and the five parameters under their names, changeable on the object. `frequency_spectrum` is the frequency spectrum of the words (`calc_frequency_spectrum`), and `honore_r` an alias of `hapax_index`.
+The object keeps the words in `words`, a tuple, and the five parameters under their names, changeable on the object. `frequency_spectrum` is the frequency spectrum of the words (`calc_frequency_spectrum`).
 <!-- --8<-- [end:DiversityStats-attributes] -->
 
 ## Conventions { #conventions }
@@ -552,7 +552,7 @@ $$
 
 ### Hapax index (Honoré's R) { #hapax_index }
 
-`hapax_index` · `honore_r` · [Wikipedia](https://en.wikipedia.org/wiki/Hapax_legomenon)
+`hapax_index` · [Wikipedia](https://en.wikipedia.org/wiki/Hapax_legomenon)
 { .metric-meta }
 
 <!-- --8<-- [start:calc_hapax_index] -->
@@ -560,7 +560,7 @@ $$
 calc_hapax_index(text)
 ```
 
-A hapax (Greek ἅπαξ λεγόμενον - "said only once") is a word that occurs only once in a corpus: *baciyelmo*, Sancho Panza's word for the barber's basin that Don Quixote takes for a helmet, is a hapax of Cervantes (chapter 44 of the first part of *Don Quixote*). The index coincides with Honoré's measure (1979), with the natural logarithm. If all words of the text are hapaxes, the index is infinity; for texts shorter than two words it is undefined, and the value is `nan`. `calc_honore_r` is the same function.
+A hapax (Greek ἅπαξ λεγόμενον - "said only once") is a word that occurs only once in a corpus: *baciyelmo*, Sancho Panza's word for the barber's basin that Don Quixote takes for a helmet, is a hapax of Cervantes (chapter 44 of the first part of *Don Quixote*). The index coincides with Honoré's measure (1979), with the natural logarithm. If all words of the text are hapaxes, the index is infinity; for texts shorter than two words it is undefined, and the value is `nan`.
 
 $$
 100\times\frac{\ln {\textrm{(Number of words)}}}{1-\frac{\textrm{Number of hapaxes}}{\textrm{Number of lexemes}}}

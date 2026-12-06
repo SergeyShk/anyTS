@@ -45,17 +45,18 @@ The defaults of the visualizers of the core are `anyts.constants.VISUALIZER_LABE
 
 <!-- --8<-- [start:check_messages] -->
 ``` {.python .signature}
-check_messages(messages, defaults=MESSAGES)
+check_messages(messages, defaults=MESSAGES, retired=RETIRED_MESSAGES)
 ```
 
-Checks the messages of the errors a class of statistics raises: they must be complete, a string for every key of the defaults, so that an error never turns into a `KeyError`, and a message whose default has fields in braces may use only those fields, with a literal brace doubled (`{{`). The classes of statistics check the `messages` of a subclass when it is defined.
+Checks the messages of the errors a class of statistics raises: they must be complete, a string for every key of the defaults, so that an error never turns into a `KeyError`, and a key the core no longer reads (`retired`) is accepted, so that the messages of a library made for an older core still pass; a message whose default has fields in braces may use only those fields, with a literal brace doubled (`{{`). The classes of statistics check the `messages` of a subclass when it is defined.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `messages` | `dict[str, str]` | - | Messages by key |
 | `defaults` | `dict[str, str]` | `MESSAGES` | Default messages by key |
+| `retired` | `Collection[str]` | `RETIRED_MESSAGES` | Keys the core no longer reads |
 
-Messages that are not a mapping of strings, lack a key or have an unknown one raise `ParameterError`, and so does a message of a format default that is not a format string or has a field its default lacks.
+Messages that are not a mapping of strings, lack a key or have an unknown one that is not retired raise `ParameterError`, and so does a message of a format default that is not a format string or has a field its default lacks.
 <!-- --8<-- [end:check_messages] -->
 
 === "Code"
@@ -80,24 +81,23 @@ Messages that are not a mapping of strings, lack a key or have an unknown one ra
 
 <!-- --8<-- [start:source_type_error] -->
 ``` {.python .signature}
-source_type_error(messages, source)
+source_type_error(source, *, messages=None)
 ```
 
 Gives the error of a data source of a wrong type, for a class to raise: the message `source_type` with the name of the type of the source.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `messages` | `dict[str, str]` | - | Messages by key, `MESSAGES` or those of a class |
 | `source` | `object` | - | Data source |
+| `messages` | `dict[str, str]` | `None` | Messages by key, those of a class; `MESSAGES` by default |
 <!-- --8<-- [end:source_type_error] -->
 
 === "Code"
 
     ``` python
-    from anyts.constants import MESSAGES
     from anyts.utils import source_type_error
 
-    source_type_error(MESSAGES, 5)
+    source_type_error(5)
     ```
 
 === "Result"

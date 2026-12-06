@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from ..exceptions import ParameterError, SourceError
+from ..exceptions import ParameterError, SourceError, SourceTypeError
 from ..utils import _check_word_list, _messages, check_integer
 
 
@@ -73,12 +73,12 @@ def dispersion(
             word absent from the text - a zero frequency and nan
 
     Raises:
-        SourceTypeError: If the words are not a list of strings (check_words)
+        SourceTypeError: If the words are not a list of strings (check_words) or
+            the word is not a string
         SourceError: If there are no words
         ParameterError: If there are fewer than two parts or more parts than
-            words, the number of parts or min_freq is not an integer, the sizes
-            of the parts are not a list of integers that matches the text, or
-            the word is not a string
+            words, the number of parts or min_freq is not an integer, or the sizes
+            of the parts are not a list of integers that matches the text
 
     Example:
         >>> from anyts.corpus import dispersion
@@ -90,7 +90,7 @@ def dispersion(
     messages = _messages(messages)
     check_integer(min_freq, "min_freq", message=messages["integer_param"])
     if word is not None and not isinstance(word, str):
-        raise ParameterError(messages["word_type"].format(type=type(word).__name__))
+        raise SourceTypeError(messages["word_type"].format(type=type(word).__name__))
     _check_word_list(words, "words", messages)
     if not len(words):
         raise SourceError(messages["no_words"])

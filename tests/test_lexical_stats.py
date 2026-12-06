@@ -54,7 +54,7 @@ class English(LexicalStats):
         elif isinstance(source, str):
             words = WordsExtractor().extract(source)
         else:
-            raise source_type_error(self.messages, source)
+            raise source_type_error(source, messages=self.messages)
         return [
             LexicalWord(
                 word, LEMMAS.get(word.lower(), word.lower()), word.lower() not in FUNCTION_WORDS
@@ -80,6 +80,8 @@ def test_words_and_lemmas(stats):
     assert stats.lemmas == ("the", "cat", "sit", "on", "the", "mat", "in", "the", "cat", "sit")
     assert stats.keys == stats.lemmas
     assert stats.n_words == 10 and stats.n_content_words == 6
+    assert stats.content == (False, True, True, False, False, True, True, False, True, True)
+    assert stats.proper == (False,) * 10
     assert stats.lexical_density == 0.6
     assert stats.p_proper_nouns == stats.p_abbreviations == 0.0
     assert stats.ranks == (1, 1500, 900, 5, 1, 8000, None, 1, 1500, 900)
