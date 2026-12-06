@@ -82,8 +82,7 @@ def dispersion_plot(
 
 def keyness_plot(
     positive: Iterable[Keyword],
-    negative: Iterable[Keyword] = (),
-    *,
+    *, negative: Iterable[Keyword] = (),
     top_n: int = 20,
     labels: tuple[str, str] | Mapping[str, str] | None = None,
     field: str = "score",

@@ -82,11 +82,11 @@ class Dataset(metaclass=ABCMeta):
         raise NotImplementedError
 
     @abstractmethod
-    def get_texts(self, *args: Any) -> Iterator[str]:
+    def get_texts(self, *args: Any, **kwargs: Any) -> Iterator[str]:
         raise NotImplementedError
 
     @abstractmethod
-    def get_records(self, *args: Any) -> Iterator[dict[str, Any]]:
+    def get_records(self, *args: Any, **kwargs: Any) -> Iterator[dict[str, Any]]:
         raise NotImplementedError
 
     @abstractmethod
