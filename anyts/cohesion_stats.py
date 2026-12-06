@@ -284,7 +284,7 @@ class ConnectorMatcher:
         """Rules of the connectors by their normalized text"""
         return {self._key(text): words for text, words in rules.items()}
 
-    def normalize(self, text: str) -> str:
+    def normalize(self, text: str, /) -> str:
         """
         Getting the normalized form of a word or a connector
 
@@ -822,7 +822,7 @@ class CohesionStats(Stats):
         for name in matcher.kinds:
             setattr(self, f"connectors_{name}", kinds[name] * per_1000)
 
-    def analyze(self, source: str | Document) -> Iterable[Sequence[CohesionWord]]:
+    def analyze(self, source: str | Document, /) -> Iterable[Sequence[CohesionWord]]:
         """
         Getting the words of the sentences of a source with their features
 
@@ -926,7 +926,7 @@ class CohesionStats(Stats):
             )
         return word
 
-    def word_info(self, word: TreeWord) -> CohesionWord:
+    def word_info(self, word: TreeWord, /) -> CohesionWord:
         """
         Getting the features of a word of the tree by Universal Dependencies
 

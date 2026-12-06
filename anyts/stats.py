@@ -88,7 +88,7 @@ class Stats:
         check_messages(cls.messages)
         _check_scales(cls.level_scales, f"level_scales of {cls.__name__}")
 
-    def parse(self, source: str | Document) -> Document:
+    def parse(self, source: str | Document, /) -> Document:
         """
         Getting the document of a data source
 
@@ -111,7 +111,7 @@ class Stats:
 
         return to_document(source, messages=self.messages)
 
-    def document_of(self, source: str | Document) -> Document:
+    def document_of(self, source: str | Document, /) -> Document:
         """
         Getting the document of parse, checked to be a Document
 
@@ -190,7 +190,7 @@ class Stats:
         )
 
     @classmethod
-    def parts_document(cls, source: str | Document, **params: Any) -> Document:
+    def parts_document(cls, source: str | Document, /, **params: Any) -> Document:
         """
         Getting the document whose parts by_parts counts
 
@@ -291,7 +291,7 @@ class Stats:
             [(desc, stats[stat]) for stat, desc in self.stats_desc.items()], self.stats_headers
         )
 
-    def value_desc(self, stat: str, value: Hashable) -> str:
+    def value_desc(self, stat: str, value: Hashable, /) -> str:
         """
         Getting the description of a value of a dictionary statistic
 
@@ -308,7 +308,7 @@ class Stats:
         """
         return str(value)
 
-    def level_scale(self, stat: str) -> tuple[tuple[float, str], ...] | None:
+    def level_scale(self, stat: str, /) -> tuple[tuple[float, str], ...] | None:
         """
         Getting the interpretation scale of a statistic
 

@@ -277,7 +277,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
             )
         )
 
-    def doc_words(self, document: Document) -> tuple[str, ...]:
+    def doc_words(self, document: Document, /) -> tuple[str, ...]:
         """
         Getting the words of a document folded by fold_form
 
@@ -293,7 +293,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         """
         return tuple(fold_form(word) for word in document_words(document))
 
-    def transcribe(self, word: str) -> Sequence[str]:
+    def transcribe(self, word: str, /) -> Sequence[str]:
         """
         Getting the sounds of a word
 
@@ -310,7 +310,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         return word
 
     @abstractmethod
-    def syllabify(self, word: str) -> Sequence[str]:
+    def syllabify(self, word: str, /) -> Sequence[str]:
         """
         Getting the syllables of a word
 
@@ -325,7 +325,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         """
         raise NotImplementedError
 
-    def syllable_sounds(self, word: str) -> Sequence[Sequence[str]]:
+    def syllable_sounds(self, word: str, /) -> Sequence[Sequence[str]]:
         """
         Getting the sounds of every syllable of a word
 
@@ -342,7 +342,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         """
         return [self.transcribe(syllable) for syllable in self.syllabify(word)]
 
-    def word_hiatus(self, word: str) -> int:
+    def word_hiatus(self, word: str, /) -> int:
         """
         Counting the hiatuses of a word
 

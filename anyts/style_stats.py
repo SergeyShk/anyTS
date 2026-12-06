@@ -189,7 +189,7 @@ class StyleStats(Stats):
         if cliches is not None:
             self.cliches_list = in_order(cliches)
 
-    def normalize(self, word: str) -> str:
+    def normalize(self, word: str, /) -> str:
         """
         Getting the normalized form of a word or a phrase
 
@@ -206,7 +206,7 @@ class StyleStats(Stats):
         """
         return fold_form(word)
 
-    def doc_words(self, document: Document) -> tuple[str, ...]:
+    def doc_words(self, document: Document, /) -> tuple[str, ...]:
         """
         Getting the words of a document folded by fold_form
 
@@ -222,7 +222,7 @@ class StyleStats(Stats):
         """
         return tuple(fold_form(word) for word in document_words(document))
 
-    def doc_flags(self, document: Document) -> WordFlags:
+    def doc_flags(self, document: Document, /) -> WordFlags:
         """
         Getting the flags of the words of a document
 
@@ -238,7 +238,7 @@ class StyleStats(Stats):
         """
         return WordFlags()
 
-    def is_stopword(self, word: str) -> bool:
+    def is_stopword(self, word: str, /) -> bool:
         """
         Checking whether a word is a stopword of the academic nausea
 
@@ -254,7 +254,7 @@ class StyleStats(Stats):
         """
         return False
 
-    def is_water_word(self, word: str) -> bool:
+    def is_water_word(self, word: str, /) -> bool:
         """
         Checking whether a word is water
 
@@ -269,7 +269,7 @@ class StyleStats(Stats):
         """
         return self.is_stopword(word)
 
-    def is_parenthetical(self, word: str) -> bool:
+    def is_parenthetical(self, word: str, /) -> bool:
         """
         Checking whether a word is a parenthetical expression by itself
 
@@ -285,7 +285,7 @@ class StyleStats(Stats):
         """
         return False
 
-    def expand_phrases(self, text: Sequence[str], phrases: Collection[str]) -> dict[str, str]:
+    def expand_phrases(self, text: Sequence[str], phrases: Collection[str], /) -> dict[str, str]:
         """
         Spelling out phrases in the forms of a text
 
@@ -302,7 +302,7 @@ class StyleStats(Stats):
         """
         return {phrase: phrase for phrase in in_order(phrases)}
 
-    def is_phrase_match(self, text: Sequence[str], phrase: str, start: int, end: int) -> bool:
+    def is_phrase_match(self, text: Sequence[str], phrase: str, start: int, end: int, /) -> bool:
         """
         Checking whether an occurrence of a phrase counts in its context
 
@@ -335,7 +335,7 @@ class StyleStats(Stats):
         """
         return []
 
-    def is_verbal_noun(self, lemma: str) -> bool:
+    def is_verbal_noun(self, lemma: str, /) -> bool:
         """
         Checking whether the lemma of a noun is a verbal noun
 

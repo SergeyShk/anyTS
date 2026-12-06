@@ -563,7 +563,7 @@ class SyntaxStats(Stats):
             [Counter(_word_triple(word) for word in sent) for sent in self.sents]
         )
 
-    def is_clause_head(self, word: TreeWord) -> bool:
+    def is_clause_head(self, word: TreeWord, /) -> bool:
         """
         Checking whether a word heads a clause
 
@@ -581,7 +581,7 @@ class SyntaxStats(Stats):
             word, self.is_infinitive_periphrasis, self.verb_form, self.__dict__.get("_climbs")
         )
 
-    def is_infinitive_periphrasis(self, word: TreeWord) -> bool:
+    def is_infinitive_periphrasis(self, word: TreeWord, /) -> bool:
         """
         Checking whether an infinitive makes one predicate with its head
 
@@ -601,7 +601,7 @@ class SyntaxStats(Stats):
         """
         return False
 
-    def verb_form(self, word: TreeWord) -> str:
+    def verb_form(self, word: TreeWord, /) -> str:
         """
         Getting the verb form the language reads for a word
 
@@ -621,7 +621,7 @@ class SyntaxStats(Stats):
         """
         return _verb_form(word)
 
-    def is_subordinate_clause_head(self, word: TreeWord) -> bool:
+    def is_subordinate_clause_head(self, word: TreeWord, /) -> bool:
         """
         Checking whether a word heads a subordinate clause
 
@@ -643,7 +643,7 @@ class SyntaxStats(Stats):
             self.__dict__.get("_climbs"),
         )
 
-    def is_infinitive_clause_head(self, word: TreeWord) -> bool:
+    def is_infinitive_clause_head(self, word: TreeWord, /) -> bool:
         """
         Checking whether a word heads an infinitive clause
 
@@ -665,7 +665,7 @@ class SyntaxStats(Stats):
             self.__dict__.get("_climbs"),
         )
 
-    def is_subordinating_mark(self, word: TreeWord) -> bool:
+    def is_subordinating_mark(self, word: TreeWord, /) -> bool:
         """
         Checking whether a mark is a subordinating conjunction
 
@@ -684,7 +684,7 @@ class SyntaxStats(Stats):
         """
         return _is_subordinating_mark(word, self.subordinating_marks)
 
-    def is_prep_complement(self, word: TreeWord) -> bool:
+    def is_prep_complement(self, word: TreeWord, /) -> bool:
         """
         Checking whether a word is a link of a prepositional chain
 
@@ -700,7 +700,7 @@ class SyntaxStats(Stats):
         """
         return _is_prep_complement(word)
 
-    def is_participle_clause(self, word: TreeWord) -> bool:
+    def is_participle_clause(self, word: TreeWord, /) -> bool:
         """
         Checking whether a word heads a participial clause
 
@@ -715,7 +715,7 @@ class SyntaxStats(Stats):
         """
         return _is_participle_clause(word, verb_form=self.verb_form)
 
-    def is_passive(self, word: TreeWord) -> bool:
+    def is_passive(self, word: TreeWord, /) -> bool:
         """
         Checking whether a word is a passive verb form
 
@@ -730,7 +730,7 @@ class SyntaxStats(Stats):
         """
         return _is_passive(word)
 
-    def is_agentless(self, word: TreeWord) -> bool:
+    def is_agentless(self, word: TreeWord, /) -> bool:
         """
         Checking whether a word is a passive form with no agent
 
@@ -745,7 +745,7 @@ class SyntaxStats(Stats):
         """
         return self.is_passive(word) and not _has_agent(word)
 
-    def is_negation(self, word: TreeWord) -> bool:
+    def is_negation(self, word: TreeWord, /) -> bool:
         """
         Checking whether a word is a word of negation
 
@@ -763,7 +763,9 @@ class SyntaxStats(Stats):
             return False
         return _has_feature(word, "Polarity", "Neg") or fold_form(word.form) in self.negation_words
 
-    def find_split_predicates(self, words: Sequence[TreeWord]) -> list[tuple[TreeWord, TreeWord]]:
+    def find_split_predicates(
+        self, words: Sequence[TreeWord], /
+    ) -> list[tuple[TreeWord, TreeWord]]:
         """
         Finding the split predicates
 

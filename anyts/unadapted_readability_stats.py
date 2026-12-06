@@ -114,7 +114,7 @@ class UnadaptedReadabilityStats(Stats):
             cls, ("complex_syl_factor", "long_word_letter_factor", "mini_word_letters")
         )
 
-    def parse(self, source: str | Document) -> Document:
+    def parse(self, source: str | Document, /) -> Document:
         """
         Getting the document of a data source
 

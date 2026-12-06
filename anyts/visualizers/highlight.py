@@ -266,7 +266,7 @@ class HighlightedText:
             checked.append(h)
         return checked
 
-    def parse(self, source: str | Document) -> Document:
+    def parse(self, source: str | Document, /) -> Document:
         """
         Getting the document of a data source
 
@@ -285,7 +285,7 @@ class HighlightedText:
         """
         return to_document(source, messages=self.messages)
 
-    def doc_words(self, document: Document) -> list[Word]:
+    def doc_words(self, document: Document, /) -> list[Word]:
         """
         Extracting the words of a document with their positions
 
@@ -301,7 +301,7 @@ class HighlightedText:
         return get_doc_words(document)
 
     def find(
-        self, layer: str, words: Sequence[Word], sents: Sequence[Sent], document: Document
+        self, layer: str, words: Sequence[Word], sents: Sequence[Sent], document: Document, /
     ) -> list[Highlight]:
         """
         Finding the fragments of a layer

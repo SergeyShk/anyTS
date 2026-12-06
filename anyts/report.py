@@ -158,7 +158,7 @@ class Report:
                 else:
                     self.stats[name] = stats
 
-    def parse(self, source: str | Document) -> Document:
+    def parse(self, source: str | Document, /) -> Document:
         """
         Getting the document of a data source, once for all the sections
 
@@ -178,7 +178,7 @@ class Report:
         return to_document(source)
 
     @classmethod
-    def compute(cls, stats_class: type[Stats], document: Document) -> Stats:
+    def compute(cls, stats_class: type[Stats], document: Document, /) -> Stats:
         """
         Getting the statistics of a class of the document or of its sentence
 

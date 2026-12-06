@@ -182,7 +182,7 @@ class LexicalStats(Stats):
         self.p_top10000 = bands.get(10000, nan)
         self.p_beyond_top10000 = 1 - self.p_top10000
 
-    def analyze(self, source: str | Document) -> Iterable[LexicalWord]:
+    def analyze(self, source: str | Document, /) -> Iterable[LexicalWord]:
         """
         Getting the words of a source with their lemmas and their kind
 
@@ -241,7 +241,7 @@ class LexicalStats(Stats):
         """
         return self.lemmas
 
-    def rank(self, lemma: str) -> int | None:
+    def rank(self, lemma: str, /) -> int | None:
         """
         Getting the rank of a lemma in the list of the most frequent lemmas
 

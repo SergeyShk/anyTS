@@ -315,7 +315,7 @@ class BasicStats(Stats, metaclass=ABCMeta):
     def syllables_entropy(self) -> float:
         return shannon_entropy(self.c_syllables)
 
-    def doc_words(self, document: Document) -> tuple[str, ...]:
+    def doc_words(self, document: Document, /) -> tuple[str, ...]:
         """
         Getting the words of a document
 
@@ -332,7 +332,7 @@ class BasicStats(Stats, metaclass=ABCMeta):
         return document_words(document)
 
     @abstractmethod
-    def count_syllables(self, word: str) -> int:
+    def count_syllables(self, word: str, /) -> int:
         """
         Counting the syllables of a word
 
@@ -347,7 +347,7 @@ class BasicStats(Stats, metaclass=ABCMeta):
         """
         raise NotImplementedError
 
-    def count_punctuations(self, text: str) -> dict[str, int]:
+    def count_punctuations(self, text: str, /) -> dict[str, int]:
         """
         Counting the punctuation marks of a text by type
 

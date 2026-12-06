@@ -201,7 +201,7 @@ class ReadabilityStats(Stats):
             _check_grades(grades, f"preset_reading_ease_grades of {name} for {preset}")
         _check_levels(cls.grade_age_levels, cls.postgraduate_level, f"grade_age_levels of {name}")
 
-    def parse(self, source: str | Document) -> Document:
+    def parse(self, source: str | Document, /) -> Document:
         """
         Getting the document of a data source
 
@@ -346,7 +346,7 @@ class ReadabilityStats(Stats):
             _read_words(self.bs), wpm=self.reading_speed, messages=self.messages
         )
 
-    def reading_ease_to_grade(self, flesch_reading_easy: float) -> float:
+    def reading_ease_to_grade(self, flesch_reading_easy: float, /) -> float:
         """
         Converting the Flesch reading ease into years of schooling
 
@@ -369,7 +369,7 @@ class ReadabilityStats(Stats):
         grades = self.preset_reading_ease_grades.get(self.preset, self.reading_ease_grades)
         return scale_level(flesch_reading_easy, grades)
 
-    def level_scale(self, stat: str) -> tuple[tuple[float, str], ...] | None:
+    def level_scale(self, stat: str, /) -> tuple[tuple[float, str], ...] | None:
         """
         Getting the interpretation scale of a metric
 

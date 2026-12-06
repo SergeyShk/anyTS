@@ -5,8 +5,13 @@ import dataclasses
 import importlib
 import inspect
 import pkgutil
+import re
+from pathlib import Path
 
 import anyts
+
+# A hook in the table of the hooks of its class: name, arguments, kind
+HOOK_ROW = re.compile(r"^\| `(\w+)\(([^)]*)\)` \| (?:class |static )?method \|", re.MULTILINE)
 
 # Parameters with a default that are data, not options: they stay positional
 DATA_WITH_DEFAULTS = {
@@ -59,3 +64,34 @@ def test_data_with_defaults_exist():
     names = dict(_public_callables())
     for name, params in DATA_WITH_DEFAULTS.items():
         assert params <= set(inspect.signature(names[name]).parameters), name
+
+
+def _documented_hooks():
+    """Names of the hooks of the tables of the docs with their arguments"""
+    hooks = {"sentenize": {("text",)}}
+    for page in (Path(__file__).parents[1] / "docs").rglob("*.md"):
+        for name, params in HOOK_ROW.findall(page.read_text(encoding="utf-8")):
+            names = tuple(
+                param.strip()
+                for param in params.split(",")
+                if param.strip().lstrip("*") == param.strip()
+            )
+            hooks.setdefault(name, set()).add(tuple(filter(None, names)))
+    return hooks
+
+
+def test_hooks_take_their_arguments_by_position():
+    """The core calls a hook by position, so a library may name its arguments as it likes and the
+    core may rename them"""
+    hooks = _documented_hooks()
+    found, by_name = set(), []
+    for name, function in _public_callables():
+        method = name.rpartition(".")[2]
+        parameters = list(inspect.signature(function).parameters.values())[1:]
+        named = tuple(p.name for p in parameters if p.kind is not p.VAR_KEYWORD)
+        if method in hooks and named and named in hooks[method]:
+            found.add(method)
+            if any(p.kind is p.POSITIONAL_OR_KEYWORD for p in parameters):
+                by_name.append(name)
+    assert by_name == []
+    assert {"parse", "doc_words", "verb_form", "find", "sentenize"} <= found

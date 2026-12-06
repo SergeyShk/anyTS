@@ -259,7 +259,7 @@ class SentsExtractor(Extractor):
         )
         self.sents: tuple[str, ...] = ()
 
-    def sentenize(self, text: str) -> Iterable[str]:
+    def sentenize(self, text: str, /) -> Iterable[str]:
         """
         Splitting a text into sentences by default
 
@@ -581,7 +581,7 @@ class WordsExtractor(Extractor):
         )
         self.words: tuple[str, ...] = ()
 
-    def tokenize(self, text: str) -> Iterable[str]:
+    def tokenize(self, text: str, /) -> Iterable[str]:
         """
         Splitting a text into words by default
 
@@ -593,7 +593,7 @@ class WordsExtractor(Extractor):
         """
         return _word_pattern().findall(text)
 
-    def lemmatize(self, word: str) -> str:
+    def lemmatize(self, word: str, /) -> str:
         """
         Getting the lemma of a word
 
@@ -732,7 +732,7 @@ class CharNgramsExtractor(Extractor):
         self.within_words = within_words
         self.ngrams: tuple[str, ...] = ()
 
-    def tokenize(self, text: str) -> Iterable[str]:
+    def tokenize(self, text: str, /) -> Iterable[str]:
         """
         Splitting a text into words by default
 
