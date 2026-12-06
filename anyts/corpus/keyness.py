@@ -404,11 +404,13 @@ def check_keyness_params(
         >>> check_keyness_params(measure="tf_idf")
         Traceback (most recent call last):
         ...
-        anyts.exceptions.ParameterError: Unknown measure of keyness: tf_idf
+        anyts.exceptions.ParameterError: Unknown measure of keyness: tf_idf. Available measures: ...
     """
     messages = _messages(messages)
     if not isinstance(measure, str) or measure not in KEYNESS_MEASURES:
-        raise ParameterError(messages["keyness_measure"].format(measure=measure))
+        raise ParameterError(
+            messages["keyness_measure"].format(measure=measure, available=tuple(KEYNESS_MEASURES))
+        )
     check_integer(min_freq, "min_freq", message=messages["integer_param"])
     if top_n is not None:
         check_integer(top_n, "top_n", message=messages["integer_param"])

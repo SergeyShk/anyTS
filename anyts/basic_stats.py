@@ -127,11 +127,11 @@ PUNCTUATION_MARKS = {
     "-": "hyphen",
     "«": "angle_quotes",
     "»": "angle_quotes",
-    '"': "straight_quotes",
-    "“": "straight_quotes",
-    "”": "straight_quotes",
-    "‘": "straight_quotes",
-    "’": "straight_quotes",
+    '"': "quotes",
+    "“": "quotes",
+    "”": "quotes",
+    "‘": "quotes",
+    "’": "quotes",
     "(": "parentheses",
     ")": "parentheses",
 }
@@ -470,7 +470,7 @@ def count_punctuations(
         >>> from anyts.basic_stats import count_punctuations
         >>> counts = count_punctuations('"Well..." - he said - "a well-known cat?!"')
         >>> {kind: count for kind, count in counts.items() if count}
-        {'question': 1, 'exclamation': 1, 'ellipsis': 1, 'dash': 2, 'hyphen': 1, 'straight_quotes': 4}
+        {'question': 1, 'exclamation': 1, 'ellipsis': 1, 'dash': 2, 'hyphen': 1, 'quotes': 4}
     """
     if not isinstance(text, str):
         raise SourceTypeError(f"A text string is expected, not {type(text).__name__}")

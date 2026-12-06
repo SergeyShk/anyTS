@@ -139,7 +139,9 @@ def keyness_plot(
         VISUALIZER_LABELS["keyness_plot"], labels, field="score", messages=messages
     )
     if not isinstance(field, str) or field not in Keyword._fields[1:]:
-        raise ParameterError(messages["keyword_field"].format(field=field))
+        raise ParameterError(
+            messages["keyword_field"].format(field=field, available=Keyword._fields[1:])
+        )
     check_integer(top_n, "top_n", message=messages["integer_param"])
     if top_n < 1:
         raise ParameterError(messages["top_words"])

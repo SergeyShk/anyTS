@@ -346,7 +346,7 @@ def test_count_punctuations():
         "dash": 3,
         "hyphen": 0,
         "angle_quotes": 2,
-        "straight_quotes": 6,
+        "quotes": 6,
         "parentheses": 2,
         "other": 0,
     }
@@ -373,16 +373,16 @@ def test_count_punctuations_inverted_marks():
 
 def test_count_punctuations_other_marks():
     counts = count_punctuations("He said ‹so› and «so» § 5 € 20° ‰ † „so“")
-    assert (counts["angle_quotes"], counts["straight_quotes"], counts["other"]) == (2, 1, 8)
+    assert (counts["angle_quotes"], counts["quotes"], counts["other"]) == (2, 1, 8)
     for char in "‹›§€°‰†„":
         assert count_punctuations(f"a {char} b")["other"] == 1
-    assert count_punctuations("He said: ‘It is done’")["straight_quotes"] == 2
+    assert count_punctuations("He said: ‘It is done’")["quotes"] == 2
 
 
 def test_count_punctuations_marks_and_dashes():
-    marks = {"„": "straight_quotes", "!": "exclamation"}
+    marks = {"„": "quotes", "!": "exclamation"}
     counts = count_punctuations("„so“ - yes!", marks=marks, dash_pattern=re.compile(r" - "))
-    assert (counts["straight_quotes"], counts["exclamation"], counts["dash"]) == (1, 1, 1)
+    assert (counts["quotes"], counts["exclamation"], counts["dash"]) == (1, 1, 1)
     assert counts["other"] == 1
     # A mark given the type other is counted with the other marks
     counts = count_punctuations("¿So? §", marks={**PUNCTUATION_MARKS, "¿": "other"})

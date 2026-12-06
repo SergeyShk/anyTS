@@ -350,7 +350,9 @@ def _check_corpus(
 def _check_variant(variant: object, messages: Mapping[str, str]) -> None:
     """Checking that a variant of Delta is one of DELTA_VARIANTS"""
     if not isinstance(variant, str) or variant not in DELTA_VARIANTS:
-        raise ParameterError(messages["delta_variant"].format(variant=variant))
+        raise ParameterError(
+            messages["delta_variant"].format(variant=variant, available=tuple(DELTA_VARIANTS))
+        )
 
 
 def _relative_frequencies(corpus: Mapping[str, Sequence[str]], columns: pd.Index) -> pd.DataFrame:

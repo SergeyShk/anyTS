@@ -280,7 +280,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "hdd_sample_size": "The HD-D sample size must be greater than 0",
         "log_base": "The logarithm base must be greater than 1",
         "layers_type": "The layers must be a list of names or a string",
-        "unknown_layer": "Unknown layer of the highlighting: {layer}",
+        "unknown_layer": "Unknown layer of the highlighting: {layer}. Available layers: {available}",
         "layer_unavailable": "The layer {layer} is not available",
         "layer_annotations": "The layer {layer} needs a document with the annotations: {annotations}",
         "layer_columns": "The layer {layer} of {cls} needs columns a document has not: {columns}",
@@ -406,7 +406,9 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "keyword_type": "The keyword must be a string, not {type}",
         "no_keyword": "The keyword is not set",
         "concordances_type": "An iterable of concordances is expected, not {type}",
-        "association_measure": "Unknown measure of association: {measure}",
+        "association_measure": (
+            "Unknown measure of association: {measure}. Available measures: {available}"
+        ),
         "node_type": "The node must be a string, not {type}",
         "collocation_side": "The side must be left or right, not {side}",
         "side_node": "A side needs a node",
@@ -414,7 +416,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "parts_number": "There must be at least two parts and no more parts than words",
         "parts_type": "The number of parts must be an integer and the sizes of the parts a list of integers",
         "parts_sizes": "The sizes of the parts must be positive and add up to the words",
-        "keyness_measure": "Unknown measure of keyness: {measure}",
+        "keyness_measure": "Unknown measure of keyness: {measure}. Available measures: {available}",
         "reference_ngrams": "A FrequencyReference holds words: the n-grams need lists of words, and frequencies of n-grams go with n=1",
         "ngram_frequencies": "The n-grams need the words of the corpora: frequencies of n-grams go with n=1, not n={n}",
         "no_kept_words": "The data source has no words the reference keeps",
@@ -428,7 +430,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "corpus_short_text": "One of the {param} texts is shorter than a window",
         "culling_share": "The share of texts for culling must lie between 0 and 1",
         "culled_units": "No unit is left after culling",
-        "delta_variant": "Unknown variant of Delta: {variant}",
+        "delta_variant": "Unknown variant of Delta: {variant}. Available variants: {available}",
         "delta_texts": "The distances need at least three texts",
         "scaling_texts": "The statistics of the scaling need at least three texts",
         "scaling_windows": "The statistics of the scaling need at least three windows",
@@ -486,7 +488,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "label_values": "The label {key} does not format its fields: {error}",
         "keywords_type": "A list of keywords is expected, not {type}",
         "legend_labels": "The labels of the legend must be a pair of strings",
-        "keyword_field": "Unknown field of a keyword: {field}",
+        "keyword_field": "Unknown field of a keyword: {field}. Available fields: {available}",
         "undefined_measure": "The measure is undefined",
         "collocations_type": "A list of collocations is expected, not {type}",
         "no_collocations": "The data source has no collocations",
@@ -500,7 +502,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "context_size": "The size of the context must be at least 2",
         "keyword_context": "The keyword is not found or has no word next to it",
         "heaps_words": "The growth of the vocabulary needs at least two words",
-        "linkage_method": "Unknown method of linkage: {method}",
+        "linkage_method": "Unknown method of linkage: {method}. Available methods: {available}",
         "distances_type": "The distances must be a DataFrame, not {type}",
         "distances_square": "The distances need a square matrix of at least two texts",
         "distances_names": "The distances need the same texts in the rows and the columns",
@@ -755,7 +757,7 @@ PUNCTUATION_TYPES = {
     "dash": "Dashes",
     "hyphen": "Hyphens",
     "angle_quotes": "Guillemets",
-    "straight_quotes": "Straight and curly quotes",
+    "quotes": "Straight and curly quotes",
     "parentheses": "Parentheses",
     "other": "Other marks",
 }
@@ -768,7 +770,7 @@ PHON_STATS_DESC = {
     "p_voiceless": "Share of voiceless obstruents",
     "consonant_vowel_ratio": "Ratio of consonants to vowels",
     "p_heavy_clusters": "Share of clusters of 3 consonants or more",
-    "p_hiatus": "Hiatuses per word",
+    "hiatuses_per_word": "Hiatuses per word",
     "p_junction_hiatus": "Share of junctions of words with a hiatus",
     "p_junction_clusters": "Share of junctions of words with 4 consonants or more",
     "cv_entropy": "Entropy of the CV patterns of words (bits)",
@@ -983,7 +985,7 @@ NAUSEA_TOP_N = 10
 SMOG_COMPLEX_SYL_FACTOR = 3
 LIX_LONG_WORD_LETTER_FACTOR = 7
 READABILITY_STATS_DESC = {
-    "flesch_reading_easy": "Flesch reading ease",
+    "flesch_reading_ease": "Flesch reading ease",
     "flesch_kincaid_grade": "Flesch-Kincaid grade",
     "coleman_liau_index": "Coleman-Liau index",
     "automated_readability_index": "Automated readability index",
@@ -1025,7 +1027,7 @@ READABILITY_GRADE_STATS = (
 # Coleman and Liau (1975), Smith and Senter (1967), McLaughlin (1969), Gunning (1952)
 READABILITY_PRESETS: dict[str, dict[str, tuple[float, ...]]] = {
     "original": {
-        "flesch_reading_easy": (1.015, 84.6, 206.835),
+        "flesch_reading_ease": (1.015, 84.6, 206.835),
         "flesch_kincaid_grade": (0.39, 11.8, 15.59),
         "coleman_liau_index": (0.0588, 0.296, 15.8),
         "automated_readability_index": (4.71, 0.5, 21.43),

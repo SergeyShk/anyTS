@@ -164,7 +164,7 @@ In the core the types are `anyts.constants.PUNCTUATION_TYPES`, and `marks` and `
 === "Result"
 
     ```
-    {'question': 1, 'exclamation': 1, 'ellipsis': 1, 'dash': 2, 'hyphen': 1, 'straight_quotes': 4}
+    {'question': 1, 'exclamation': 1, 'ellipsis': 1, 'dash': 2, 'hyphen': 1, 'quotes': 4}
     ```
 
 ## Dashes typed with hyphens { #dash_pattern }
