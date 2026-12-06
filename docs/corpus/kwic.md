@@ -1,7 +1,7 @@
 # KWIC concordance
 
 ``` {.python .signature}
-kwic(source, keyword, window=5, by_lemma=False, ignore_case=True, tokenize=None, lemmatize=None, fold=str.lower, sentenize=None, *, messages=None)
+kwic(source, keyword, *, window=5, by_lemma=False, ignore_case=True, tokenize=None, lemmatize=None, fold=str.lower, sentenize=None, messages=None)
 ```
 
 <!-- --8<-- [start:kwic] -->
@@ -81,7 +81,7 @@ A list of `Concordance` named tuples in the order of the text.
 
 <!-- --8<-- [start:format_kwic] -->
 ``` {.python .signature}
-format_kwic(concordances, width=40, *, messages=None)
+format_kwic(concordances, *, width=40, messages=None)
 ```
 
 Aligns the lines on the keyword in a text, one line per occurrence: the left context is cut on the left and aligned to the right, the right one cut on the right. The lines may come from any iterable and are taken in the composed form of Unicode (NFC), so the widths count characters as shown.
@@ -97,7 +97,7 @@ Lines that are a string, cannot be iterated or are not concordances raise `Sourc
 
 <!-- --8<-- [start:print_kwic] -->
 ``` {.python .signature}
-print_kwic(concordances, width=40, *, messages=None)
+print_kwic(concordances, *, width=40, messages=None)
 ```
 
 Prints the result of `format_kwic`.

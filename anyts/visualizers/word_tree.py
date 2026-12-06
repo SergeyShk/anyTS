@@ -33,9 +33,9 @@ class _FreqNode:
 def wordtree(
     texts: list[list[str]],
     keyword: str,
+    *,
     max_n: int = 5,
     max_per_n: int = 8,
-    *,
     messages: Mapping[str, str] | None = None,
     **kwargs: Any,
 ) -> Digraph:

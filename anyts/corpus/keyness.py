@@ -87,12 +87,12 @@ class Keyword(NamedTuple):
 def keyness(
     target: Sequence[str] | Sequence[Sequence[str]] | Mapping[str, int],
     reference: Sequence[str] | Sequence[Sequence[str]] | Mapping[str, float] | FrequencyReference,
+    *,
     measure: str = "log_likelihood",
     min_freq: int = 1,
     positive: bool = True,
     top_n: int | None = None,
     n: int = 1,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> list[Keyword]:
     """
@@ -155,7 +155,9 @@ def keyness(
         [('cat', 2.77)]
     """
     messages = _messages(messages)
-    check_keyness_params(measure, min_freq, top_n, n=n, positive=positive, messages=messages)
+    check_keyness_params(
+        measure=measure, min_freq=min_freq, top_n=top_n, n=n, positive=positive, messages=messages
+    )
     _check_target(target, messages)
     units = _ngrams(target, n, messages)
     counts_reference: Mapping[str, float]
@@ -361,13 +363,13 @@ def _count(
 
 
 def check_keyness_params(
+    *,
     measure: str = "log_likelihood",
     min_freq: int = 1,
     top_n: int | None = None,
     target: Sequence[str] | Sequence[Sequence[str]] | Mapping[str, int] | None = None,
     n: int = 1,
     positive: bool = True,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> None:
     """
@@ -399,14 +401,16 @@ def check_keyness_params(
 
     Example:
         >>> from anyts.corpus import check_keyness_params
-        >>> check_keyness_params("tf_idf")
+        >>> check_keyness_params(measure="tf_idf")
         Traceback (most recent call last):
         ...
-        anyts.exceptions.ParameterError: Unknown measure of keyness: tf_idf
+        anyts.exceptions.ParameterError: Unknown measure of keyness: tf_idf. Available measures: ...
     """
     messages = _messages(messages)
     if not isinstance(measure, str) or measure not in KEYNESS_MEASURES:
-        raise ParameterError(messages["keyness_measure"].format(measure=measure))
+        raise ParameterError(
+            messages["keyness_measure"].format(measure=measure, available=tuple(KEYNESS_MEASURES))
+        )
     check_integer(min_freq, "min_freq", message=messages["integer_param"])
     if top_n is not None:
         check_integer(top_n, "top_n", message=messages["integer_param"])

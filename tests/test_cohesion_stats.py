@@ -51,7 +51,7 @@ from tests.documents import parsed
     ],
 )
 def test_calc_overlap(sets, adjacent, expected):
-    value = calc_overlap(sets, adjacent)
+    value = calc_overlap(sets, adjacent=adjacent)
     assert isnan(value) if expected is None else value == pytest.approx(expected)
 
 
@@ -65,7 +65,7 @@ def test_calc_overlap(sets, adjacent, expected):
     ],
 )
 def test_calc_proportional_overlap(sets, adjacent, expected):
-    value = calc_proportional_overlap(sets, adjacent)
+    value = calc_proportional_overlap(sets, adjacent=adjacent)
     assert isnan(value) if expected is None else value == pytest.approx(expected)
 
 
@@ -495,10 +495,10 @@ def test_find_errors(matcher):
     with pytest.raises(ParameterError, match="as many as the words"):
         matcher.find(["and", "so"], pos=["CCONJ"])
     with pytest.raises(ParameterError, match="number of the sentence"):
-        matcher.find(["The", "before"], ["DET", "ADV"])
+        matcher.find(["The", "before"], sent_index=["DET", "ADV"])
     for sent_index in (None, "3", 1.5):
         with pytest.raises(ParameterError, match="number of the sentence"):
-            matcher.find(["and"], sent_index)
+            matcher.find(["and"], sent_index=sent_index)
 
 
 def test_find_parts_of_speech_of_another_type(matcher):
@@ -636,16 +636,16 @@ def test_forward_overlap():
     # No segment shares an element with the next; cat of the first is in the third, dog of
     # the second in the fourth
     assert calc_forward_overlap(sets) == 0.0
-    assert calc_forward_overlap(sets, 2) == 2 / 3
-    assert calc_forward_overlap(sets, 3) == 1.0
-    assert isnan(calc_forward_overlap(sets, 4)) and isnan(calc_forward_overlap([]))
+    assert calc_forward_overlap(sets, span=2) == 2 / 3
+    assert calc_forward_overlap(sets, span=3) == 1.0
+    assert isnan(calc_forward_overlap(sets, span=4)) and isnan(calc_forward_overlap([]))
     assert isnan(calc_forward_overlap([set(), {"cat"}]))
     assert calc_forward_overlap([["cat", "cat"], ["cat"]]) == 1.0
     for span in (0, -1):
         with pytest.raises(ParameterError, match=r"^The span must be greater than 0"):
-            calc_forward_overlap(sets, span)
+            calc_forward_overlap(sets, span=span)
     with pytest.raises(ParameterError):
-        calc_forward_overlap(sets, 1.5)
+        calc_forward_overlap(sets, span=1.5)
     with pytest.raises(SourceTypeError):
         calc_forward_overlap("cat")
 
@@ -907,10 +907,12 @@ def test_is_subordinator():
         {"as soon as": ("temporal", "secondary"), "when": ("temporal", "primary")}
     )
     when, as_soon_as = matcher.find(["when", "as", "soon", "as"])
-    assert matcher.is_subordinator(when, "SCONJ") and not matcher.is_subordinator(when, "ADV")
-    assert matcher.is_subordinator(when, "ADP")
+    assert matcher.is_subordinator(when, pos="SCONJ") and not matcher.is_subordinator(
+        when, pos="ADV"
+    )
+    assert matcher.is_subordinator(when, pos="ADP")
     assert not matcher.is_subordinator(when)
-    assert matcher.is_subordinator(as_soon_as) and matcher.is_subordinator(as_soon_as, "ADV")
+    assert matcher.is_subordinator(as_soon_as) and matcher.is_subordinator(as_soon_as, pos="ADV")
 
 
 def test_parcellation_is_no_subordinator():
@@ -919,8 +921,8 @@ def test_parcellation_is_no_subordinator():
 
     matcher = Parcellating({"because": ("causal", "primary"), "when": ("temporal", "primary")})
     because, when = matcher.find(["because", "when"])
-    assert not matcher.is_subordinator(because, "SCONJ")
-    assert matcher.is_subordinator(when, "SCONJ")
+    assert not matcher.is_subordinator(because, pos="SCONJ")
+    assert matcher.is_subordinator(when, pos="SCONJ")
     with pytest.raises(SourceTypeError):
         type("Wrong", (ConnectorMatcher,), {"parcellation": frozenset({1})})
 

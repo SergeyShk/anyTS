@@ -346,7 +346,7 @@ def test_count_punctuations():
         "dash": 3,
         "hyphen": 0,
         "angle_quotes": 2,
-        "straight_quotes": 6,
+        "quotes": 6,
         "parentheses": 2,
         "other": 0,
     }
@@ -373,16 +373,16 @@ def test_count_punctuations_inverted_marks():
 
 def test_count_punctuations_other_marks():
     counts = count_punctuations("He said ‹so› and «so» § 5 € 20° ‰ † „so“")
-    assert (counts["angle_quotes"], counts["straight_quotes"], counts["other"]) == (2, 1, 8)
+    assert (counts["angle_quotes"], counts["quotes"], counts["other"]) == (2, 1, 8)
     for char in "‹›§€°‰†„":
         assert count_punctuations(f"a {char} b")["other"] == 1
-    assert count_punctuations("He said: ‘It is done’")["straight_quotes"] == 2
+    assert count_punctuations("He said: ‘It is done’")["quotes"] == 2
 
 
 def test_count_punctuations_marks_and_dashes():
-    marks = {"„": "straight_quotes", "!": "exclamation"}
+    marks = {"„": "quotes", "!": "exclamation"}
     counts = count_punctuations("„so“ - yes!", marks=marks, dash_pattern=re.compile(r" - "))
-    assert (counts["straight_quotes"], counts["exclamation"], counts["dash"]) == (1, 1, 1)
+    assert (counts["quotes"], counts["exclamation"], counts["dash"]) == (1, 1, 1)
     assert counts["other"] == 1
     # A mark given the type other is counted with the other marks
     counts = count_punctuations("¿So? §", marks={**PUNCTUATION_MARKS, "¿": "other"})
@@ -483,21 +483,33 @@ def test_multichar_punctuation():
     ],
 )
 def test_dash_pattern_hanging_hyphens(text, conjunctions, before_comma, dashes, hyphens):
-    counts = count_punctuations(text, dash_pattern=dash_pattern(conjunctions, before_comma))
+    counts = count_punctuations(
+        text,
+        dash_pattern=dash_pattern(conjunctions=conjunctions, hanging_before_comma=before_comma),
+    )
     assert (counts["dash"], counts["hyphen"]) == (dashes, hyphens)
 
 
 def test_dash_pattern_default():
     assert dash_pattern().pattern == DASH_PATTERN.pattern
-    assert dash_pattern(set(), False).pattern == DASH_PATTERN.pattern
-    assert dash_pattern(["or", "and"]).pattern == dash_pattern({"and", "or"}).pattern
+    assert (
+        dash_pattern(conjunctions=set(), hanging_before_comma=False).pattern
+        == DASH_PATTERN.pattern
+    )
+    assert (
+        dash_pattern(conjunctions=["or", "and"]).pattern
+        == dash_pattern(conjunctions={"and", "or"}).pattern
+    )
 
 
 def test_dash_pattern_of_an_array():
-    pattern = dash_pattern(["or", "and"]).pattern
-    assert dash_pattern(np.array(["or", "and"])).pattern == pattern
-    assert dash_pattern(pd.Series(["or", "and"])).pattern == pattern
-    assert dash_pattern(np.array([], dtype=str), False).pattern == DASH_PATTERN.pattern
+    pattern = dash_pattern(conjunctions=["or", "and"]).pattern
+    assert dash_pattern(conjunctions=np.array(["or", "and"])).pattern == pattern
+    assert dash_pattern(conjunctions=pd.Series(["or", "and"])).pattern == pattern
+    assert (
+        dash_pattern(conjunctions=np.array([], dtype=str), hanging_before_comma=False).pattern
+        == DASH_PATTERN.pattern
+    )
 
 
 @pytest.mark.parametrize(
@@ -511,7 +523,7 @@ def test_dash_pattern_of_an_array():
 )
 def test_dash_pattern_errors(conjunctions, error):
     with pytest.raises(error):
-        dash_pattern(conjunctions)
+        dash_pattern(conjunctions=conjunctions)
 
 
 def test_spaces_of_unicode():
@@ -527,7 +539,9 @@ def test_spaces_of_unicode():
 
 @pytest.mark.parametrize("space", [" ", "\u00a0", "\u202f", "\t"])
 def test_hanging_hyphen_before_a_conjunction_after_any_space(space):
-    counts = count_punctuations(f"pre-{space}and post-war", dash_pattern=dash_pattern(["and"]))
+    counts = count_punctuations(
+        f"pre-{space}and post-war", dash_pattern=dash_pattern(conjunctions=["and"])
+    )
     assert (counts["dash"], counts["hyphen"]) == (0, 2)
 
 

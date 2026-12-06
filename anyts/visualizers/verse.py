@@ -20,9 +20,9 @@ _COLORS = ("#d9d9d9", "#2f5d8a")
 def rhythm_plot(
     patterns: Sequence[str],
     stressed: str,
+    *,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """

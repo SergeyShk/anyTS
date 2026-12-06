@@ -44,6 +44,7 @@ class Concordance(NamedTuple):
 def kwic(
     source: str | Document,
     keyword: str,
+    *,
     window: int = 5,
     by_lemma: bool = False,
     ignore_case: bool = True,
@@ -51,7 +52,6 @@ def kwic(
     lemmatize: Lemmatizer | None = None,
     fold: Callable[[str], str] = str.lower,
     sentenize: Sentenizer | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> list[Concordance]:
     """
@@ -118,7 +118,9 @@ def kwic(
     if lemmatize is not None:
         check_callable(lemmatize, "lemmatize", message=messages["callable_param"])
     check_callable(fold, "fold", message=messages["callable_param"])
-    key_words = _words(to_document(keyword, tokenize, sentenize, messages=messages))
+    key_words = _words(
+        to_document(keyword, tokenize=tokenize, sentenize=sentenize, messages=messages)
+    )
     if not key_words:
         raise ParameterError(messages["no_keyword"])
     key_gaps = [
@@ -131,7 +133,7 @@ def kwic(
     check_bool(ignore_case, "ignore_case", message=messages["bool_param"])
     if window < 0:
         raise ParameterError(messages["negative_param"].format(param="window"))
-    document = to_document(source, tokenize, sentenize, messages=messages)
+    document = to_document(source, tokenize=tokenize, sentenize=sentenize, messages=messages)
     text = document.text
     words = _words(document)
     lemmas = lemmatize or _lemmas
@@ -233,8 +235,8 @@ def _lemmas(word: str, words: Sequence[Word]) -> tuple[str, ...]:
 
 def format_kwic(
     concordances: Iterable[Concordance],
-    width: int = 40,
     *,
+    width: int = 40,
     messages: Mapping[str, str] | None = None,
 ) -> str:
     """
@@ -288,8 +290,8 @@ def format_kwic(
 
 def print_kwic(
     concordances: Iterable[Concordance],
-    width: int = 40,
     *,
+    width: int = 40,
     messages: Mapping[str, str] | None = None,
 ) -> None:
     """
@@ -304,4 +306,4 @@ def print_kwic(
         SourceTypeError: If the concordances are a string, not iterable or hold a non-Concordance
         ParameterError: If the width of a context is not an integer or is below one
     """
-    print(format_kwic(concordances, width, messages=messages))
+    print(format_kwic(concordances, width=width, messages=messages))

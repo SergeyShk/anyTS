@@ -1,7 +1,7 @@
 # Basic statistics
 
 ``` {.python .signature}
-BasicStats(source, sents_extractor=None, words_extractor=None, normalize=False, complex_syl_factor=3, long_word_letter_factor=7, filter_nums=False)
+BasicStats(source, *, sents_extractor=None, words_extractor=None, normalize=False, complex_syl_factor=3, long_word_letter_factor=7, filter_nums=False)
 ```
 
 <!-- --8<-- [start:BasicStats] -->
@@ -136,7 +136,7 @@ The frame of the statistics (`to_dataframe`) and their reading (`describe`) are 
 
 <!-- --8<-- [start:count_punctuations] -->
 ``` {.python .signature}
-count_punctuations(text, marks=PUNCTUATION_MARKS, dash_pattern=DASH_PATTERN)
+count_punctuations(text, *, marks=PUNCTUATION_MARKS, dash_pattern=DASH_PATTERN)
 ```
 
 Counts punctuation marks by type, the distribution of `c_punctuations`: commas, periods, question and exclamation marks, ellipses, colons, semicolons, dashes, hyphens, guillemets, quotation marks, parentheses and other marks. Dashes typed with hyphens (`dash_pattern`) are counted first, then ellipses - `…`, three or more periods, or two after `?` and `!`, one mark whose periods are not counted as periods (`Who?..` is a question and an ellipsis) - then each mark by its type in `marks`; any other character of the Unicode categories P and S is another mark (`§`, `€`, `°`).
@@ -164,14 +164,14 @@ In the core the types are `anyts.constants.PUNCTUATION_TYPES`, and `marks` and `
 === "Result"
 
     ```
-    {'question': 1, 'exclamation': 1, 'ellipsis': 1, 'dash': 2, 'hyphen': 1, 'straight_quotes': 4}
+    {'question': 1, 'exclamation': 1, 'ellipsis': 1, 'dash': 2, 'hyphen': 1, 'quotes': 4}
     ```
 
 ## Dashes typed with hyphens { #dash_pattern }
 
 <!-- --8<-- [start:dash_pattern] -->
 ``` {.python .signature}
-dash_pattern(conjunctions=(), hanging_before_comma=False)
+dash_pattern(*, conjunctions=(), hanging_before_comma=False)
 ```
 
 Builds the `dash_pattern` of `count_punctuations`. A hanging hyphen glued to a letter or a digit and carried on to a later word (`pre- and post-war`, `5- and 10-year`) stays a hyphen before spaces of a line and one of the `conjunctions`, case ignored, and with `hanging_before_comma` before a comma (`two-, three- and four-year`). A language whose dialogue closes a line with a hyphen before a comma (`-Come -he said-, and left`) leaves `hanging_before_comma` off. Without the parameters the pattern is `DASH_PATTERN`.
@@ -190,7 +190,7 @@ Conjunctions that are not a collection of strings raise `SourceTypeError`, and a
     from anyts.basic_stats import count_punctuations, dash_pattern
 
     text = "pre- and post-war, two-, three- and four-year - he said"
-    counts = count_punctuations(text, dash_pattern=dash_pattern(["and"], hanging_before_comma=True))
+    counts = count_punctuations(text, dash_pattern=dash_pattern(conjunctions=["and"], hanging_before_comma=True))
     counts["dash"], counts["hyphen"]
     ```
 

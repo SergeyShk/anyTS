@@ -342,7 +342,7 @@ def test_keyness_none_target(reference):
 
 def test_check_keyness_params_valid():
     assert check_keyness_params() is None
-    assert check_keyness_params("log_ratio", 2, 10) is None
+    assert check_keyness_params(measure="log_ratio", min_freq=2, top_n=10) is None
     assert check_keyness_params(target={"cat": 2.0}) is None
 
 

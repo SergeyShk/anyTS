@@ -6,7 +6,7 @@ Division and mean that do not fail on empty input, and the entropy of a distribu
 
 <!-- --8<-- [start:safe_divide] -->
 ``` {.python .signature}
-safe_divide(num, den, default=0)
+safe_divide(num, den, *, default=0)
 ```
 
 Divides two numbers and returns `default` for a zero denominator.
@@ -36,7 +36,7 @@ Divides two numbers and returns `default` for a zero denominator.
 
 <!-- --8<-- [start:safe_mean] -->
 ``` {.python .signature}
-safe_mean(values, default=nan)
+safe_mean(values, *, default=nan)
 ```
 
 The arithmetic mean of numbers, `default` for no numbers; the numbers may come from an iterator or an array.

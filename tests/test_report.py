@@ -542,6 +542,8 @@ def test_the_parts_share_the_basic_statistics_of_their_classes():
     from anyts.unadapted_readability_stats import UnadaptedReadabilityStats
 
     unadapted = type("Unadapted", (UnadaptedReadabilityStats,), {"basic_stats_class": Vowels})
+    # With the numbers, as the unadapted formulas count them
+    kept = type("Kept", (Readability,), {"filter_nums": False})
     made = {"r": [], "u": []}
 
     def make(name, cls):
@@ -555,7 +557,7 @@ def test_the_parts_share_the_basic_statistics_of_their_classes():
     counted = _count_parts_of(
         to_document("The cat sleeps. A dog barks."),
         "sentences",
-        [(Readability, make("r", Readability)), (unadapted, make("u", unadapted))],
+        [(kept, make("r", kept)), (unadapted, make("u", unadapted))],
     )
     assert all(isinstance(rows, list) and len(rows) == 2 for rows in counted)
     assert [a is b for a, b in zip(made["r"], made["u"], strict=True)] == [True, True]
@@ -607,9 +609,9 @@ def test_the_classes_of_readability_share_their_basic_statistics():
     from anyts.unadapted_readability_stats import UnadaptedReadabilityStats
 
     unadapted = type("Unadapted", (UnadaptedReadabilityStats,), {"basic_stats_class": Vowels})
-    numbers = type("Numbers", (Readability,), {"filter_nums": True})
+    kept = type("Kept", (Readability,), {"filter_nums": False})
     text = "The cat sleeps on the mat. The dog barks at 5 cats."
-    stats = Report(text, stats_classes={"r": Readability, "u": unadapted, "n": numbers}).stats
+    stats = Report(text, stats_classes={"r": kept, "u": unadapted, "n": Readability}).stats
     assert stats["r"].bs is stats["u"].bs
     assert stats["n"].bs is not stats["r"].bs and stats["n"].bs.filter_nums
     # Outside a report every object counts its own

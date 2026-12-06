@@ -27,24 +27,24 @@ class ZetaScore(NamedTuple):
 
     Attributes:
         word (str): Word
-        dp_target (float): Share of the segments of the target corpus with the word
-        dp_comparison (float): Share of the segments of the comparison corpus with the word
+        share_target (float): Share of the segments of the target corpus with the word
+        share_comparison (float): Share of the segments of the comparison corpus with the word
         zeta (float): Zeta - the difference of the shares, from −1 to 1
         log_zeta (float): Logarithmic Zeta - the binary logarithm of the ratio of the shares
     """
 
     word: str
-    dp_target: float
-    dp_comparison: float
+    share_target: float
+    share_comparison: float
     zeta: float
     log_zeta: float
 
 
 def frequency_table(
     corpus: Mapping[str, Sequence[str]],
+    *,
     n_mfw: int | None = 100,
     culling: float = 0.0,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> pd.DataFrame:
     """
@@ -170,10 +170,10 @@ def _constant_columns(table: pd.DataFrame) -> pd.Series:
 
 def delta(
     corpus: Mapping[str, Sequence[str]],
+    *,
     n_mfw: int | None = 100,
     variant: str = "burrows",
     culling: float = 0.0,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> pd.DataFrame:
     """
@@ -227,7 +227,7 @@ def delta(
     _check_mapping(corpus, "corpus", messages)
     if len(corpus) < 3:
         raise SourceError(messages["delta_texts"])
-    scores = z_scores(frequency_table(corpus, n_mfw, culling, messages=messages))
+    scores = z_scores(frequency_table(corpus, n_mfw=n_mfw, culling=culling, messages=messages))
     distances = squareform(_delta_distances(scores.to_numpy(), None, variant))
     return pd.DataFrame(distances, index=scores.index, columns=scores.index)
 
@@ -264,11 +264,11 @@ def _delta_distances(values: np.ndarray, others: np.ndarray | None, variant: str
 def delta_profiles(
     reference: Mapping[str, Sequence[str]],
     samples: Mapping[str, Sequence[str]],
+    *,
     n_mfw: int | None = 100,
     variant: str = "burrows",
     culling: float = 0.0,
     statistics: Mapping[str, Sequence[str]] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> pd.DataFrame:
     """
@@ -325,7 +325,7 @@ def delta_profiles(
         raise SourceError(messages["scaling_texts"])
     _check_corpus(reference, "reference", messages)
     _check_corpus(samples, "samples", messages)
-    table = frequency_table(basis, n_mfw, culling, messages=messages)
+    table = frequency_table(basis, n_mfw=n_mfw, culling=culling, messages=messages)
     scores = [
         _scale(_relative_frequencies(corpus, table.columns), table)
         for corpus in (reference, samples)
@@ -350,7 +350,9 @@ def _check_corpus(
 def _check_variant(variant: object, messages: Mapping[str, str]) -> None:
     """Checking that a variant of Delta is one of DELTA_VARIANTS"""
     if not isinstance(variant, str) or variant not in DELTA_VARIANTS:
-        raise ParameterError(messages["delta_variant"].format(variant=variant))
+        raise ParameterError(
+            messages["delta_variant"].format(variant=variant, available=tuple(DELTA_VARIANTS))
+        )
 
 
 def _relative_frequencies(corpus: Mapping[str, Sequence[str]], columns: pd.Index) -> pd.DataFrame:
@@ -374,13 +376,13 @@ def _scale(frequencies: pd.DataFrame, table: pd.DataFrame) -> np.ndarray:
 def rolling_delta(
     reference: Mapping[str, Sequence[str]],
     text: Sequence[str],
+    *,
     window: int = 5000,
     step: int = 1000,
     n_mfw: int | None = 100,
     variant: str = "burrows",
     culling: float = 0.0,
     statistics: Mapping[str, Sequence[str]] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> pd.DataFrame:
     """
@@ -581,9 +583,9 @@ def _scaled(
 def zeta(
     target: Sequence[str] | Sequence[Sequence[str]],
     comparison: Sequence[str] | Sequence[Sequence[str]],
+    *,
     segment_size: int = 2000,
     top_n: int | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> list[ZetaScore]:
     """
@@ -642,14 +644,16 @@ def zeta(
         raise SourceError(messages["no_words"])
     scores = []
     for word in set(presence_target) | set(presence_comparison):
-        dp_target = presence_target.get(word, 0) / n_target
-        dp_comparison = presence_comparison.get(word, 0) / n_comparison
+        share_target = presence_target.get(word, 0) / n_target
+        share_comparison = presence_comparison.get(word, 0) / n_comparison
         log_zeta = log2(
-            (dp_target or _ZERO_SEGMENTS / n_target)
-            / (dp_comparison or _ZERO_SEGMENTS / n_comparison)
+            (share_target or _ZERO_SEGMENTS / n_target)
+            / (share_comparison or _ZERO_SEGMENTS / n_comparison)
         )
         scores.append(
-            ZetaScore(word, dp_target, dp_comparison, dp_target - dp_comparison, log_zeta)
+            ZetaScore(
+                word, share_target, share_comparison, share_target - share_comparison, log_zeta
+            )
         )
     scores.sort(key=lambda score: (-score.zeta, -score.log_zeta, score.word))
     return scores[:top_n] if top_n else scores
@@ -701,8 +705,8 @@ def zeta_segments(
     corpora: Mapping[str, Sequence[str] | Sequence[Sequence[str]]],
     preferred: Collection[str],
     avoided: Collection[str],
-    segment_size: int = 2000,
     *,
+    segment_size: int = 2000,
     messages: Mapping[str, str] | None = None,
 ) -> pd.DataFrame:
     """
@@ -785,8 +789,8 @@ def zeta_segments(
 def kilgarriff_chi2(
     words_a: Sequence[str],
     words_b: Sequence[str],
-    n_mfw: int = 500,
     *,
+    n_mfw: int = 500,
     messages: Mapping[str, str] | None = None,
 ) -> float:
     """

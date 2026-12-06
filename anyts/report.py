@@ -119,15 +119,15 @@ class Report:
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
-        check_messages(cls.texts, REPORT_TEXTS, retired=())
-        check_messages(cls.messages, MESSAGES)
+        check_messages(cls.texts, defaults=REPORT_TEXTS, retired=())
+        check_messages(cls.messages, defaults=MESSAGES)
 
     def __init__(
         self,
         source: str | Document,
+        *,
         title: str | None = None,
         stats_classes: Mapping[str, type[Stats]] | None = None,
-        *,
         skip_errors: bool = False,
     ):
         from .document import _Shared, _sharing_document
@@ -158,7 +158,7 @@ class Report:
                 else:
                     self.stats[name] = stats
 
-    def parse(self, source: str | Document) -> Document:
+    def parse(self, source: str | Document, /) -> Document:
         """
         Getting the document of a data source, once for all the sections
 
@@ -178,7 +178,7 @@ class Report:
         return to_document(source)
 
     @classmethod
-    def compute(cls, stats_class: type[Stats], document: Document) -> Stats:
+    def compute(cls, stats_class: type[Stats], document: Document, /) -> Stats:
         """
         Getting the statistics of a class of the document or of its sentence
 

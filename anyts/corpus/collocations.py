@@ -31,13 +31,13 @@ class Collocation(NamedTuple):
 
 def collocations(
     words: Sequence[str] | Sequence[Sequence[str]],
+    *,
     window: int = 5,
     measure: str = "logdice",
     min_freq: int = 2,
     node: str | None = None,
     top_n: int | None = None,
     side: str | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> list[Collocation]:
     """
@@ -90,7 +90,11 @@ def collocations(
     """
     messages = _messages(messages)
     if not isinstance(measure, str) or measure not in COLLOCATION_MEASURES:
-        raise ParameterError(messages["association_measure"].format(measure=measure))
+        raise ParameterError(
+            messages["association_measure"].format(
+                measure=measure, available=tuple(COLLOCATION_MEASURES)
+            )
+        )
     check_integer(window, "window", message=messages["integer_param"])
     if window < 1:
         raise ParameterError(messages["positive_param"].format(param="window"))

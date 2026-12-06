@@ -149,7 +149,9 @@ def test_layers_unknown_column():
 def test_layers_selection():
     assert Marks(text, layers=["stopwords", "long_sents"]).layers == ("long_sents", "stopwords")
     assert Marks(text, layers=(layer for layer in ["stopwords"])).layers == ("stopwords",)
-    with pytest.raises(ParameterError, match=r"^Unknown layer of the highlighting: rhymes$"):
+    with pytest.raises(
+        ParameterError, match=r"^Unknown layer of the highlighting: rhymes\. Available layers: \("
+    ):
         Marks(text, layers=["stopwords", "rhymes"])
     with pytest.raises(ParameterError, match=r"^Unknown layer"):
         Marks(text, layers=[["stopwords"]])
@@ -436,19 +438,21 @@ def words_of(text):
 def test_find_long_sents_and_complex_words():
     sents = [Sent(0, 10, 1), Sent(11, 30, 6)]
     assert find_long_sents(sents, 5) == [Highlight(11, 30, "long_sents", "long sentence, 6 words")]
-    assert find_long_sents(sents, 1, lambda n: f"{n}")[0] == Highlight(0, 10, "long_sents", "1")
+    assert find_long_sents(sents, 1, note=lambda n: f"{n}")[0] == Highlight(
+        0, 10, "long_sents", "1"
+    )
     words = words_of("a beautiful extraordinary cat")
     vowels = lambda word: len(re.findall("[aeiouy]+", word))  # noqa: E731
     assert find_complex_words(words, 4, vowels) == [
         Highlight(12, 25, "complex_words", "complex word, 5 syllables")
     ]
-    assert find_complex_words(words, 1, vowels, str)[0].note == "1"
+    assert find_complex_words(words, 1, vowels, note=str)[0].note == "1"
 
 
 def test_find_words():
     words = words_of("The cat and the dog")
     stop = lambda word: word.text.lower() in STOPWORDS  # noqa: E731
-    assert find_words(words, stop, "stopwords", "stopword") == [
+    assert find_words(words, stop, "stopwords", note="stopword") == [
         Highlight(0, 3, "stopwords", "stopword"),
         Highlight(8, 11, "stopwords", "stopword"),
         Highlight(12, 15, "stopwords", "stopword"),
@@ -466,7 +470,7 @@ def test_find_phrase_highlights():
     # Variants that stand for a phrase of the list, matched by an own normalization
     variants = {"IN FRONT OF": "in front of", "in   front of": "before"}
     found = find_phrase_highlights(
-        words, variants, "phrases", lambda p: f"phrase: {p}", normalize=str.upper
+        words, variants, "phrases", note=lambda p: f"phrase: {p}", normalize=str.upper
     )
     assert [h.note for h in found] == ["phrase: in front of"]
     # An occurrence is_match rejects is no fragment; it gets the words, the phrase and the bounds
@@ -505,7 +509,11 @@ def test_find_connector_highlights():
         "however"
     ]
     by_hook = find_connector_highlights(
-        words, [Sent(0, 19, 4)], matcher, str, lambda w: "CCONJ" if w.text == "and" else "NOUN"
+        words,
+        [Sent(0, 19, 4)],
+        matcher,
+        note=str,
+        pos=lambda w: "CCONJ" if w.text == "and" else "NOUN",
     )
     assert [h.note for h in by_hook] == [
         "Connector(sent=0, start=2, end=3, text='and', cls='additive', kind='primary')"
@@ -557,7 +565,7 @@ def test_find_split_predicate_highlights():
     found = find_split_predicate_highlights([(words[1], words[3])])
     assert found == [Highlight(5, 20, "split_predicates", "split predicate: make decision")]
     assert (
-        find_split_predicate_highlights([(words[1], words[3])], lambda v, n: v.form)[0].note
+        find_split_predicate_highlights([(words[1], words[3])], note=lambda v, n: v.form)[0].note
         == "made"
     )
     # Without lemmas the note reads the forms
@@ -613,7 +621,7 @@ class Translated(Marks):
 def test_annotation_names():
     message = r"^The layer nouns needs a document with the annotations: word classes, base forms$"
     with pytest.raises(ParameterError, match=message):
-        Translated(text, ["nouns"])
+        Translated(text, layers=["nouns"])
 
 
 def test_empty_sentences_give_no_fragments():
@@ -639,7 +647,7 @@ def test_find_phrase_highlights_normalizes_every_word_alone():
     ]
     # A normalization that is not idempotent is applied once
     stems = find_phrase_highlights(
-        words_of("glad to"), ["glad"], "phrases", lambda p: p, lambda w: w[:-1]
+        words_of("glad to"), ["glad"], "phrases", note=lambda p: p, normalize=lambda w: w[:-1]
     )
     assert [h.note for h in stems] == ["glad"]
 
@@ -684,7 +692,11 @@ def test_finders_check_their_hooks():
         (lambda: find_long_sents([], 0), ParameterError, r"^The number of words of a long"),
         (lambda: find_long_sents([], None), ParameterError, r"^The long_sent_word_factor must"),
         (lambda: find_complex_words([], 0, len), ParameterError, r"^The minimum number of syll"),
-        (lambda: calc_alliteration_runs(["a"], {"c": 0.1}, 5), ParameterError, r"^The threshold"),
+        (
+            lambda: calc_alliteration_runs(["a"], {"c": 0.1}, threshold=5),
+            ParameterError,
+            r"^The threshold",
+        ),
         (
             lambda: calc_alliteration_runs(["a"], {"c": "0.1"}),
             SourceTypeError,

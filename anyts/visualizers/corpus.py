@@ -20,9 +20,9 @@ if TYPE_CHECKING:
 def dispersion_plot(
     words: Sequence[str],
     targets: Sequence[str],
+    *,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -83,12 +83,12 @@ def dispersion_plot(
 def keyness_plot(
     positive: Iterable[Keyword],
     negative: Iterable[Keyword] = (),
+    *,
     top_n: int = 20,
     labels: tuple[str, str] | Mapping[str, str] | None = None,
     field: str = "score",
     log: bool = False,
     ax: Axes | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -139,7 +139,9 @@ def keyness_plot(
         VISUALIZER_LABELS["keyness_plot"], labels, field="score", messages=messages
     )
     if not isinstance(field, str) or field not in Keyword._fields[1:]:
-        raise ParameterError(messages["keyword_field"].format(field=field))
+        raise ParameterError(
+            messages["keyword_field"].format(field=field, available=Keyword._fields[1:])
+        )
     check_integer(top_n, "top_n", message=messages["integer_param"])
     if top_n < 1:
         raise ParameterError(messages["top_words"])
@@ -190,8 +192,8 @@ def _bars(
 
 def collocation_network(
     collocations: Iterable[Collocation],
-    top_n: int | None = None,
     *,
+    top_n: int | None = None,
     messages: Mapping[str, str] | None = None,
 ) -> Graph:
     """

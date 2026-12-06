@@ -25,14 +25,14 @@ from anyts.readability_stats import (
     calc_coleman_liau_index,
     calc_consensus_grade,
     calc_flesch_kincaid_grade,
-    calc_flesch_reading_easy,
+    calc_flesch_reading_ease,
     calc_gunning_fog_index,
     calc_lix,
     calc_mu_index,
     calc_reading_time,
     calc_rix,
     calc_smog_index,
-    flesch_reading_easy_to_grade,
+    flesch_reading_ease_to_grade,
     grade_to_age,
     scale_level,
 )
@@ -57,7 +57,7 @@ def rs():
 
 
 def test_metrics_by_hand(rs):
-    assert rs.flesch_reading_easy == pytest.approx(206.835 - 1.015 * 4.5 - 84.6 * 11 / 9)
+    assert rs.flesch_reading_ease == pytest.approx(206.835 - 1.015 * 4.5 - 84.6 * 11 / 9)
     assert rs.flesch_kincaid_grade == pytest.approx(0.39 * 4.5 + 11.8 * 11 / 9 - 15.59)
     assert rs.coleman_liau_index == pytest.approx(0.0588 * 3000 / 9 - 0.296 * 200 / 9 - 15.8)
     assert rs.automated_readability_index == pytest.approx(4.71 * 30 / 9 + 0.5 * 4.5 - 21.43)
@@ -163,17 +163,17 @@ class TwoPresets(Readability):
     presets: ClassVar = {"plain": {}, "strict": {}}
     default_preset = "plain"
     preset_level_scales: ClassVar = {
-        "strict": {"flesch_reading_easy": ((99, "easy"), (0, "hard"))}
+        "strict": {"flesch_reading_ease": ((99, "easy"), (0, "hard"))}
     }
     preset_reading_ease_grades: ClassVar = {"strict": ((99, 5), (0, 15))}
-    preset_stats_desc: ClassVar = {"strict": {"flesch_reading_easy": "Strict reading ease"}}
+    preset_stats_desc: ClassVar = {"strict": {"flesch_reading_ease": "Strict reading ease"}}
 
 
 def test_scales_by_preset():
     plain, strict = TwoPresets(TEXT), TwoPresets(TEXT, preset="strict")
     # reading ease 98.9 - 5th grade of the scale of the core
-    assert plain.describe("flesch_reading_easy") == plain.describe_level() == "5th grade"
-    assert strict.describe("flesch_reading_easy") == strict.describe_level() == "hard"
+    assert plain.describe("flesch_reading_ease") == plain.describe_level() == "5th grade"
+    assert strict.describe("flesch_reading_ease") == strict.describe_level() == "hard"
     assert strict.level_scale("lix") == plain.level_scale("lix") == LIX_LEVELS
     assert strict.level_scale(["lix"]) is None
     assert plain.reading_ease_to_grade(98.9) == scale_level(98.9, plain.reading_ease_grades)
@@ -187,10 +187,10 @@ def test_descriptions_by_preset(capsys):
     # In place of the description of stats_desc, in its order, for the object alone
     assert strict.stats_desc == {
         **READABILITY_STATS_DESC,
-        "flesch_reading_easy": "Strict reading ease",
+        "flesch_reading_ease": "Strict reading ease",
     }
     assert list(strict.stats_desc) == list(READABILITY_STATS_DESC)
-    assert READABILITY_STATS_DESC["flesch_reading_easy"] != "Strict reading ease"
+    assert READABILITY_STATS_DESC["flesch_reading_ease"] != "Strict reading ease"
     strict.print_stats()
     assert "Strict reading ease" in capsys.readouterr().out
     # A subclass that narrows stats_desc gets no metric back
@@ -253,17 +253,17 @@ def test_default_preset_of_a_mixin_is_checked():
 
 def test_coefficients_copy():
     rs = Readability(TEXT)
-    rs.coefficients["flesch_reading_easy"] = (1.0, 62.3, 206.835)
-    assert rs.flesch_reading_easy == pytest.approx(206.835 - 4.5 - 62.3 * 11 / 9)
-    assert READABILITY_PRESETS["original"]["flesch_reading_easy"] == (1.015, 84.6, 206.835)
-    del rs.coefficients["flesch_reading_easy"]
-    assert rs.flesch_reading_easy == Readability(TEXT).flesch_reading_easy
+    rs.coefficients["flesch_reading_ease"] = (1.0, 62.3, 206.835)
+    assert rs.flesch_reading_ease == pytest.approx(206.835 - 4.5 - 62.3 * 11 / 9)
+    assert READABILITY_PRESETS["original"]["flesch_reading_ease"] == (1.015, 84.6, 206.835)
+    del rs.coefficients["flesch_reading_ease"]
+    assert rs.flesch_reading_ease == Readability(TEXT).flesch_reading_ease
 
 
 @pytest.mark.parametrize(
     ("stat", "coefficients", "expected"),
     [
-        ("flesch_reading_easy", (1.0, 62.3, 206.835), 206.835 - 4.5 - 62.3 * 11 / 9),
+        ("flesch_reading_ease", (1.0, 62.3, 206.835), 206.835 - 4.5 - 62.3 * 11 / 9),
         ("flesch_kincaid_grade", (0.5, 8.4, 15.59), 0.5 * 4.5 + 8.4 * 11 / 9 - 15.59),
         ("coleman_liau_index", (0.055, 0.35, 20.33), 0.055 * 3000 / 9 - 0.35 * 200 / 9 - 20.33),
         ("automated_readability_index", (6.26, 0.28, 31.04), 6.26 * 30 / 9 + 0.28 * 4.5 - 31.04),
@@ -304,7 +304,7 @@ class Custom(Readability):
     def rix_grade(self):
         return self.rix * 2
 
-    def reading_ease_to_grade(self, flesch_reading_easy):
+    def reading_ease_to_grade(self, flesch_reading_ease):
         return 1.5
 
 
@@ -331,13 +331,13 @@ def test_hooks():
     # LIX 82.3 by the scale of the subclass, RIX and the reading ease without a scale
     assert rs.describe("lix") == rs.describe_level("lix") == "hard"
     assert rs.describe("rix") is None
-    assert rs.describe("flesch_reading_easy") is None
+    assert rs.describe("flesch_reading_ease") is None
     assert rs.describe("rix_grade") == rs.describe_grade("rix_grade")
 
 
 def test_consensus_grade_hook():
     class Hard(Custom):
-        def reading_ease_to_grade(self, flesch_reading_easy):
+        def reading_ease_to_grade(self, flesch_reading_ease):
             return 30
 
     # smog 19 and rix_grade 7 rounded, the reading ease 30 instead of 5 by default
@@ -350,14 +350,14 @@ def test_reading_ease_grades(rs):
 
     scaled = Scaled(TEXT)
     # reading ease 98.9 - grade 3 of the scale instead of 5
-    assert scaled.reading_ease_to_grade(scaled.flesch_reading_easy) == 3
+    assert scaled.reading_ease_to_grade(scaled.flesch_reading_ease) == 3
     assert scaled.reading_ease_to_grade(-40) == 15
     grades = [floor(getattr(rs, stat) + 0.5) for stat in rs.grade_stats]
     assert scaled.consensus_grade == median([*grades, 3])
     for value in (120, 90, 89.9, 45, 30, 29.9, 0, -50):
-        assert rs.reading_ease_to_grade(value) == flesch_reading_easy_to_grade(value)
+        assert rs.reading_ease_to_grade(value) == flesch_reading_ease_to_grade(value)
     with pytest.raises(
-        ParameterError, match=r"^The flesch_reading_easy must be a number, not nan"
+        ParameterError, match=r"^The flesch_reading_ease must be a number, not nan"
     ):
         rs.reading_ease_to_grade(float("nan"))
 
@@ -389,7 +389,7 @@ def test_describe_level(rs):
 def test_describe(rs):
     for stat in ("consensus_grade", *rs.grade_stats):
         assert rs.describe(stat) == rs.describe_grade(stat)
-    for stat in ("flesch_reading_easy", "lix", "rix"):
+    for stat in ("flesch_reading_ease", "lix", "rix"):
         assert rs.describe(stat) == rs.describe_level(stat)
     assert rs.describe("mu_index") is None
     assert rs.describe("reading_time") is None
@@ -412,7 +412,7 @@ def test_describe_by_grade_scale():
     rs = OwnLevels(TEXT)
     # RIX 0.5 - grade 3 of Anderson
     assert rs.describe("rix") == grade_to_age(3) == "elementary school, grades 1-5 (6-11 years)"
-    assert rs.describe("flesch_reading_easy") is None
+    assert rs.describe("flesch_reading_ease") is None
     # A scale of bands comes first
     assert OwnGrades(TEXT).describe("rix") == "3rd grade"
 
@@ -440,7 +440,7 @@ class ByPreset(Readability):
     def level_scale(self, stat):
         return {"mu_index": ((50, "high"), (0, "low")), "cached_lix": LIX_LEVELS}.get(stat)
 
-    def describe_level(self, stat="flesch_reading_easy", scale=None):
+    def describe_level(self, stat="flesch_reading_ease", scale=None):
         raise RuntimeError("describe reads the scale of level_scale, not describe_level")
 
 
@@ -450,7 +450,7 @@ def test_describe_level_scale():
     assert rs.describe("mu_index") == "high"
     assert rs.describe("cached_lix") == "very easy texts, children's books"
     assert rs.describe("lix") is None
-    assert rs.describe("flesch_reading_easy") is None
+    assert rs.describe("flesch_reading_ease") is None
     with pytest.raises(UnknownStatError):
         rs.describe("_n_words")
 
@@ -557,23 +557,23 @@ def test_print_stats(capsys, rs):
     left = max(map(len, READABILITY_STATS_DESC.values())) + 1
     assert lines[0] == f"{'Metric':^{left}}|{'Value':^10}"
     assert lines[1] == "-" * (left + 11)
-    assert lines[2] == f"{'Flesch reading ease':{left}}|{rs.flesch_reading_easy:^10.2f}"
+    assert lines[2] == f"{'Flesch reading ease':{left}}|{rs.flesch_reading_ease:^10.2f}"
     assert len(lines) == len(READABILITY_STATS_DESC) + 3
 
 
 def test_formulas():
-    assert calc_flesch_reading_easy(15, 10, 2) == pytest.approx(74.86)
-    assert calc_flesch_reading_easy(23, 10, 1, 1.0, 62.3, 206.835) == pytest.approx(53.545)
+    assert calc_flesch_reading_ease(15, 10, 2) == pytest.approx(74.86)
+    assert calc_flesch_reading_ease(23, 10, 1, a=1.0, b=62.3, c=206.835) == pytest.approx(53.545)
     assert calc_flesch_kincaid_grade(15, 10, 2) == pytest.approx(4.06)
-    assert calc_flesch_kincaid_grade(15, 10, 2, 0.5, 8.4, 15.59) == pytest.approx(-0.49)
+    assert calc_flesch_kincaid_grade(15, 10, 2, a=0.5, b=8.4, c=15.59) == pytest.approx(-0.49)
     assert calc_coleman_liau_index(50, 10, 2) == pytest.approx(7.68)
     assert calc_automated_readability_index(50, 10, 2) == pytest.approx(4.62)
     assert calc_smog_index(3, 10) == pytest.approx(1.043 * 3 + 3.1291)
     assert calc_smog_index(0, 1) == pytest.approx(3.1291)
     assert calc_smog_index(30, 30) == pytest.approx(8.8418, abs=0.0001)
-    assert calc_smog_index(5, 10, 1.1, 64.6, 0.05) == pytest.approx(1.1 * sqrt(32.3) + 0.05)
+    assert calc_smog_index(5, 10, a=1.1, b=64.6, c=0.05) == pytest.approx(1.1 * sqrt(32.3) + 0.05)
     assert calc_gunning_fog_index(2, 10, 2) == pytest.approx(10.0)
-    assert calc_gunning_fog_index(2, 10, 2, 0.5) == pytest.approx(12.5)
+    assert calc_gunning_fog_index(2, 10, 2, a=0.5) == pytest.approx(12.5)
     assert calc_lix(3, 10, 2) == 35.0
     assert calc_rix(3, 2) == 1.5
 
@@ -603,35 +603,37 @@ def test_mu_index():
 
 
 @pytest.mark.parametrize(
-    ("flesch_reading_easy", "grade"),
+    ("flesch_reading_ease", "grade"),
     [(120, 5), (90, 5), (89.9, 6), (65, 8.5), (50, 10), (30, 12), (29.9, 13), (-50, 13)],
 )
-def test_flesch_reading_easy_to_grade(flesch_reading_easy, grade):
-    assert flesch_reading_easy_to_grade(flesch_reading_easy) == grade
+def test_flesch_reading_ease_to_grade(flesch_reading_ease, grade):
+    assert flesch_reading_ease_to_grade(flesch_reading_ease) == grade
 
 
-def test_flesch_reading_easy_to_grade_bands():
+def test_flesch_reading_ease_to_grade_bands():
     bands = ((80, 3), (65, 5), (55, 8), (40, 11))
-    assert flesch_reading_easy_to_grade(70, bands) == 5
-    assert flesch_reading_easy_to_grade(39.9, bands) == 13
-    assert flesch_reading_easy_to_grade(39.9, bands, below=14) == 14
-    assert [flesch_reading_easy_to_grade(x, below=14) for x in (35, 20, -5)] == [12, 14, 14]
+    assert flesch_reading_ease_to_grade(70, grades=bands) == 5
+    assert flesch_reading_ease_to_grade(39.9, grades=bands) == 13
+    assert flesch_reading_ease_to_grade(39.9, grades=bands, below=14) == 14
+    assert [flesch_reading_ease_to_grade(x, below=14) for x in (35, 20, -5)] == [12, 14, 14]
 
 
 def test_calc_consensus_grade():
     # grades 4, 5, 8 and the reading ease 65 - grade 8.5
-    assert calc_consensus_grade([4.4, 4.6, 7.5], 65.0) == 6.5
-    assert calc_consensus_grade([10, 12, 14], 65.0) == 11.0
+    assert calc_consensus_grade([4.4, 4.6, 7.5], flesch_reading_ease=65.0) == 6.5
+    assert calc_consensus_grade([10, 12, 14], flesch_reading_ease=65.0) == 11.0
     assert calc_consensus_grade([2.5, 2.5, 3.4]) == 3.0
     assert calc_consensus_grade([8.5]) == 9.0
-    assert calc_consensus_grade([], 65.0) == 8.5
+    assert calc_consensus_grade([], flesch_reading_ease=65.0) == 8.5
     assert calc_consensus_grade(iter([7.0])) == 7.0
-    assert calc_consensus_grade([12.0], 53.545) == 11.0
-    assert calc_consensus_grade([12.0], 53.545, lambda value: 11) == 11.5
+    assert calc_consensus_grade([12.0], flesch_reading_ease=53.545) == 11.0
+    assert (
+        calc_consensus_grade([12.0], flesch_reading_ease=53.545, to_grade=lambda value: 11) == 11.5
+    )
     with pytest.raises(ParameterError, match=r"^The list of grade formulas is empty$"):
         calc_consensus_grade([])
     with pytest.raises(SourceTypeError, match=r"^to_grade must be callable, not str$"):
-        calc_consensus_grade([1.0], 50.0, "classic")
+        calc_consensus_grade([1.0], flesch_reading_ease=50.0, to_grade="classic")
 
 
 @pytest.mark.parametrize(
@@ -651,16 +653,16 @@ def test_grade_to_age(grade, expected):
 
 def test_grade_to_age_levels():
     levels = ((1, 3, "early", "6-9"), (4, 6, "late", "9-12"))
-    assert grade_to_age(3.4, levels, ("adult", "12+")) == "early (6-9)"
-    assert grade_to_age(6.5, levels, ("adult", "12+")) == "adult (12+)"
+    assert grade_to_age(3.4, levels=levels, above=("adult", "12+")) == "early (6-9)"
+    assert grade_to_age(6.5, levels=levels, above=("adult", "12+")) == "adult (12+)"
 
 
 def test_calc_reading_time():
     assert calc_reading_time(476) == 2.0
-    assert calc_reading_time(278, 139) == 2.0
+    assert calc_reading_time(278, wpm=139) == 2.0
     for wpm in (0, -1, float("nan"), "238", True, None):
         with pytest.raises(ParameterError):
-            calc_reading_time(100, wpm)
+            calc_reading_time(100, wpm=wpm)
 
 
 @pytest.mark.parametrize("grade", [float("nan"), float("inf"), "5", None])
@@ -673,14 +675,14 @@ def test_grades_must_be_finite_numbers(grade):
 
 def test_reading_speed_must_be_finite():
     with pytest.raises(ParameterError, match=r"^The wpm must be a number, not inf$"):
-        calc_reading_time(100, float("inf"))
+        calc_reading_time(100, wpm=float("inf"))
 
 
 @pytest.mark.parametrize(
     "value",
     [
-        lambda: calc_flesch_reading_easy(10, 0, 2),
-        lambda: calc_flesch_reading_easy(10, 5, 0),
+        lambda: calc_flesch_reading_ease(10, 0, 2),
+        lambda: calc_flesch_reading_ease(10, 5, 0),
         lambda: calc_flesch_kincaid_grade(10, 0, 2),
         lambda: calc_flesch_kincaid_grade(10, 5, 0),
         lambda: calc_coleman_liau_index(10, 0, 1),
@@ -705,15 +707,15 @@ def test_formulas_with_a_zero_they_do_not_divide_by():
 
 
 def test_undefined_reading_ease():
-    reading_ease = calc_flesch_reading_easy(10, 5, 0)
+    reading_ease = calc_flesch_reading_ease(10, 5, 0)
     with pytest.raises(
         ParameterError, match=r"^The reading ease must be a finite number, not nan$"
     ):
-        flesch_reading_easy_to_grade(reading_ease)
+        flesch_reading_ease_to_grade(reading_ease)
     with pytest.raises(
         ParameterError, match=r"^The reading ease must be a finite number, not nan$"
     ):
-        calc_consensus_grade([8.0], reading_ease)
+        calc_consensus_grade([8.0], flesch_reading_ease=reading_ease)
 
 
 def test_calc_mu_index_of_no_mapping():
@@ -750,9 +752,9 @@ def test_scales_of_readability_checked_at_class_definition(attributes, message):
 @pytest.mark.parametrize(
     ("call", "error", "message"),
     [
-        (lambda: flesch_reading_easy_to_grade(65.0, grades=[1, 2]), ParameterError, r"pairs"),
-        (lambda: flesch_reading_easy_to_grade(65.0, grades="abc"), ParameterError, r"pairs"),
-        (lambda: flesch_reading_easy_to_grade(10.0, below="x"), ParameterError, r"grade below"),
+        (lambda: flesch_reading_ease_to_grade(65.0, grades=[1, 2]), ParameterError, r"pairs"),
+        (lambda: flesch_reading_ease_to_grade(65.0, grades="abc"), ParameterError, r"pairs"),
+        (lambda: flesch_reading_ease_to_grade(10.0, below="x"), ParameterError, r"grade below"),
         (lambda: grade_to_age(5.0, levels=[(1, 5)]), ParameterError, r"^The school stages must"),
         (lambda: calc_consensus_grade(42), SourceTypeError, r"^The grades must be a list"),
         (lambda: calc_reading_time(-100), ParameterError, r"cannot be negative$"),
@@ -769,12 +771,12 @@ class Unnumbered(Readability):
 
 
 def test_numbers_left_out():
-    """The class attribute filter_nums sets the default of the parameter; the basic statistics
-    keep the numbers unless asked"""
+    """The class attribute filter_nums sets the default of the parameter, True in the core; the
+    basic statistics keep the numbers unless asked"""
     text = "The cat sat on the mat in 2026. A beautiful day came in 1250000 hours!"
     words = Stats(text).n_words
-    assert Readability(text).bs.n_words == words
-    assert Readability(text, filter_nums=True).bs.n_words == words - 2
+    assert Readability(text).bs.n_words == words - 2
+    assert Readability(text, filter_nums=False).bs.n_words == words
     assert Unnumbered(text).bs.n_words == words - 2
     assert Unnumbered(text, filter_nums=False).bs.n_words == words
     ready = Stats(text)
@@ -808,7 +810,7 @@ def test_numbers_read_but_not_counted():
     """A reader reads the numbers: the reading time keeps them; a sentence of numbers alone
     holds no word"""
     text = "1. The cat sat on the mat in 2026.\n2. A beautiful day came!"
-    kept, left = Readability(text), Unnumbered(text)
+    kept, left = Readability(text, filter_nums=False), Unnumbered(text)
     assert left.bs.n_numbers == 3 and kept.bs.n_numbers == 0
     assert left.reading_time == kept.reading_time
     assert left.reading_time_by_speed(100) == kept.reading_time_by_speed(100)

@@ -1,7 +1,7 @@
 # Readability metrics
 
 ``` {.python .signature}
-ReadabilityStats(source, sents_extractor=None, words_extractor=None, preset=None, filter_nums=None)
+ReadabilityStats(source, *, sents_extractor=None, words_extractor=None, preset=None, filter_nums=None)
 ```
 
 <!-- --8<-- [start:ReadabilityStats] -->
@@ -81,7 +81,7 @@ A formula is computed by the function of its card on the counts of `bs`, with it
 
 | Metric | Measures | Range | Higher means |
 | :----- | :------- | :---- | :----------- |
-| [`flesch_reading_easy`](#flesch_reading_easy) | Ease of reading by the sentence length and the syllables per word | Nominally 0-100, above 100 for the simplest texts and below 0 for the hardest | An easier text |
+| [`flesch_reading_ease`](#flesch_reading_ease) | Ease of reading by the sentence length and the syllables per word | Nominally 0-100, above 100 for the simplest texts and below 0 for the hardest | An easier text |
 | [`flesch_kincaid_grade`](#flesch_kincaid_grade) | Grade by the sentence length and the syllables per word | Years of schooling, below 0 for the simplest texts | A harder text |
 | [`coleman_liau_index`](#coleman_liau_index) | Grade by the letters and the sentences per 100 words | Years of schooling, below 0 for the simplest texts | A harder text |
 | [`automated_readability_index`](#automated_readability_index) | Grade by the letters per word and the sentence length | Years of schooling, below 0 for the simplest texts | A harder text |
@@ -96,22 +96,22 @@ A formula is computed by the function of its card on the counts of `bs`, with it
 
 <div class="metric-card" markdown>
 
-### Flesch reading ease { #flesch_reading_easy }
+### Flesch reading ease { #flesch_reading_ease }
 
-`flesch_reading_easy` · Flesch, 1948
+`flesch_reading_ease` · Flesch, 1948
 { .metric-meta }
 
 ``` {.python .signature}
-calc_flesch_reading_easy(n_syllables, n_words, n_sents, a=1.015, b=84.6, c=206.835)
+calc_flesch_reading_ease(n_syllables, n_words, n_sents, *, a=1.015, b=84.6, c=206.835)
 ```
 
-<!-- --8<-- [start:calc_flesch_reading_easy] -->
+<!-- --8<-- [start:calc_flesch_reading_ease] -->
 The ease of reading a text by the mean sentence length in words and the mean word length in syllables.
 
 $$
 c - a \cdot \frac{\textrm{Number of words}}{\textrm{Number of sentences}} - b \cdot \frac{\textrm{Number of syllables}}{\textrm{Number of words}}
 $$
-<!-- --8<-- [end:calc_flesch_reading_easy] -->
+<!-- --8<-- [end:calc_flesch_reading_ease] -->
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
@@ -132,7 +132,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_flesch_kincaid_grade(n_syllables, n_words, n_sents, a=0.39, b=11.8, c=15.59)
+calc_flesch_kincaid_grade(n_syllables, n_words, n_sents, *, a=0.39, b=11.8, c=15.59)
 ```
 
 <!-- --8<-- [start:calc_flesch_kincaid_grade] -->
@@ -162,7 +162,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_coleman_liau_index(n_letters, n_words, n_sents, a=0.0588, b=0.296, c=15.8)
+calc_coleman_liau_index(n_letters, n_words, n_sents, *, a=0.0588, b=0.296, c=15.8)
 ```
 
 <!-- --8<-- [start:calc_coleman_liau_index] -->
@@ -192,7 +192,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_automated_readability_index(n_letters, n_words, n_sents, a=4.71, b=0.5, c=21.43)
+calc_automated_readability_index(n_letters, n_words, n_sents, *, a=4.71, b=0.5, c=21.43)
 ```
 
 <!-- --8<-- [start:calc_automated_readability_index] -->
@@ -222,7 +222,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_smog_index(n_complex, n_sents, a=1.043, b=30, c=3.1291)
+calc_smog_index(n_complex, n_sents, *, a=1.043, b=30, c=3.1291)
 ```
 
 <!-- --8<-- [start:calc_smog_index] -->
@@ -253,7 +253,7 @@ A number of words or sentences that is not a non-negative integer raises `Parame
 { .metric-meta }
 
 ``` {.python .signature}
-calc_gunning_fog_index(n_complex, n_words, n_sents, a=0.4)
+calc_gunning_fog_index(n_complex, n_words, n_sents, *, a=0.4)
 ```
 
 <!-- --8<-- [start:calc_gunning_fog_index] -->
@@ -392,7 +392,7 @@ The `consensus_grade` attribute is the median of the values of the grade formula
 
 <!-- --8<-- [start:calc_consensus_grade] -->
 ``` {.python .signature}
-calc_consensus_grade(grades, flesch_reading_easy=None, to_grade=flesch_reading_easy_to_grade)
+calc_consensus_grade(grades, *, flesch_reading_ease=None, to_grade=flesch_reading_ease_to_grade)
 ```
 
 The median of the values of the grade formulas rounded half up, together with the reading ease in years of schooling by `to_grade`, not rounded - so a band of 8.5 votes for 8.5.
@@ -404,25 +404,25 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `grades` | `list[float]` | - | Values of the grade formulas |
-| `flesch_reading_easy` | `float` | `None` | Value of the reading ease |
-| `to_grade` | `Callable` | `flesch_reading_easy_to_grade` | Conversion of the reading ease into years of schooling |
+| `flesch_reading_ease` | `float` | `None` | Value of the reading ease |
+| `to_grade` | `Callable` | `flesch_reading_ease_to_grade` | Conversion of the reading ease into years of schooling |
 
 No values at all, a grade or a reading ease that is not a finite number raise `ParameterError`; grades that are not a list and a `to_grade` that is not callable raise `SourceTypeError`.
 <!-- --8<-- [end:calc_consensus_grade] -->
 
 ``` {.python .signature}
-flesch_reading_easy_to_grade(flesch_reading_easy, grades=((90, 5), (80, 6), (70, 7), (60, 8.5), (50, 10), (40, 11), (30, 12)), below=13)
+flesch_reading_ease_to_grade(flesch_reading_ease, *, grades=((90, 5), (80, 6), (70, 7), (60, 8.5), (50, 10), (40, 11), (30, 12)), below=13)
 ```
 
-<!-- --8<-- [start:flesch_reading_easy_to_grade] -->
+<!-- --8<-- [start:flesch_reading_ease_to_grade] -->
 Conversion of the Flesch reading ease into years of schooling for the consensus grade: the grade of the first band whose lower bound the value reaches, or `below` under the last bound; values above 100 belong to the first band. A reading ease or a `below` that is not a finite number raises `ParameterError`, and so do `grades` that are empty or not pairs of finite numbers with descending bounds.
-<!-- --8<-- [end:flesch_reading_easy_to_grade] -->
+<!-- --8<-- [end:flesch_reading_ease_to_grade] -->
 
 The default bands are those of `text_standard` of [textstat](https://github.com/textstat/textstat), which follow the table of Flesch (1948) down to 60 and split his lower bands, with 8.5 for its grades 8 and 9: 90-100 - 5, 80-90 - 6, 70-80 - 7, 60-70 - 8.5, 50-60 - 10, 40-50 - 11, 30-40 - 12, below 30 - 13 (`anyts.constants.READING_EASE_GRADES`).
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `flesch_reading_easy` | `float` | - | Value of the reading ease |
+| `flesch_reading_ease` | `float` | - | Value of the reading ease |
 | `grades` | `list[tuple[float, float]]` | `READING_EASE_GRADES` | Lower bounds and their grades in descending order of the bounds |
 | `below` | `float` | `13` | Grade below the last bound |
 
@@ -436,7 +436,7 @@ The default bands are those of `text_standard` of [textstat](https://github.com/
 { .metric-meta }
 
 ``` {.python .signature}
-calc_reading_time(n_words, wpm=238, *, messages=MESSAGES)
+calc_reading_time(n_words, *, wpm=238, messages=MESSAGES)
 ```
 
 <!-- --8<-- [start:calc_reading_time] -->
@@ -466,7 +466,7 @@ The default speed is the silent reading speed of adults in English, 238 words pe
 <!-- --8<-- [end:ReadabilityStats-describe_grade] -->
 
 <!-- --8<-- [start:ReadabilityStats-describe_level] -->
-`describe_level(stat)` returns the band of the interpretation scale (`level_scale`) of the metric `stat`, `flesch_reading_easy` by default; a name that is no statistic of the class raises `UnknownStatError`, a metric without a scale of bands and an undefined value (nan) `ParameterError`.
+`describe_level(stat)` returns the band of the interpretation scale (`level_scale`) of the metric `stat`, `flesch_reading_ease` by default; a name that is no statistic of the class raises `UnknownStatError`, a metric without a scale of bands and an undefined value (nan) `ParameterError`.
 <!-- --8<-- [end:ReadabilityStats-describe_level] -->
 
 <!-- --8<-- [start:ReadabilityStats-describe] -->
@@ -493,7 +493,7 @@ The default speed is the silent reading speed of adults in English, 238 words pe
 
     ``` python
     rs.describe_grade()
-    rs.describe("flesch_reading_easy"), rs.describe("lix"), rs.describe("mu_index")
+    rs.describe("flesch_reading_ease"), rs.describe("lix"), rs.describe("mu_index")
     rs.reading_time_by_norm("adult")
     ```
 
@@ -527,7 +527,7 @@ By default RIX is read by its scale of bands; `grade_scales` keeps its grades as
 ### School stage and age { #grade_to_age }
 
 ``` {.python .signature}
-grade_to_age(grade, levels=((1, 5, 'elementary school, grades 1-5', '6-11 years'), (6, 8, 'middle school, grades 6-8', '11-14 years'), (9, 12, 'high school, grades 9-12', '14-18 years'), (13, 16, 'college', '18-22 years')), above=('graduate school', 'over 22 years'))
+grade_to_age(grade, *, levels=((1, 5, 'elementary school, grades 1-5', '6-11 years'), (6, 8, 'middle school, grades 6-8', '11-14 years'), (9, 12, 'high school, grades 9-12', '14-18 years'), (13, 16, 'college', '18-22 years')), above=('graduate school', 'over 22 years'))
 ```
 
 <!-- --8<-- [start:grade_to_age] -->
@@ -593,7 +593,7 @@ A language library subclasses `ReadabilityStats`:
 | Hook | Kind | Description |
 | :--- | :--- | :---------- |
 | `basic_stats_class` | class attribute | Its subclass of `BasicStats` for a string or a `Document`; without it the source must be a `BasicStats` object |
-| `filter_nums` | class attribute | Whether the numbers are left out of the words by default; `False` in the core |
+| `filter_nums` | class attribute | Whether the numbers are left out of the words by default; `True` in the core |
 | `presets` | class attribute | Coefficients of the formulas by preset; a formula missing from a preset takes the defaults of its function |
 | `default_preset` | class attribute | Preset of an object without one, `original` in the core |
 | `grade_stats` | class attribute | Grade formulas of the consensus grade; `anyts.constants.READABILITY_GRADE_STATS` by default |
@@ -606,10 +606,10 @@ A language library subclasses `ReadabilityStats`:
 | `preset_level_scales` | class attribute | Interpretation scales by preset and metric, in place of `level_scales` for the preset |
 | `level_scale(stat)` | method | Interpretation scale of a metric for `describe_level` and `describe`; that of `preset_level_scales`, else of `level_scales` by default |
 | `grade_scales` | class attribute | Scales of a metric in years of schooling for `describe`, as lower bounds and grades; a scale of bands comes first, so a metric read by years of schooling stays out of `level_scales` and `preset_level_scales` |
-| `reading_speed`, `reading_speed_norms` | class attributes | Reading speed of `reading_time` and the speeds of the norms, words per minute; `READING_SPEED_WPM` and `READING_SPEED_NORMS` by default |
+| `reading_speed`, `reading_speed_norms` | class attributes | Reading speed of `reading_time` and the speeds of the norms, words per minute; `READING_SPEED_WPM` and `READING_SPEED_NORMS` by default. What the speeds of a norm stand for and their order are those of the library: the `adult` of the core is reading aloud and silently |
 | `reading_ease_grades` | class attribute | Scale of the reading ease in years of schooling for the consensus grade, as lower bounds and grades, the lowest band open below |
 | `preset_reading_ease_grades` | class attribute | Scales of `reading_ease_grades` by preset, in its place for the preset |
-| `reading_ease_to_grade(flesch_reading_easy)` | method | Years of schooling for the reading ease in the consensus grade; the band of the scale of the preset in `preset_reading_ease_grades`, else of `reading_ease_grades` by default |
+| `reading_ease_to_grade(flesch_reading_ease)` | method | Years of schooling for the reading ease in the consensus grade; the band of the scale of the preset in `preset_reading_ease_grades`, else of `reading_ease_grades` by default |
 | `messages` | class attribute | Messages of the errors by key; `MESSAGES` by default |
 
 A formula of the library is a property of the subclass named in `stats_desc`, and in `grade_stats` when it gives years of schooling; its coefficients may live in the presets under its name. The preset is a parameter, `default_preset` by default. When the class is defined, `ParameterError` is raised by a preset unknown to `presets` as its `default_preset` or among the keys of `preset_level_scales`, `preset_reading_ease_grades` or `preset_stats_desc` the class sets itself (a subclass may narrow the presets and keep the scales and descriptions it inherits), by a scale of them, of `grade_scales` or of `reading_ease_grades` that is not one of `scale_level` with finite grades, by `grade_age_levels` that are not quadruples of the first and the last year, the stage and the age in ascending order of the years, by a `postgraduate_level` that is not a pair of strings, by a `basic_stats_class` that is neither a subclass of `BasicStats` nor `None` and by a factor that is not an integer of at least one.

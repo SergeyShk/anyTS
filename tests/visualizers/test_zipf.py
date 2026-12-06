@@ -15,12 +15,12 @@ def tokens():
 
 
 def test_zipf_theory_integer_alpha():
-    ax = zipf_theory(8, 4, 2)
+    ax = zipf_theory(8, 4, alpha=2)
     assert ax.get_lines()[0].get_ydata().tolist() == [8.0, 2.0, 8 / 9, 0.5]
 
 
 def test_zipf_theory():
-    ax = zipf_theory(10, 5, 1.0)
+    ax = zipf_theory(10, 5, alpha=1.0)
     assert isinstance(ax, Axes)
     line = ax.get_lines()[0]
     assert line.get_label() == "Theoretical law"
@@ -28,11 +28,11 @@ def test_zipf_theory():
     assert line.get_color() == "r"
     assert list(line.get_xdata()) == [1, 2, 3, 4, 5]
     assert list(line.get_ydata()) == pytest.approx([10, 5, 10 / 3, 2.5, 2])
-    assert np.isfinite(zipf_theory(10, 5, 1.5).get_lines()[0].get_ydata()).all()
+    assert np.isfinite(zipf_theory(10, 5, alpha=1.5).get_lines()[0].get_ydata()).all()
     plt.close("all")
-    for num_ranks, alpha in ((0, 1.0), (5, 0.0), (5, -1.0), (2.5, 1.0), (5, "1.5")):
+    for n_ranks, alpha in ((0, 1.0), (5, 0.0), (5, -1.0), (2.5, 1.0), (5, "1.5")):
         with pytest.raises(ParameterError):
-            zipf_theory(10, num_ranks, alpha)
+            zipf_theory(10, n_ranks, alpha=alpha)
     assert plt.get_fignums() == []
 
 
@@ -40,10 +40,10 @@ def test_zipf_empty_and_overflow(tokens):
     with pytest.raises(SourceError):
         zipf(Counter())
     assert plt.get_fignums() == []
-    ax = zipf(tokens, num_words=100, num_labels=100, show_theory=True)
+    ax = zipf(tokens, top_n=100, n_labels=100, show_theory=True)
     assert all(len(line.get_xdata()) == 4 for line in ax.get_lines())
     assert len(ax.texts) == 4
-    single = zipf(Counter({"the": 3}), num_labels=5)
+    single = zipf(Counter({"the": 3}), n_labels=5)
     assert len(single.texts) == 1
 
 
@@ -88,7 +88,7 @@ def test_zipf_type_error():
         zipf(1)
     with pytest.raises(SourceTypeError):
         zipf({"the": 1})
-    for kwargs in ({"num_words": -1}, {"num_words": 0}, {"num_words": 2.5}, {"num_labels": 2.5}):
+    for kwargs in ({"top_n": -1}, {"top_n": 0}, {"top_n": 2.5}, {"n_labels": 2.5}):
         with pytest.raises(ParameterError):
             zipf(Counter({"the": 1}), **kwargs)
 
@@ -104,7 +104,7 @@ def test_zipf(tokens):
 
 
 def test_zipf_num_words(tokens):
-    ax = zipf(tokens, num_words=2)
+    ax = zipf(tokens, top_n=2)
     assert len(ax.get_lines()[0].get_data()[0]) == 2
 
 
@@ -115,11 +115,11 @@ def test_zipf_log(tokens):
 
 
 def test_zipf_num_labels(tokens):
-    ax = zipf(tokens, num_labels=1)
+    ax = zipf(tokens, n_labels=1)
     assert ax.texts[0].get_text() == " the"
     assert ax.texts[0].get_position() == (1, 100)
     assert len(ax.texts) == 1
-    assert not zipf(tokens, num_labels=0).texts
+    assert not zipf(tokens, n_labels=0).texts
 
 
 def test_zipf_show_theory(tokens):
@@ -147,13 +147,13 @@ def test_zipf_ax(tokens):
 
 
 def test_zipf_labels_of_equal_frequencies():
-    ax = zipf(Counter({"a": 2, "b": 2, "c": 2, "d": 2, "e": 1}), num_labels=5)
+    ax = zipf(Counter({"a": 2, "b": 2, "c": 2, "d": 2, "e": 1}), n_labels=5)
     assert [text.get_text() for text in ax.texts] == [" a", " b", " c", " e"]
 
 
 def test_zipf_checks_its_numbers():
-    with pytest.raises(ParameterError, match=r"^The num_labels cannot be negative$"):
-        zipf(Counter(a=3, b=1), num_labels=-1)
+    with pytest.raises(ParameterError, match=r"^The n_labels cannot be negative$"):
+        zipf(Counter(a=3, b=1), n_labels=-1)
     for size in (0, -100):
         with pytest.raises(ParameterError, match=r"^The size must be greater than 0$"):
             zipf_theory(size, 10)

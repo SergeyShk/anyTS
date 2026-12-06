@@ -1,7 +1,7 @@
 # Phonetic statistics
 
 ``` {.python .signature}
-PhonStats(source, words_extractor=None, window_len=3)
+PhonStats(source, *, words_extractor=None, window_len=3)
 ```
 
 <!-- --8<-- [start:PhonStats] -->
@@ -94,7 +94,7 @@ Every metric is an attribute of the object, computed when it is created, and `ge
 | [`p_voiceless`](#sound_shares) | Share of the voiceless obstruents among the sounds of the classes | 0-1, `nan` without sounds | More voiceless obstruents |
 | [`consonant_vowel_ratio`](#consonant_vowel_ratio) | Ratio of the consonants to the vowels | 0 and above, `nan` without vowels | Denser consonants |
 | [`p_heavy_clusters`](#consonant_clusters) | Share of the clusters of three consonants or more | 0-1, `nan` without clusters | Heavier clusters |
-| [`p_hiatus`](#hiatus) | Hiatuses of `word_hiatus` per word | 0 and above, `nan` without sounds | More vowels in a row |
+| [`hiatuses_per_word`](#hiatus) | Hiatuses of `word_hiatus` per word | 0 and above, `nan` without sounds | More vowels in a row |
 | [`p_junction_hiatus`](#junctions) | Share of the junctions of words with a vowel on both sides | 0-1, `nan` without junctions | More vowels meeting between the words |
 | [`p_junction_clusters`](#junctions) | Share of the junctions of words with `JUNCTION_CLUSTER_LEN` (4) consonants or more in a row | 0-1, `nan` without junctions | More consonants meeting between the words |
 | [`cv_entropy`](#cv_entropy) | Shannon entropy of the CV patterns of the words, in bits | 0 and above, `nan` without sounds | More varied shapes of the words |
@@ -148,7 +148,7 @@ $$
 
 <!-- --8<-- [start:consonant_clusters] -->
 ``` {.python .signature}
-consonant_clusters(sounds, consonants, skipped=())
+consonant_clusters(sounds, consonants, *, skipped=())
 ```
 
 The lengths of the consonant clusters of a word in order: a cluster is a run of consonants, a single one included; a sound of `skipped` neither counts nor breaks the run, any other sound breaks it.
@@ -166,12 +166,12 @@ The lengths of the consonant clusters of a word in order: a cluster is a run of 
 
 ### Hiatuses { #hiatus }
 
-`p_hiatus`
+`hiatuses_per_word`
 { .metric-meta }
 
 <!-- --8<-- [start:count_hiatus] -->
 ``` {.python .signature}
-count_hiatus(sounds, vowels, glides=())
+count_hiatus(sounds, vowels, *, glides=())
 ```
 
 The number of the hiatuses of a word by its vowels in a row: a run of two vowels or more is one hiatus; a vowel of `glides` after a vowel makes none.
@@ -255,7 +255,7 @@ $$
 
 <!-- --8<-- [start:calc_repetition_index] -->
 ``` {.python .signature}
-calc_repetition_index(words, window_len, features=None)
+calc_repetition_index(words, window_len, *, features=None)
 ```
 
 The repetition index: the number of windows of `window_len` neighbouring words where a feature (a letter or a sound) occurs in two words or more, summed over the features, divided by the number expected if the words stood in random order. A window of shuffled words is a sample without replacement, so for a feature found in \(K\) of the \(N\) words, a window of \(w\) words holds it in two words or more with the hypergeometric probability
@@ -303,7 +303,7 @@ The functions know no language: a word is given as its letters (the characters o
     cv_pattern("strong", vowels, consonants)
     consonant_clusters("strength", consonants)
     count_hiatus("cooperation", vowels)
-    calc_repetition_index(["sea", "sun", "gas", "fog", "box", "hat"], 2, {"s"})
+    calc_repetition_index(["sea", "sun", "gas", "fog", "box", "hat"], 2, features={"s"})
     ```
 
 === "Result"

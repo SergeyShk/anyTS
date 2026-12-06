@@ -1,7 +1,7 @@
 # Sentence lengths
 
 ``` {.python .signature}
-sentence_lengths_plot(source, window=10, inset=True, ax=None, labels=None, sents_extractor=None, words_extractor=None, *, messages=None)
+sentence_lengths_plot(source, *, window=10, inset=True, ax=None, labels=None, sents_extractor=None, words_extractor=None, messages=None)
 ```
 
 <!-- --8<-- [start:sentence_lengths_plot] -->
@@ -37,7 +37,7 @@ Without an extractor the sentences and the words are those of the [document](htt
 ## Lengths of the sentences { #sentence_lengths }
 
 ``` {.python .signature}
-sentence_lengths(source, sents_extractor=None, words_extractor=None, *, messages=None)
+sentence_lengths(source, *, sents_extractor=None, words_extractor=None, messages=None)
 ```
 
 <!-- --8<-- [start:sentence_lengths] -->

@@ -39,10 +39,10 @@ class Dispersion(NamedTuple):
 
 def dispersion(
     words: Sequence[str],
+    *,
     parts: int | Sequence[int] = 10,
     word: str | None = None,
     min_freq: int = 1,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> list[Dispersion]:
     """

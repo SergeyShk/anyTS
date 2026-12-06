@@ -6,7 +6,7 @@ Plots for the [corpus measures](../corpus/keyness.md): the lexical dispersion (w
 
 <!-- --8<-- [start:dispersion_plot] -->
 ``` {.python .signature}
-dispersion_plot(words, targets, ax=None, labels=None, *, messages=None)
+dispersion_plot(words, targets, *, ax=None, labels=None, messages=None)
 ```
 
 A row for every word of `targets` and a tick at the position of each of its occurrences in the text. Words are compared as they are: case and lemmatization belong to the extraction of the words.
@@ -26,7 +26,7 @@ Words or targets that are not a list of strings raise `SourceTypeError`, no word
 
 <!-- --8<-- [start:keyness_plot] -->
 ``` {.python .signature}
-keyness_plot(positive, negative=(), top_n=20, labels=None, field='score', log=False, ax=None, *, messages=None)
+keyness_plot(positive, negative=(), *, top_n=20, labels=None, field='score', log=False, ax=None, messages=None)
 ```
 
 Diverging horizontal bars: the words of `positive` to the right, of `negative` (the result of `keyness` with `positive=False`) to the left, `top_n` on each side. The length of a bar is the absolute value of the `field` (`score`, `g2`, `log_ratio`), so the side is set by the list, not by the sign of the measure; words with an undefined or infinite value are skipped. For the odds ratio (from 0 to infinity, one - equal odds) `log=True` plots the absolute $\log_2$ of the value, symmetric around one.
@@ -49,7 +49,7 @@ Keywords that are not a list raise `SourceTypeError`, and no keyword with a fini
 
 <!-- --8<-- [start:collocation_network] -->
 ``` {.python .signature}
-collocation_network(collocations, top_n=None, *, messages=None)
+collocation_network(collocations, *, top_n=None, messages=None)
 ```
 
 An undirected graph in the `neato` layout: the nodes are the words, the size of the font by frequency, the edges the pairs, the width and the label by the measure. A pair of a word with itself (a word repeated within the window) would be a loop and is left out before `top_n`. Rendering needs the executables of [Graphviz](https://graphviz.org/download/); Jupyter displays the graph, and `graph.render("network")` saves a png file.

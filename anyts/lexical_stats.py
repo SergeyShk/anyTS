@@ -135,7 +135,7 @@ class LexicalStats(Stats):
     freq_dict_class: ClassVar[type[Any] | None] = None
     stats_desc: ClassVar[Mapping[str, str]] = LEXICAL_STATS_DESC
 
-    def __init__(self, source: str | Document, freq_dict: FrequencyDictionary | None = None):
+    def __init__(self, source: str | Document, *, freq_dict: FrequencyDictionary | None = None):
         messages = self.messages
         expected = self.freq_dict_class
         if freq_dict is not None and not (
@@ -175,14 +175,14 @@ class LexicalStats(Stats):
         self.p_proper_nouns = sum(self.proper) / self.n_words
         self.p_abbreviations = sum(word.abbreviation for word in words) / self.n_words
         size = self.top_size()
-        bands = self.band_coverage([band for band in FREQUENCY_BANDS if band <= size])
+        bands = self.band_coverage(bands=[band for band in FREQUENCY_BANDS if band <= size])
         self.p_top1000 = bands.get(1000, nan)
         self.p_top2000 = bands.get(2000, nan)
         self.p_top5000 = bands.get(5000, nan)
         self.p_top10000 = bands.get(10000, nan)
         self.p_beyond_top10000 = 1 - self.p_top10000
 
-    def analyze(self, source: str | Document) -> Iterable[LexicalWord]:
+    def analyze(self, source: str | Document, /) -> Iterable[LexicalWord]:
         """
         Getting the words of a source with their lemmas and their kind
 
@@ -241,7 +241,7 @@ class LexicalStats(Stats):
         """
         return self.lemmas
 
-    def rank(self, lemma: str) -> int | None:
+    def rank(self, lemma: str, /) -> int | None:
         """
         Getting the rank of a lemma in the list of the most frequent lemmas
 
@@ -319,7 +319,7 @@ class LexicalStats(Stats):
         ]
 
     def band_coverage(
-        self, bands: Iterable[int] = FREQUENCY_BANDS, unique: bool = False
+        self, *, bands: Iterable[int] = FREQUENCY_BANDS, unique: bool = False
     ) -> dict[int, float]:
         """
         Getting the shares of the words by the frequency bands of the list
