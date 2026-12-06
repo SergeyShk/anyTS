@@ -16,7 +16,6 @@ from ..exceptions import ParameterError, SourceError, SourceTypeError
 from ..syntax_stats import _get_words
 from ..utils import (
     LINE_BREAK,
-    _check_removed,
     _check_word_list,
     _is_mark_gap,
     _messages,
@@ -50,8 +49,6 @@ _ANNOTATION_NAMES = {
     "xpos": "tags",
     "feats": "morphological features",
 }
-# Hooks of the highlighting of 0.4 the core no longer reads, with the hooks that replace them
-_REMOVED_HOOKS = MappingProxyType({"iter_words": ("parse", "doc_words"), "iter_sents": ("parse",)})
 
 
 class Word(NamedTuple):
@@ -194,8 +191,7 @@ class HighlightedText:
         ParameterError: If a layer is unknown or not allowed by the source, the
             layers are not a list of names, or find gives a fragment of another
             layer, an empty one or one outside the text; when a class is defined,
-            if a layer needs a column that a document has not, or the class defines
-            a hook of 0.4 the core no longer reads (iter_words, iter_sents)
+            if a layer needs a column that a document has not
     """
 
     layers_desc: ClassVar[Mapping[str, str]] = MappingProxyType({})
@@ -209,7 +205,6 @@ class HighlightedText:
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         check_messages(cls.messages)
-        _check_removed(cls, _REMOVED_HOOKS, cls.messages)
         for layer, columns in cls.layer_annotations.items():
             valid = isinstance(columns, Sequence) and not isinstance(columns, str)
             unknown = (
@@ -984,8 +979,8 @@ def calc_alliteration_runs(
         SourceTypeError: If the words are not a list of strings (check_words), the
             frequencies not a mapping of consonants to numbers, or stem or
             is_transparent is not callable
-        ParameterError: If a frequency does not lie in the interval [0, 1] or the
-            threshold in (0, 1]
+        SourceError: If a frequency does not lie in the interval [0, 1]
+        ParameterError: If the threshold does not lie in (0, 1]
     """
     messages = _messages(messages)
     _check_word_list(words, "words", messages)
@@ -1042,7 +1037,7 @@ def _check_frequencies(frequencies: object, messages: Mapping[str, str]) -> None
         if isinstance(frequency, bool) or not isinstance(frequency, Real):
             raise SourceTypeError(messages["frequency_type"].format(type=type(frequency).__name__))
         if not 0 <= float(frequency) <= 1:
-            raise ParameterError(messages["consonant_frequency"].format(frequency=frequency))
+            raise SourceError(messages["consonant_frequency"].format(frequency=frequency))
 
 
 def find_alliteration(
@@ -1081,8 +1076,8 @@ def find_alliteration(
     Raises:
         SourceTypeError: If the frequencies are not a mapping of consonants to
             numbers, or a hook is not callable
-        ParameterError: If a frequency does not lie in the interval [0, 1] or the
-            threshold in (0, 1]
+        SourceError: If a frequency does not lie in the interval [0, 1]
+        ParameterError: If the threshold does not lie in (0, 1]
     """
     messages = _messages(messages)
     _check_frequencies(frequencies, messages)

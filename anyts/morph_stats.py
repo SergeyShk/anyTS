@@ -219,7 +219,7 @@ class MorphStats(Stats):
                 or parse does not return a Document
             SourceError: If the words of the source have no parts of speech
         """
-        document = self._document(source)
+        document = self.document_of(source)
         column = document.column
         rows = [
             row

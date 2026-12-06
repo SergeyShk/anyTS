@@ -15,7 +15,7 @@ import anyts
 from anyts import CharNgramsExtractor, SentsExtractor, WordsExtractor, datasets
 from anyts.basic_stats import BasicStats
 from anyts.cohesion_stats import CohesionStats, ConnectorMatcher
-from anyts.constants import MESSAGES
+from anyts.constants import MESSAGES, RETIRED_MESSAGES
 from anyts.corpus import (
     FrequencyReference,
     Keyword,
@@ -415,7 +415,7 @@ CASES = [
     ("min_words", ParameterError, lambda: split_windows(TEXT, 5, 0, messages=OWN)),
     ("min_words_window", ParameterError, lambda: split_windows(TEXT, 5, 6, messages=OWN)),
     ("sentence_lengths", SourceTypeError, lambda: sentence_rhythm([1.5], messages=OWN)),
-    ("negative_lengths", ParameterError, lambda: sentence_rhythm([-1], messages=OWN)),
+    ("negative_lengths", SourceError, lambda: sentence_rhythm([-1], messages=OWN)),
     ("top_n", ParameterError, lambda: Style(TEXT, top_n=0)),
     ("freq_dict_type", SourceTypeError, lambda: Checked(TEXT, freq_dict={})),
     ("no_freq_dict_class", SourceTypeError, lambda: Lexical(TEXT)),
@@ -502,7 +502,7 @@ CASES = [
         lambda: hooked(Cohesion, analyze=lambda self, s: [5])(PARSED),
     ),
     (
-        "hook_syllables",
+        "hook_words",
         SourceTypeError,
         lambda: hooked(Phon, syllabify=lambda self, word: None)(TEXT),
     ),
@@ -575,12 +575,6 @@ CASES = [
         ParameterError,
         lambda: check_highlight_params(1, 1, 0, messages=OWN),
     ),
-    ("removed_attribute", ParameterError, lambda: type("Old", (Stats,), {"join_hyphens": True})),
-    (
-        "removed_attribute_either",
-        ParameterError,
-        lambda: hooked(Layers, iter_words=lambda self, t: ()),
-    ),
     ("bool_param", ParameterError, lambda: Cohesion(PARSED, blank_lines=1)),
     ("bool_param", ParameterError, lambda: Words(filter_punct=1)),
     ("integer_param", ParameterError, lambda: Words(min_len=1.5)),
@@ -650,14 +644,14 @@ CASES = [
         ParameterError,
         lambda: collocations(WORDS, measure="x", messages=OWN),
     ),
-    ("node_type", ParameterError, lambda: collocations(WORDS, node=5, messages=OWN)),
+    ("node_type", SourceTypeError, lambda: collocations(WORDS, node=5, messages=OWN)),
     (
         "collocation_side",
         ParameterError,
         lambda: collocations(WORDS, node="cat", side="up", messages=OWN),
     ),
     ("side_node", ParameterError, lambda: collocations(WORDS, side="left", messages=OWN)),
-    ("word_type", ParameterError, lambda: dispersion(WORDS, word=5, messages=OWN)),
+    ("word_type", SourceTypeError, lambda: dispersion(WORDS, word=5, messages=OWN)),
     ("parts_number", ParameterError, lambda: dispersion(WORDS, parts=1, messages=OWN)),
     ("parts_type", ParameterError, lambda: dispersion(WORDS, parts="x", messages=OWN)),
     ("parts_sizes", ParameterError, lambda: dispersion(WORDS, parts=[1, 1], messages=OWN)),
@@ -740,7 +734,7 @@ CASES = [
         SourceTypeError,
         lambda: bootstrap_median_diff([1, 2], [1], texts_a=["a", 1], messages=OWN),
     ),
-    ("p_values", ParameterError, lambda: holm_correction([2.0], messages=OWN)),
+    ("p_values", SourceError, lambda: holm_correction([2.0], messages=OWN)),
     (
         "words_texts",
         SourceTypeError,
@@ -959,7 +953,7 @@ CASES = [
     ),
     (
         "consonant_frequency",
-        ParameterError,
+        SourceError,
         lambda: find_alliteration([], None, {"c": 2}, messages=OWN),
     ),
     ("long_sent_word_factor", ParameterError, lambda: find_long_sents([], 0, messages=OWN)),
@@ -981,6 +975,17 @@ def test_own_messages(key, error, call):
     pattern = re.sub(r"\\\{\w+\\\}", ".+", pattern)
     assert re.fullmatch(pattern, message)
     assert "{" not in message
+
+
+def test_retired_keys_are_accepted():
+    """The messages of a library made for an older core may hold the keys the core no longer
+    reads, while another unknown key still fails"""
+    old = {**MESSAGES, **dict.fromkeys(RETIRED_MESSAGES, "Old")}
+    check_messages(old)
+    assert type("Old", (Stats,), {"messages": old}).messages is old
+    with pytest.raises(ParameterError, match=r"^Unknown messages: \['missing'\]"):
+        check_messages({**old, "missing": "Missing"})
+    assert not RETIRED_MESSAGES & set(MESSAGES)
 
 
 def test_messages_without_fields_are_raised_as_they_are():

@@ -279,10 +279,6 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "mtld_min_len": "The minimum factor length of MTLD cannot be negative",
         "hdd_sample_size": "The HD-D sample size must be greater than 0",
         "log_base": "The logarithm base must be greater than 1",
-        "removed_attribute": "{cls} defines {name}, which is no longer read: override {replacement}",
-        "removed_attribute_either": (
-            "{cls} defines {name}, which is no longer read: override {first} or {second}"
-        ),
         "layers_type": "The layers must be a list of names or a string",
         "unknown_layer": "Unknown layer of the highlighting: {layer}",
         "layer_unavailable": "The layer {layer} is not available",
@@ -335,7 +331,6 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "hook_cohesion_words": (
             "The {hook} of {cls} must return sentences of CohesionWord objects, not {type}"
         ),
-        "hook_syllables": "The {hook} of {cls} must return a sequence of strings, not {type}",
         "hook_words": "The {hook} of {cls} must return a sequence of strings, not {type}",
         "hook_flags": (
             "The {hook} of {cls} must return WordFlags of {size} booleans in every check, "
@@ -540,6 +535,9 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         ),
     }
 )
+
+# Keys of MESSAGES the core no longer reads: the messages of a library may still hold them
+RETIRED_MESSAGES = frozenset(("hook_syllables", "removed_attribute", "removed_attribute_either"))
 
 # Plot labels by the name of the visualizer; those with fields in braces are format
 # strings, and a language library passes its own over these

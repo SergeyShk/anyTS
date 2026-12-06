@@ -20,16 +20,16 @@ from anyts.corpus import (
 from anyts.corpus.compare import (
     COMPARISON_COLUMNS,
     _check_table,
+    _compare_values,
     _resampled_medians,
-    compare_values,
 )
-from anyts.exceptions import ParameterError, SourceTypeError
+from anyts.exceptions import ParameterError, SourceError, SourceTypeError
 
 
 def test_compare_values():
     a = np.array([1.0, 2.0, 3.0, 4.0])
     b = np.array([3.0, 4.0, 5.0, 6.0])
-    values = compare_values(a, b, n_bootstrap=100, rng=np.random.default_rng(0))
+    values = _compare_values(a, b, n_bootstrap=100, rng=np.random.default_rng(0))
     assert len(values) == len(COMPARISON_COLUMNS)
     assert values[:5] == (2.5, 4.5, 2.5, 4.5, -2.0)
     assert values[8] == pytest.approx(calc_cliff_delta(a, b))
@@ -37,25 +37,25 @@ def test_compare_values():
     assert values[11] == pytest.approx(mannwhitneyu(a, b, alternative="two-sided")[1])
     assert isnan(values[12])
     assert values[13:] == (4, 4, 4, 4)
-    assert all(isnan(value) for value in compare_values(np.array([1.0]), b)[:13])
-    assert compare_values(np.array([1.0]), b)[13:] == (1, 4, 1, 4)
+    assert all(isnan(value) for value in _compare_values(np.array([1.0]), b)[:13])
+    assert _compare_values(np.array([1.0]), b)[13:] == (1, 4, 1, 4)
     # Each side constant with values that differ keeps its test
-    assert not isnan(compare_values(np.array([0.0, 0.0]), np.array([1.0, 1.0]))[11])
+    assert not isnan(_compare_values(np.array([0.0, 0.0]), np.array([1.0, 1.0]))[11])
     texts = np.array([0, 0, 1, 1])
-    assert compare_values(a, b, 100, np.random.default_rng(0), texts, texts)[13:] == (4, 4, 2, 2)
+    assert _compare_values(a, b, 100, np.random.default_rng(0), texts, texts)[13:] == (4, 4, 2, 2)
 
 
 def test_compare_values_of_lists_with_undefined_values():
     rng = np.random.default_rng(0)
-    expected = compare_values(np.array([1.0, 2.0, 3.0]), np.array([4.0, 5.0, 6.0]), 50, rng)
+    expected = _compare_values(np.array([1.0, 2.0, 3.0]), np.array([4.0, 5.0, 6.0]), 50, rng)
     rng = np.random.default_rng(0)
-    values = compare_values([1.0, nan, 2, 3, inf], [4.0, 5, -inf, 6], 50, rng)
+    values = _compare_values([1.0, nan, 2, 3, inf], [4.0, 5, -inf, 6], 50, rng)
     assert values == pytest.approx(expected, nan_ok=True)
     # The texts of the dropped values go with them: the first text keeps no value
-    texts = compare_values([nan, nan, 2.0, 3.0], [4.0, 5.0], 10, None, ["x", "x", "y", "z"])
+    texts = _compare_values([nan, nan, 2.0, 3.0], [4.0, 5.0], 10, None, ["x", "x", "y", "z"])
     assert texts[13:] == (2, 2, 2, 2)
     with pytest.raises(ParameterError, match=r"^The texts must match the values one to one"):
-        compare_values([1.0, nan], [2.0, 3.0], texts_a=["x"])
+        _compare_values([1.0, nan], [2.0, 3.0], texts_a=["x"])
 
 
 def test_effect_sizes():
@@ -144,7 +144,7 @@ def test_missing_values_are_nan():
     assert isnan(adjusted[1])
     assert isnan(holm_correction([pd.NA])[0])
     assert isnan(calc_cohen_d([1.0, None, 3.0, 4.0], [2.0, 3.0, 5.0]))
-    row = compare_values([1.0, None, 3.0, 4.0], [2.0, 3.0, 5.0], n_bootstrap=10)
+    row = _compare_values([1.0, None, 3.0, 4.0], [2.0, 3.0, 5.0], n_bootstrap=10)
     assert row[-4:] == (3, 3, 3, 3)
 
 
@@ -153,7 +153,7 @@ def test_values_of_other_number_types():
         [0.02, 0.03]
     )
     assert calc_cliff_delta([2**64, 3], [1, 2]) == 1.0
-    assert compare_values([2**64, 3, 4], [1, 2, 3], n_bootstrap=10)[-4:] == (3, 3, 3, 3)
+    assert _compare_values([2**64, 3, 4], [1, 2, 3], n_bootstrap=10)[-4:] == (3, 3, 3, 3)
 
 
 def test_holm_correction_containers():
@@ -173,7 +173,7 @@ def test_values_checked(values):
         lambda: calc_cohen_d(values, [1.0, 2.0]),
         lambda: calc_cliff_delta([1.0, 2.0], values),
         lambda: bootstrap_median_diff(values, [1.0, 2.0]),
-        lambda: compare_values([1.0, 2.0], values),
+        lambda: _compare_values([1.0, 2.0], values),
     ):
         with pytest.raises(SourceTypeError):
             call()
@@ -206,7 +206,7 @@ def test_compare_features_tables():
 
 def test_generator_and_confidence_checked():
     with pytest.raises(ParameterError, match=r"must be a numpy Generator, not int$"):
-        compare_values([1.0, 2.0], [1.0, 3.0], rng=0)
+        _compare_values([1.0, 2.0], [1.0, 3.0], rng=0)
     with pytest.raises(ParameterError, match=r"must be a numpy Generator, not int$"):
         bootstrap_median_diff([1.0, 2.0], [1.0, 3.0], rng=0)
     with pytest.raises(ParameterError, match=r"^The confidence must be a number"):
@@ -214,9 +214,9 @@ def test_generator_and_confidence_checked():
 
 
 def test_holm_correction_range():
-    with pytest.raises(ParameterError, match=r"^The p-values must lie within \[0, 1\]$"):
+    with pytest.raises(SourceError, match=r"^The p-values must lie within \[0, 1\]$"):
         holm_correction([0.5, 1.5])
-    with pytest.raises(ParameterError):
+    with pytest.raises(SourceError):
         holm_correction([-0.1])
     assert list(holm_correction([0.0, 1.0])) == [0.0, 1.0]
 
@@ -362,22 +362,22 @@ def test_texts_match_the_values(texts):
     with pytest.raises(ParameterError, match=message):
         bootstrap_median_diff(values, values, texts_a=texts)
     with pytest.raises(ParameterError, match=message):
-        compare_values(values, values, texts_b=texts)
+        _compare_values(values, values, texts_b=texts)
     with pytest.raises(ParameterError, match=message):
-        compare_values(values[:1], values, texts_b=texts)
+        _compare_values(values[:1], values, texts_b=texts)
 
 
 def test_compare_values_checks_first():
     with pytest.raises(ParameterError, match="n_bootstrap"):
-        compare_values([1.0], [2.0], n_bootstrap=0)
+        _compare_values([1.0], [2.0], n_bootstrap=0)
     for texts in ((text for text in "abc"), "abc"):
         with pytest.raises(SourceTypeError, match="A list of texts is expected"):
-            compare_values([1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 10, None, texts)
+            _compare_values([1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 10, None, texts)
     with pytest.raises(SourceTypeError, match=r"^The texts must be labels of one type$"):
-        compare_values([1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 10, None, ["a", None, "b"])
+        _compare_values([1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 10, None, ["a", None, "b"])
     for texts in ([0, "a", 0], [0, "0", 1], [{}, {}, {}]):
         with pytest.raises(SourceTypeError, match=r"^The texts must be labels of one type$"):
-            compare_values([1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 10, None, texts)
+            _compare_values([1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 10, None, texts)
 
 
 def test_feature_columns():
@@ -572,7 +572,7 @@ def test_split_windows_marks_as_a_string():
 def test_sentence_rhythm_of_bools_and_negative_lengths():
     with pytest.raises(SourceTypeError):
         sentence_rhythm([True, False, True])
-    with pytest.raises(ParameterError, match="cannot be negative"):
+    with pytest.raises(SourceError, match="cannot be negative"):
         sentence_rhythm([-3, 5, -2])
 
 

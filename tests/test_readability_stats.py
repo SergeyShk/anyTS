@@ -513,10 +513,20 @@ def test_scale_level_of_a_wrong_scale(scale):
 @pytest.mark.parametrize("stat", [["lix"], None, 42, np.array(["lix"]), np.array(["lix", "rix"])])
 def test_level_scale_of_a_name_that_is_not_a_string(rs, stat):
     assert rs.level_scale(stat) is None
-    with pytest.raises(ParameterError, match="has no scale of bands"):
+    with pytest.raises(UnknownStatError):
         rs.describe_level(stat)
-    with pytest.raises(ParameterError, match="is not a grade formula"):
+    with pytest.raises(UnknownStatError):
         rs.describe_grade(stat)
+
+
+def test_describe_a_statistic_without_a_scale_or_grade(rs):
+    """A statistic of the class without a scale or that is no grade formula is no unknown one"""
+    with pytest.raises(ParameterError, match="has no scale of bands") as raised:
+        rs.describe_level("reading_time")
+    assert not isinstance(raised.value, UnknownStatError)
+    with pytest.raises(ParameterError, match="is not a grade formula") as raised:
+        rs.describe_grade("reading_time")
+    assert not isinstance(raised.value, UnknownStatError)
 
 
 def test_reading_time_by_speed(rs):

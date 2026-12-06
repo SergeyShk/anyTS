@@ -93,6 +93,7 @@ Raises:
 | :-------- | :--- | :---------- |
 | `freq_dict` | `FrequencyDictionary` | Frequency dictionary |
 | `words`, `lemmas` | `tuple[str]` | Words and their lemmas; the bands are counted by the lemmas |
+| `content`, `proper` | `tuple[bool]` | Whether every word is a content word and a proper noun |
 | `keys` | `tuple[str]` | Keys of the words in the dictionary |
 | `entries` | `tuple[FrequencyEntry / None]` | Entries of the dictionary, `None` for a word out of it |
 | `ranks` | `tuple[int / None]` | Ranks of the lemmas, `None` out of the list |

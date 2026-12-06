@@ -77,26 +77,6 @@ The columns are `anyts.corpus.COMPARISON_COLUMNS` with the suffixes `a` and `b` 
 
 ## Functions of the statistics
 
-<!-- --8<-- [start:compare_values] -->
-``` {.python .signature}
-compare_values(values_a, values_b, n_bootstrap=1000, rng=None, texts_a=None, texts_b=None, *, messages=None)
-```
-
-Compares two sets of values of one feature and returns one row in the order of `anyts.corpus.COMPARISON_COLUMNS`, `p_holm` left `nan`. Undefined and infinite values, missing ones (`None`, `NA`) included, are dropped with their texts; with all the values of both sets equal the p-value is `nan`.
-
-| Parameter | Type | Default | Description |
-| :-------- | :--- | :------ | :---------- |
-| `values_a` | `list[float]` | - | Values in the first corpus |
-| `values_b` | `list[float]` | - | Values in the second corpus |
-| `n_bootstrap` | `int` | `1000` | Number of bootstrap samples |
-| `rng` | `Generator` | `None` | Random number generator of numpy; `None` - a new one without a seed |
-| `texts_a` | `list` | `None` | Texts of the values in the first corpus for the bootstrap; `None` - every value a text of its own |
-| `texts_b` | `list` | `None` | Texts of the values in the second corpus |
-| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
-
-A value that is neither a number nor a missing one, values that are not a flat list and texts that are not labels of one type raise `SourceTypeError`; an `n_bootstrap` that is not an integer of at least one, texts not as many as the values and an `rng` that is not a numpy `Generator` raise `ParameterError`.
-<!-- --8<-- [end:compare_values] -->
-
 <!-- --8<-- [start:calc_cohen_d] -->
 ``` {.python .signature}
 calc_cohen_d(values_a, values_b, *, messages=None)
@@ -162,7 +142,7 @@ Holm's correction for multiple comparisons: the p-values are sorted in ascending
 | `p_values` | `list[float]` | - | p-values |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
-A p-value that is neither a number nor a missing one and p-values that are not a flat list raise `SourceTypeError`, and a p-value outside [0, 1] `ParameterError`.
+A p-value that is neither a number nor a missing one and p-values that are not a flat list raise `SourceTypeError`, and a p-value outside [0, 1] `SourceError`.
 <!-- --8<-- [end:holm_correction] -->
 
 === "Code"
@@ -238,7 +218,7 @@ Gives the rhythm of the sentences from their lengths in words: the mean `sents_m
 | `lengths` | `list[int]` | - | Lengths of the sentences in words |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
-Lengths that are not a list of integers raise `SourceTypeError`, a negative length `ParameterError`.
+Lengths that are not a list of integers raise `SourceTypeError`, a negative length `SourceError`.
 <!-- --8<-- [end:sentence_rhythm] -->
 
 === "Code"

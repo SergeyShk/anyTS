@@ -173,7 +173,7 @@ class StyleStats(Stats):
         ):
             if words is not None:
                 check_words(words, param, ordered=False, message=messages["words_param"])
-        document = self._document(source)
+        document = self.document_of(source)
         self.forms = _hook_words(self, "doc_words", self.doc_words(document))
         self.words = words_extractor.extract(document.text) if words_extractor else self.forms
         if not self.words:

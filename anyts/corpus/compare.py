@@ -11,7 +11,7 @@ from scipy.stats import mannwhitneyu
 
 from ..constants import CLOSING_MARKS, OPENING_MARKS, SYMMETRIC_MARKS
 from ..document import _spans_error
-from ..exceptions import ParameterError, SourceTypeError
+from ..exceptions import ParameterError, SourceError, SourceTypeError
 from ..extractors import _check_spans, _iter_words
 from ..utils import (
     _messages,
@@ -109,7 +109,7 @@ def compare_features(
         values_a, texts_a = _column(table_a, name)
         values_b, texts_b = _column(table_b, name)
         rng = np.random.default_rng([int(base), zlib.crc32(str(name).encode())])
-        rows[name] = compare_values(
+        rows[name] = _compare_values(
             values_a, values_b, n_bootstrap, rng, texts_a, texts_b, messages=messages
         )
     result = pd.DataFrame.from_dict(rows, orient="index", columns=list(COMPARISON_COLUMNS))
@@ -234,7 +234,7 @@ def _check_n_bootstrap(n_bootstrap: int, messages: Mapping[str, str]) -> None:
         raise ParameterError(messages["positive_param"].format(param="n_bootstrap"))
 
 
-def compare_values(
+def _compare_values(
     values_a: Values,
     values_b: Values,
     n_bootstrap: int = 1000,
@@ -244,33 +244,8 @@ def compare_values(
     *,
     messages: Mapping[str, str] | None = None,
 ) -> tuple[float, ...]:
-    """
-    Comparing two sets of values of a feature
-
-    Description:
-        Undefined and infinite values are dropped together with their texts;
-        with all the values of both sets equal the p-value is nan
-
-    Arguments:
-        values_a (list[float]): Values in the first corpus
-        values_b (list[float]): Values in the second corpus
-        n_bootstrap (int): Number of bootstrap samples
-        rng (Generator): Random number generator
-        texts_a (list): Texts of the values in the first corpus for the
-            bootstrap; None - every value a text of its own
-        texts_b (list): Texts of the values in the second corpus
-        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
-
-    Returns:
-        tuple[float, ...]: Values in the order of COMPARISON_COLUMNS, p_holm - nan
-
-    Raises:
-        SourceTypeError: If the values are not a flat list of numbers, or the texts
-            are not a list of labels of one type
-        ParameterError: If the number of samples is below one, the texts are given
-            and are not as many as the values, or the generator is not a numpy
-            Generator
-    """
+    """Row of compare_features for one feature: the values in the order of COMPARISON_COLUMNS,
+    p_holm nan; undefined and infinite values are dropped together with their texts"""
     messages = _messages(messages)
     _check_n_bootstrap(n_bootstrap, messages)
     _check_rng(rng, messages)
@@ -575,7 +550,7 @@ def holm_correction(
 
     Raises:
         SourceTypeError: If the p-values are not a flat list of numbers
-        ParameterError: If a p-value lies outside [0, 1]
+        SourceError: If a p-value lies outside [0, 1]
 
     Example:
         >>> from anyts.corpus import holm_correction
@@ -586,7 +561,7 @@ def holm_correction(
     values = _as_values(p_values, "p_values", messages)
     defined = np.flatnonzero(~np.isnan(values))
     if ((values[defined] < 0) | (values[defined] > 1)).any():
-        raise ParameterError(messages["p_values"])
+        raise SourceError(messages["p_values"])
     adjusted = np.full(len(values), nan)
     if not len(defined):
         return adjusted
@@ -752,7 +727,7 @@ def sentence_rhythm(
 
     Raises:
         SourceTypeError: If the lengths are not a list of integers
-        ParameterError: If a length is negative
+        SourceError: If a length is negative
 
     Example:
         >>> from anyts.corpus import sentence_rhythm
@@ -768,7 +743,7 @@ def sentence_rhythm(
     if not all(not isinstance(length, bool) and isinstance(length, Integral) for length in items):
         raise SourceTypeError(messages["sentence_lengths"])
     if any(length < 0 for length in lengths):
-        raise ParameterError(messages["negative_lengths"])
+        raise SourceError(messages["negative_lengths"])
     values = np.asarray(_sliceable(lengths), dtype=float)
     if not len(values):
         return dict.fromkeys(("sents_mean", "sents_std", "sents_cv", "sents_autocorr"), nan)

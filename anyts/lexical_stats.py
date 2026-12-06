@@ -83,6 +83,8 @@ class LexicalStats(Stats):
         freq_dict (FrequencyDictionary): Frequency dictionary
         words (tuple[str]): Words
         lemmas (tuple[str]): Lemmas of the words; the bands are counted by them
+        content (tuple[bool]): Whether every word is a content word
+        proper (tuple[bool]): Whether every word is a proper noun
         keys (tuple[str]): Keys of the words in the frequency dictionary
         entries (tuple[FrequencyEntry|None]): Entries of the dictionary, None for a
             word out of it
@@ -164,13 +166,13 @@ class LexicalStats(Stats):
         self.freq_dict = freq_dict
         self.words = tuple(word.word for word in words)
         self.lemmas = tuple(word.lemma for word in words)
-        self._content = tuple(word.content for word in words)
+        self.content = tuple(word.content for word in words)
         self.n_words = len(self.words)
-        self.n_content_words = sum(self._content)
+        self.n_content_words = sum(self.content)
         self.ranks = tuple(self.rank(lemma) for lemma in self.lemmas)
         self.lexical_density = self.n_content_words / self.n_words
-        self._proper = tuple(word.proper for word in words)
-        self.p_proper_nouns = sum(self._proper) / self.n_words
+        self.proper = tuple(word.proper for word in words)
+        self.p_proper_nouns = sum(self.proper) / self.n_words
         self.p_abbreviations = sum(word.abbreviation for word in words) / self.n_words
         size = self.top_size()
         bands = self.band_coverage([band for band in FREQUENCY_BANDS if band <= size])
@@ -204,7 +206,7 @@ class LexicalStats(Stats):
                 or parse does not return a Document
             SourceError: If the words of the source have no parts of speech
         """
-        document = self._document(source)
+        document = self.document_of(source)
         column = document.column
         rows = [
             row
@@ -312,7 +314,7 @@ class LexicalStats(Stats):
         """Entries of the content words found in the dictionary"""
         return [
             entry
-            for entry, content in zip(self.entries, self._content, strict=True)
+            for entry, content in zip(self.entries, self.content, strict=True)
             if entry is not None and content
         ]
 

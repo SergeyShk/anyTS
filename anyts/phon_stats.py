@@ -147,7 +147,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
         if words_extractor is not None and not isinstance(words_extractor, WordsExtractor):
             raise SourceTypeError(messages["words_extractor_type"])
         check_params(window_len, messages=messages)
-        document = self._document(source)
+        document = self.document_of(source)
         if words_extractor is not None:
             words = tuple(fold_form(word) for word in words_extractor.extract(document.text))
         else:
@@ -265,7 +265,7 @@ class PhonStats(Stats, metaclass=ABCMeta):
             map(isinstance, result, repeat(str))
         ):
             return tuple(result) if hook == "syllabify" else result
-        key = "hook_syllables" if hook == "syllabify" else "hook_sounds"
+        key = "hook_words" if hook == "syllabify" else "hook_sounds"
         raise SourceTypeError(
             self.messages[key].format(
                 hook=hook, cls=type(self).__name__, type=type(result).__name__

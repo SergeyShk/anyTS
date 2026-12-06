@@ -318,7 +318,7 @@ The runs of two or more neighbouring words with a consonant of `frequencies` in 
 | `is_transparent` | `Callable[[str], bool]` | `None` | Whether a word neither breaks nor continues a run |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
-Words that are not a list of strings and frequencies that are not a mapping of strings to numbers raise `SourceTypeError`, and a frequency outside [0, 1] or a threshold outside (0, 1] `ParameterError`.
+Words that are not a list of strings and frequencies that are not a mapping of strings to numbers raise `SourceTypeError`, a frequency outside [0, 1] `SourceError`, and a threshold outside (0, 1] `ParameterError`.
 <!-- --8<-- [end:calc_alliteration_runs] -->
 
 ### Alliteration { #find_alliteration }
@@ -365,7 +365,7 @@ The core has no layers of its own: a language library subclasses `HighlightedTex
 | `annotation_names` | class attribute | Names of the columns in the message of a layer a source does not allow, `dict[str, str]`; English by default |
 | `messages` | class attribute | Messages of the errors by key; `MESSAGES` by default |
 
-The words and the sentences are those of the document of `parse` (`doc_words`, `iter_doc_sents`), so a blank line always ends a sentence; a sentence holds the words that start in it. `find` runs in `__init__`: a subclass stores its own parameters, checked by `check_params`, before calling the `__init__` of the base, and may find its layers with the finders of the layers. A fragment of another layer, an empty one or one outside the text raises `ParameterError`, and so do, when the class is defined, a layer that needs a column a document has not and the hooks `iter_words` and `iter_sents` of 0.4, which the core no longer reads (`parse` and `doc_words` replace them); a `find` that does not return `Highlight` objects and a `parse` that returns no `Document`, `SourceTypeError`.
+The words and the sentences are those of the document of `parse` (`doc_words`, `iter_doc_sents`), so a blank line always ends a sentence; a sentence holds the words that start in it. `find` runs in `__init__`: a subclass stores its own parameters, checked by `check_params`, before calling the `__init__` of the base, and may find its layers with the finders of the layers. A fragment of another layer, an empty one or one outside the text raises `ParameterError`, and so does, when the class is defined, a layer that needs a column a document has not; a `find` that does not return `Highlight` objects and a `parse` that returns no `Document`, `SourceTypeError`.
 <!-- --8<-- [end:HighlightedText-hooks] -->
 
 In the core the layers are empty and `css_prefix` is `anyts`.

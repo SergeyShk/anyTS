@@ -119,7 +119,7 @@ class Report:
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
-        check_messages(cls.texts, REPORT_TEXTS)
+        check_messages(cls.texts, REPORT_TEXTS, retired=())
         check_messages(cls.messages, MESSAGES)
 
     def __init__(

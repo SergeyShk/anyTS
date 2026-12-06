@@ -9,7 +9,7 @@ The common interface of the classes of statistics. Every class of statistics is 
 
 Raises:
 
-- `ParameterError` - when a subclass is defined, messages that `check_messages` rejects, a scale of `level_scales` that is not pairs of a finite lower bound and a band with the bounds descending, and an attribute of 0.4 the core no longer reads: `words_extractor_class`, `sents_extractor_class` and `join_hyphens` (the document comes from `parse`, the words of the counters from `doc_words`) and `doc_units` (`analyze`).
+- `ParameterError` - when a subclass is defined, messages that `check_messages` rejects, a scale of `level_scales` that is not pairs of a finite lower bound and a band with the bounds descending.
 <!-- --8<-- [end:Stats] -->
 
 === "Code"
@@ -183,6 +183,7 @@ A class of statistics subclasses `Stats`:
 | `level_scale(stat)` | method | Interpretation scale of a statistic; `level_scales` by default, overridden when the scale depends on the parameters of the object |
 | `messages` | class attribute | Messages of the errors by key; `MESSAGES` by default |
 | `part_kinds` | class attribute | Parts `by_parts` counts, the first of them by default; `("sentences", "lines", "paragraphs")` by default |
+| `document_of(source)` | method | Document of `parse`, checked to be a `Document`; a subclass that annotates the source in its own hook (`analyze`) calls it rather than `parse` |
 | `parts_document(source, **params)` | class method | Document whose parts `by_parts` counts, given the parameters of the class: `parse` of an object made without `__init__` by default; a class whose `parse` needs its parameters, or that annotates a string outside `parse`, overrides it |
 <!-- --8<-- [end:Stats-hooks] -->
 

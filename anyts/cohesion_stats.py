@@ -850,7 +850,7 @@ class CohesionStats(Stats):
             SourceError: If the words of the source have no parts of speech when
                 requires_pos or no lemmas when requires_lemmas
         """
-        with _tree_once(self._document(source)) as tree:
+        with _tree_once(self.document_of(source)) as tree:
             return self._analyzed(tree)
 
     def _analyzed(self, tree: Tree) -> list[list[Any]]:

@@ -5,7 +5,6 @@ from functools import partial
 from itertools import pairwise
 from math import isfinite
 from numbers import Real
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar, TypeVar, cast
 
 from .constants import MESSAGES
@@ -16,22 +15,11 @@ from .exceptions import (
     SourceTypeError,
     UnknownStatError,
 )
-from .utils import _check_removed, _messages, check_bool, check_messages, check_number
+from .utils import _messages, check_bool, check_messages, check_number
 
 if TYPE_CHECKING:
     from anyseg import Document
     from pandas import DataFrame
-
-# Attributes of the classes of statistics of 0.4 the core no longer reads, with the hooks that
-# replace them
-_REMOVED_ATTRIBUTES = MappingProxyType(
-    {
-        "words_extractor_class": ("parse", "doc_words"),
-        "sents_extractor_class": ("parse",),
-        "join_hyphens": ("parse",),
-        "doc_units": ("analyze",),
-    }
-)
 
 Band = TypeVar("Band")
 # The statistics of an object read once (get_stats), with its class, which flattens them
@@ -70,10 +58,8 @@ class Stats:
 
     Raises:
         ParameterError: When a class is defined, if its messages are incomplete,
-            its scales are not pairs of a finite lower bound and a band with the
-            bounds descending, or it defines an attribute of 0.4 the core no
-            longer reads (words_extractor_class, sents_extractor_class,
-            join_hyphens, doc_units)
+            or its scales are not pairs of a finite lower bound and a band with
+            the bounds descending
 
     Example:
         >>> from anyts.stats import Stats
@@ -100,7 +86,6 @@ class Stats:
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         check_messages(cls.messages)
-        _check_removed(cls, _REMOVED_ATTRIBUTES, cls.messages)
         _check_scales(cls.level_scales, f"level_scales of {cls.__name__}")
 
     def parse(self, source: str | Document) -> Document:
@@ -126,8 +111,23 @@ class Stats:
 
         return to_document(source, messages=self.messages)
 
-    def _document(self, source: str | Document) -> Document:
-        """Document of parse, checked to be a Document"""
+    def document_of(self, source: str | Document) -> Document:
+        """
+        Getting the document of parse, checked to be a Document
+
+        Description:
+            The document the core reads; a subclass that annotates the source in
+            its own hook calls it rather than parse
+
+        Arguments:
+            source (str|Document): Data source
+
+        Returns:
+            Document: Document of anySeg
+
+        Raises:
+            SourceTypeError: If parse returns no Document
+        """
         from .document import _parsed
 
         return _parsed(self, source)
@@ -207,7 +207,7 @@ class Stats:
         Returns:
             Document: Document of anySeg
         """
-        return cls.__new__(cls)._document(source)
+        return cls.__new__(cls).document_of(source)
 
     @classmethod
     def _parts_kind(cls, parts: object) -> str:

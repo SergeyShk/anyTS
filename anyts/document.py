@@ -107,7 +107,7 @@ def to_document(
         return source
     if isinstance(source, str):
         return _text_document(source, tokenize, sentenize, messages)
-    raise source_type_error(messages, source)
+    raise source_type_error(source, messages=messages)
 
 
 def document_words(document: Document) -> tuple[str, ...]:
@@ -604,7 +604,7 @@ def _source_text(source: str | Document, messages: Mapping[str, str]) -> str:
         return source
     if is_document(source):
         return source.text
-    raise source_type_error(messages, source)
+    raise source_type_error(source, messages=messages)
 
 
 def _text_document(

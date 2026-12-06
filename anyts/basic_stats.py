@@ -240,7 +240,7 @@ class BasicStats(Stats, metaclass=ABCMeta):
             text = _source_text(source, messages)
             sents, words = sents_extractor.extract(text), words_extractor.extract(text)
         else:
-            document = self._document(source)
+            document = self.document_of(source)
             text = document.text
             sents = (
                 sents_extractor.extract(text)

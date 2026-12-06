@@ -17,7 +17,7 @@ from string import Formatter
 from types import FrameType, ModuleType
 from typing import TYPE_CHECKING, Any, TypeGuard, TypeVar, cast
 
-from .constants import MESSAGES
+from .constants import MESSAGES, RETIRED_MESSAGES
 from .exceptions import ParameterError, SourceError, SourceTypeError
 
 if TYPE_CHECKING:
@@ -1084,25 +1084,32 @@ def _format_fields(label: str) -> set[str]:
     return fields
 
 
-def check_messages(messages: object, defaults: Mapping[str, str] = MESSAGES) -> None:
+def check_messages(
+    messages: object,
+    defaults: Mapping[str, str] = MESSAGES,
+    retired: Collection[str] = RETIRED_MESSAGES,
+) -> None:
     """
     Checking the messages of the errors a class of statistics raises
 
     Description:
         The messages must be complete, a string for every key of the defaults,
         so that an error never turns into a KeyError; a library merges its own
-        over the defaults ({**MESSAGES, **own}). A message whose default has
-        fields in braces may use only those fields, with a literal brace doubled
-        ({{); the others are taken as they are
+        over the defaults ({**MESSAGES, **own}). A key the core no longer reads
+        (retired) is accepted, so that the messages of a library made for an
+        older core still pass. A message whose default has fields in braces may
+        use only those fields, with a literal brace doubled ({{); the others are
+        taken as they are
 
     Arguments:
         messages (dict[str, str]): Messages by key
         defaults (dict[str, str]): Default messages by key
+        retired (Collection[str]): Keys the core no longer reads
 
     Raises:
         ParameterError: If the messages are not a mapping of strings, lack a key
-            of the defaults or have another, or a format message has a field its
-            default lacks or is not a format string
+            of the defaults or have another that is not retired, or a format
+            message has a field its default lacks or is not a format string
 
     Example:
         >>> from anyts.constants import MESSAGES
@@ -1114,7 +1121,7 @@ def check_messages(messages: object, defaults: Mapping[str, str] = MESSAGES) -> 
     missing = [key for key in defaults if key not in messages]
     if missing:
         raise ParameterError(f"The messages lack the keys {missing}")
-    unknown = [key for key in messages if key not in defaults]
+    unknown = [key for key in messages if key not in defaults and key not in retired]
     if unknown:
         raise ParameterError(f"Unknown messages: {unknown}. Available messages: {tuple(defaults)}")
     if not all(isinstance(message, str) for message in messages.values()):
@@ -1147,29 +1154,9 @@ def _hook_words(owner: Any, hook: str, result: object) -> tuple[str, ...]:
     return words
 
 
-def _check_removed(
-    cls: type,
-    removed: Mapping[str, tuple[str, ...]],
-    messages: Mapping[str, str],
-) -> None:
-    """Raising ParameterError for a class with an attribute of 0.4 the core no longer reads, with
-    the hook that replaces it, or either of two"""
-    for name, hooks in removed.items():
-        if not hasattr(cls, name):
-            continue
-        if len(hooks) == 2:
-            first, second = hooks
-            message = messages["removed_attribute_either"].format(
-                cls=cls.__name__, name=name, first=first, second=second
-            )
-        else:
-            message = messages["removed_attribute"].format(
-                cls=cls.__name__, name=name, replacement=hooks[0]
-            )
-        raise ParameterError(message)
-
-
-def source_type_error(messages: Mapping[str, str], source: object) -> SourceTypeError:
+def source_type_error(
+    source: object, *, messages: Mapping[str, str] | None = None
+) -> SourceTypeError:
     """
     Getting the error of a data source of a wrong type
 
@@ -1177,19 +1164,19 @@ def source_type_error(messages: Mapping[str, str], source: object) -> SourceType
         The message source_type with the name of the type of the source
 
     Arguments:
-        messages (dict[str, str]): Messages by key (MESSAGES)
         source (object): Data source
+        messages (dict[str, str]): Messages by key, those of a class; MESSAGES by default
 
     Returns:
         SourceTypeError: Error to raise
 
     Example:
-        >>> from anyts.constants import MESSAGES
         >>> from anyts.utils import source_type_error
-        >>> source_type_error(MESSAGES, 5)
+        >>> source_type_error(5)
         SourceTypeError('The data source cannot be of type int')
     """
-    return SourceTypeError(messages["source_type"].format(type=type(source).__name__))
+    message = _messages(messages)["source_type"]
+    return SourceTypeError(message.format(type=type(source).__name__))
 
 
 class LazyPackage(ModuleType):
