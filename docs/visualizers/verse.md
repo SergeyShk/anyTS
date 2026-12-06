@@ -6,7 +6,7 @@ A plot of the stressed and the unstressed syllables of the lines of a verse, fro
 
 <!-- --8<-- [start:rhythm_plot] -->
 ``` {.python .signature}
-rhythm_plot(patterns, stressed, ax=None, labels=None, *, messages=None)
+rhythm_plot(patterns, stressed, *, ax=None, labels=None, messages=None)
 ```
 
 A row per line and a cell per syllable of its pattern, numbered from 1: the stressed syllables in one color, the others in another, nothing past the end of a line, so that the columns of a meter and the lines that break it show at a glance.

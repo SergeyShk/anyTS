@@ -1,7 +1,7 @@
 # Unadapted readability formulas
 
 ``` {.python .signature}
-UnadaptedReadabilityStats(source, sents_extractor=None, words_extractor=None, filter_nums=None)
+UnadaptedReadabilityStats(source, *, sents_extractor=None, words_extractor=None, filter_nums=None)
 ```
 
 <!-- --8<-- [start:UnadaptedReadabilityStats] -->
@@ -221,7 +221,7 @@ A count that is not an integer or is negative raises `ParameterError`.
 
 <!-- --8<-- [start:calc_wiener_sachtextformel] -->
 ``` {.python .signature}
-calc_wiener_sachtextformel(n_complex, n_long_words, n_monosyllable_words, n_words, n_sents, variant=1)
+calc_wiener_sachtextformel(n_complex, n_long_words, n_monosyllable_words, n_words, n_sents, *, variant=1)
 ```
 
 The four formulas of Bamberger and Vanecek (1984) for German non-fiction, a grade from 4 to 15, over the percentages of the words of three syllables or more (MS), of more than six letters (IW) and of one syllable (ES) and the mean sentence length (SL); `nan` without words or sentences. A variant that is not an integer from 1 to 4 raises `ParameterError`.

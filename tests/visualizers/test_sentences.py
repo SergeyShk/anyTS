@@ -40,8 +40,8 @@ def test_sentence_lengths_of_a_document_with_extractors():
     document = parsed(
         ["Mr", "Smith", "came", "Then", "left"], sent_starts=[True, False, False, True, False]
     )
-    extractors = (SentsExtractor(), WordsExtractor())
-    assert sentence_lengths(document, *extractors) == sentence_lengths(document) == [3, 2]
+    extractors = {"sents_extractor": SentsExtractor(), "words_extractor": WordsExtractor()}
+    assert sentence_lengths(document, **extractors) == sentence_lengths(document) == [3, 2]
 
 
 @pytest.mark.parametrize(

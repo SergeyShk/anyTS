@@ -107,8 +107,8 @@ def test_bands(stats):
     assert (stats.p_top1000, stats.p_top2000, stats.p_top5000) == (0.6, 0.8, 0.8)
     assert stats.p_top10000 == 0.9
     assert stats.p_beyond_top10000 == pytest.approx(0.1)
-    assert stats.band_coverage((1, 5), unique=True) == {1: 1 / 6, 5: 2 / 6}
-    assert stats.band_coverage([1000], unique=True) == {1000: 0.5}
+    assert stats.band_coverage(bands=(1, 5), unique=True) == {1: 1 / 6, 5: 2 / 6}
+    assert stats.band_coverage(bands=[1000], unique=True) == {1000: 0.5}
     assert list(stats.get_stats()) == list(LEXICAL_STATS_DESC)
 
 
@@ -125,7 +125,7 @@ def test_bands(stats):
 )
 def test_band_errors(stats, bands, message):
     with pytest.raises(ParameterError, match=message):
-        stats.band_coverage(bands)
+        stats.band_coverage(bands=bands)
 
 
 def test_hooks_of_the_keys_and_the_list():
@@ -139,9 +139,9 @@ def test_hooks_of_the_keys_and_the_list():
     keyed = Keyed(TEXT)
     assert keyed.keys[2] == "sat" and keyed.entries[2] is None
     assert keyed.n_found == 5
-    assert keyed.band_coverage([20000]) == {20000: 0.9}
+    assert keyed.band_coverage(bands=[20000]) == {20000: 0.9}
     with pytest.raises(ParameterError, match="from 1 to 20000"):
-        keyed.band_coverage([20001])
+        keyed.band_coverage(bands=[20001])
 
 
 def test_source_of_a_document():
@@ -178,22 +178,22 @@ def test_default_analyze():
         lemmas=["the", "cat", "", "in", "2020", "."],
         pos=["DET", "NOUN", "VERB", "ADP", "NUM", "PUNCT"],
     )
-    stats = LexicalStats(document, Dictionary())
+    stats = LexicalStats(document, freq_dict=Dictionary())
     assert stats.words == ("The", "cats", "sat", "in")
     assert stats.lemmas == ("the", "cat", "sat", "in")
     assert stats.n_content_words == 2
     with pytest.raises(SourceError, match=r"^The data source has no parts of speech"):
-        LexicalStats(TEXT, Dictionary())
+        LexicalStats(TEXT, freq_dict=Dictionary())
     # The words of a multiword token are words of their own
     document = Document.from_tokens(
         "Vino del pueblo", [0, 5, 9], [4, 8, 15], words={1: ["de", "el"]}
     )
     document.set_columns(upos=["VERB", "ADP", "DET", "NOUN"], lemma=["venir", "de", "el", None])
-    stats = LexicalStats(document, Dictionary())
+    stats = LexicalStats(document, freq_dict=Dictionary())
     assert stats.words == ("Vino", "de", "el", "pueblo")
     assert stats.lemmas == ("venir", "de", "el", "pueblo")
     with pytest.raises(SourceError, match=r"^The data source has no words$"):
-        LexicalStats("2020 !", Dictionary())
+        LexicalStats("2020 !", freq_dict=Dictionary())
 
 
 def test_proper_nouns_and_abbreviations():
@@ -202,7 +202,7 @@ def test_proper_nouns_and_abbreviations():
     document.set_columns(
         upos=["PROPN", "VERB", "NOUN", "PROPN"], feats=[None, "Tense=Past", "Abbr=Yes", None]
     )
-    stats = LexicalStats(document, Dictionary())
+    stats = LexicalStats(document, freq_dict=Dictionary())
     assert (stats.p_proper_nouns, stats.p_abbreviations) == (0.5, 0.25)
 
 
@@ -222,7 +222,7 @@ def test_own_messages():
         messages: ClassVar = {**MESSAGES, "band_bound": "Own {size} {band}"}
 
     with pytest.raises(ParameterError, match=r"^Own 10000 0$"):
-        Own(TEXT).band_coverage([0])
+        Own(TEXT).band_coverage(bands=[0])
 
 
 def test_without_a_list():

@@ -230,7 +230,7 @@ class OtherLayer(Layers):
     layer_annotations: ClassVar[dict[str, tuple[str, ...]]] = {}
 
     def __init__(self, source):
-        super().__init__(source, ["bare"])
+        super().__init__(source, layers=["bare"])
 
 
 def hooked(cls, **hooks):
@@ -292,7 +292,7 @@ def put_over(member: str, existing: str, directory: bool) -> None:
         (target / existing).mkdir()
     else:
         (target / existing).write_text("x")
-    extract_archive(archive, target, messages=OWN)
+    extract_archive(archive, extract_dir=target, messages=OWN)
 
 
 def blocked_directory() -> Path:
@@ -354,11 +354,19 @@ CASES = [
     ("unknown_stat", UnknownStatError, lambda: Diversity(WORDS).windowed("unknown")),
     ("unknown_norm", ParameterError, lambda: Readability(TEXT).reading_time_by_norm("unknown")),
     ("reading_speed", ParameterError, lambda: Readability(TEXT).reading_time_by_speed(0)),
-    ("window_len", ParameterError, lambda: Diversity(WORDS, window_len=0)),
-    ("window_len", ParameterError, lambda: Diversity(WORDS).windowed("ttr", 0)),
-    ("window_step", ParameterError, lambda: Diversity(WORDS).windowed("ttr", 2, 0)),
+    ("window_len", ParameterError, lambda: Diversity(WORDS, mattr_window_len=0)),
+    ("window_len", ParameterError, lambda: Diversity(WORDS).windowed("ttr", window_len=0)),
+    (
+        "window_step",
+        ParameterError,
+        lambda: Diversity(WORDS).windowed("ttr", window_len=2, step=0),
+    ),
     ("window_metric", SourceTypeError, lambda: calc_windowed(WORDS, 5, messages=OWN)),
-    ("confidence", ParameterError, lambda: Diversity(WORDS).windowed("ttr", 2, 1, 2.0)),
+    (
+        "confidence",
+        ParameterError,
+        lambda: Diversity(WORDS).windowed("ttr", window_len=2, step=1, confidence=2.0),
+    ),
     ("mtld_threshold", ParameterError, lambda: Diversity(WORDS, mtld_threshold=2.0)),
     ("mtld_min_len", ParameterError, lambda: Diversity(WORDS, mtld_min_len=-1)),
     ("hdd_sample_size", ParameterError, lambda: Diversity(WORDS, hdd_sample_size=0)),
@@ -371,8 +379,8 @@ CASES = [
     ("ngram_lower", ParameterError, lambda: Words(ngram_range=(0, 1))),
     ("ngram_order", ParameterError, lambda: Words(ngram_range=(2, 1))),
     ("ngram_len", ParameterError, lambda: CharNgrams(n=0)),
-    ("top_words", ParameterError, lambda: Words().get_most_common(0)),
-    ("top_ngrams", ParameterError, lambda: CharNgrams().get_most_common(0)),
+    ("top_words", ParameterError, lambda: Words().get_most_common(top_n=0)),
+    ("top_ngrams", ParameterError, lambda: CharNgrams().get_most_common(top_n=0)),
     ("text_type", SourceTypeError, lambda: Sents().extract(5)),
     ("text_type", SourceTypeError, lambda: Words().extract(5)),
     ("text_type", SourceTypeError, lambda: CharNgrams().extract(5)),
@@ -386,7 +394,7 @@ CASES = [
     ("connector_dict", SourceTypeError, lambda: Matcher(["and"])),
     ("connector_entry", SourceTypeError, lambda: Matcher({"and": "additive"})),
     ("connector_words", SourceTypeError, lambda: Matcher({}).find("and")),
-    ("connector_sent_index", ParameterError, lambda: Matcher({}).find(["and"], 1.5)),
+    ("connector_sent_index", ParameterError, lambda: Matcher({}).find(["and"], sent_index=1.5)),
     ("connector_pos_list", SourceTypeError, lambda: Matcher({}).find(["and"], pos="CCONJ")),
     ("connector_breaks_type", SourceTypeError, lambda: Matcher({}).find(["a", "b"], breaks=1)),
     ("connector_blocked_type", ParameterError, lambda: Matcher({}).find(["a"], blocked=[0.5])),
@@ -411,16 +419,32 @@ CASES = [
     ("connector_blocked_empty", ParameterError, lambda: Matcher({}).find([], blocked={0})),
     ("connector_type", SourceTypeError, lambda: Matcher({}).is_subordinator("and")),
     ("text_type", SourceTypeError, lambda: split_windows(5, messages=OWN)),
-    ("window_len", ParameterError, lambda: split_windows(TEXT, 0, messages=OWN)),
-    ("min_words", ParameterError, lambda: split_windows(TEXT, 5, 0, messages=OWN)),
-    ("min_words_window", ParameterError, lambda: split_windows(TEXT, 5, 6, messages=OWN)),
+    ("window_len", ParameterError, lambda: split_windows(TEXT, window=0, messages=OWN)),
+    (
+        "min_words",
+        ParameterError,
+        lambda: split_windows(TEXT, window=5, min_words=0, messages=OWN),
+    ),
+    (
+        "min_words_window",
+        ParameterError,
+        lambda: split_windows(TEXT, window=5, min_words=6, messages=OWN),
+    ),
     ("sentence_lengths", SourceTypeError, lambda: sentence_rhythm([1.5], messages=OWN)),
     ("negative_lengths", SourceError, lambda: sentence_rhythm([-1], messages=OWN)),
     ("top_n", ParameterError, lambda: Style(TEXT, top_n=0)),
     ("freq_dict_type", SourceTypeError, lambda: Checked(TEXT, freq_dict={})),
     ("no_freq_dict_class", SourceTypeError, lambda: Lexical(TEXT)),
-    ("bands_type", ParameterError, lambda: Lexical(TEXT, Frequencies()).band_coverage(5)),
-    ("band_bound", ParameterError, lambda: Lexical(TEXT, Frequencies()).band_coverage([0])),
+    (
+        "bands_type",
+        ParameterError,
+        lambda: Lexical(TEXT, freq_dict=Frequencies()).band_coverage(bands=5),
+    ),
+    (
+        "band_bound",
+        ParameterError,
+        lambda: Lexical(TEXT, freq_dict=Frequencies()).band_coverage(bands=[0]),
+    ),
     ("phon_window_len", ParameterError, lambda: Phon(TEXT, window_len=1)),
     ("source_type", SourceTypeError, lambda: Phon(5)),
     ("source_type", SourceTypeError, lambda: Style(5)),
@@ -479,7 +503,7 @@ CASES = [
     (
         "hook_lexical_words",
         SourceTypeError,
-        lambda: hooked(Lexical, analyze=lambda self, source: ["a"])(TEXT, Frequencies()),
+        lambda: hooked(Lexical, analyze=lambda self, source: ["a"])(TEXT, freq_dict=Frequencies()),
     ),
     (
         "hook_cohesion_words",
@@ -489,7 +513,7 @@ CASES = [
     (
         "hook_lexical_words",
         SourceTypeError,
-        lambda: hooked(Lexical, analyze=lambda self, s: None)(TEXT, Frequencies()),
+        lambda: hooked(Lexical, analyze=lambda self, s: None)(TEXT, freq_dict=Frequencies()),
     ),
     (
         "hook_cohesion_words",
@@ -533,25 +557,25 @@ CASES = [
         "fragment_outside",
         ParameterError,
         lambda: hooked(Layers, find=lambda self, *args: [Highlight("0", "1", "all")])(
-            TEXT, ["all"]
+            TEXT, layers=["all"]
         ),
     ),
     (
         "hook_highlights",
         SourceTypeError,
-        lambda: hooked(Layers, find=lambda self, *args: None)(TEXT, ["all"]),
+        lambda: hooked(Layers, find=lambda self, *args: None)(TEXT, layers=["all"]),
     ),
     (
         "hook_highlights",
         SourceTypeError,
-        lambda: hooked(Layers, find=lambda self, *args: [5])(TEXT, ["all"]),
+        lambda: hooked(Layers, find=lambda self, *args: [5])(TEXT, layers=["all"]),
     ),
     ("source_type", SourceTypeError, lambda: Layers(5)),
     ("no_words", SourceError, lambda: Layers("?!")),
-    ("layers_type", ParameterError, lambda: Layers(TEXT, 5)),
-    ("unknown_layer", ParameterError, lambda: Layers(TEXT, ["rhymes"])),
-    ("layer_annotations", ParameterError, lambda: Layers(TEXT, ["parsed"])),
-    ("fragment_outside", ParameterError, lambda: Layers(TEXT, ["all"])),
+    ("layers_type", ParameterError, lambda: Layers(TEXT, layers=5)),
+    ("unknown_layer", ParameterError, lambda: Layers(TEXT, layers=["rhymes"])),
+    ("layer_annotations", ParameterError, lambda: Layers(TEXT, layers=["parsed"])),
+    ("fragment_outside", ParameterError, lambda: Layers(TEXT, layers=["all"])),
     ("fragment_layer", ParameterError, lambda: OtherLayer(TEXT)),
     ("hook_document", SourceTypeError, lambda: hooked(Layers, parse=lambda self, s: s)(TEXT)),
     (
@@ -655,7 +679,7 @@ CASES = [
     ("parts_number", ParameterError, lambda: dispersion(WORDS, parts=1, messages=OWN)),
     ("parts_type", ParameterError, lambda: dispersion(WORDS, parts="x", messages=OWN)),
     ("parts_sizes", ParameterError, lambda: dispersion(WORDS, parts=[1, 1], messages=OWN)),
-    ("keyness_measure", ParameterError, lambda: keyness(WORDS, WORDS, "x", messages=OWN)),
+    ("keyness_measure", ParameterError, lambda: keyness(WORDS, WORDS, measure="x", messages=OWN)),
     (
         "reference_ngrams",
         ParameterError,
@@ -685,18 +709,30 @@ CASES = [
     ("delta_variant", ParameterError, lambda: delta(UNITS, variant="x", messages=OWN)),
     ("delta_texts", SourceError, lambda: delta(UNITS, messages=OWN)),
     ("scaling_texts", SourceError, lambda: delta_profiles(UNITS, UNITS, messages=OWN)),
-    ("step_window", ParameterError, lambda: rolling_delta(LONG, TEN, 5, 6, messages=OWN)),
-    ("rolling_texts", SourceError, lambda: rolling_delta({"A": TEN}, TEN, 5, 1, messages=OWN)),
+    (
+        "step_window",
+        ParameterError,
+        lambda: rolling_delta(LONG, TEN, window=5, step=6, messages=OWN),
+    ),
+    (
+        "rolling_texts",
+        SourceError,
+        lambda: rolling_delta({"A": TEN}, TEN, window=5, step=1, messages=OWN),
+    ),
     (
         "corpus_short_text",
         SourceError,
-        lambda: rolling_delta({"A": TEN[:3], "B": TEN[:3]}, TEN, 5, 1, messages=OWN),
+        lambda: rolling_delta({"A": TEN[:3], "B": TEN[:3]}, TEN, window=5, step=1, messages=OWN),
     ),
-    ("short_text", SourceError, lambda: rolling_delta(LONG, TEN[:3], 5, 1, messages=OWN)),
+    (
+        "short_text",
+        SourceError,
+        lambda: rolling_delta(LONG, TEN[:3], window=5, step=1, messages=OWN),
+    ),
     (
         "scaling_windows",
         SourceError,
-        lambda: rolling_delta({"A": TEN[:5], "B": TEN[:5]}, TEN, 5, 5, messages=OWN),
+        lambda: rolling_delta({"A": TEN[:5], "B": TEN[:5]}, TEN, window=5, step=5, messages=OWN),
     ),
     ("corpora_type", SourceTypeError, lambda: zeta_segments([1], ["a"], ["b"], messages=OWN)),
     ("no_corpora", SourceError, lambda: zeta_segments({}, ["a"], ["b"], messages=OWN)),
@@ -716,8 +752,11 @@ CASES = [
         SourceTypeError,
         lambda: compare_features(pd.DataFrame({"a": ["x"]}), FEATURES, messages=OWN),
     ),
-    ("corpus_labels", ParameterError, lambda: check_comparison_params(("A", "A"), messages=OWN)),
-    ("rng_type", ParameterError, lambda: bootstrap_median_diff([1], [1], rng=5, messages=OWN)),
+    (
+        "corpus_labels",
+        ParameterError,
+        lambda: check_comparison_params(labels=("A", "A"), messages=OWN),
+    ),
     ("values_type", SourceTypeError, lambda: holm_correction(["a"], messages=OWN)),
     (
         "texts_type",
@@ -755,7 +794,7 @@ CASES = [
         SourceError,
         lambda: document_part(to_document("  " + TEXT), 0, 1, messages=OWN),
     ),
-    ("parts_kind", ParameterError, lambda: Stats.by_parts(TEXT, "words")),
+    ("parts_kind", ParameterError, lambda: Stats.by_parts(TEXT, kind="words")),
     ("no_part_kinds", ParameterError, lambda: Diversity.by_parts(TEXT)),
     ("stats_objects", SourceTypeError, lambda: stats_dataframe([5], messages=OWN)),
     (
@@ -788,7 +827,7 @@ CASES = [
     (
         "file_name",
         DownloadError,
-        lambda: download_file("https://example.com/a", scratch(), "../a", messages=OWN),
+        lambda: download_file("https://example.com/a", scratch(), filename="../a", messages=OWN),
     ),
     (
         "download_file",
@@ -858,10 +897,14 @@ CASES = [
     ("unknown_cmap", ParameterError, lambda: fingerprinting([["a"]], cmap="x", messages=OWN)),
     ("no_lines", SourceError, lambda: rhythm_plot([], "C", messages=OWN)),
     ("stressed_syllable", ParameterError, lambda: rhythm_plot(["cC"], "CC", messages=OWN)),
-    ("context_size", ParameterError, lambda: wordtree([["a", "b"]], "a", 1, messages=OWN)),
+    ("context_size", ParameterError, lambda: wordtree([["a", "b"]], "a", max_n=1, messages=OWN)),
     ("keyword_context", SourceError, lambda: wordtree([["a"]], "a", messages=OWN)),
     ("heaps_words", SourceError, lambda: heaps_plot(["a"], messages=OWN)),
-    ("linkage_method", ParameterError, lambda: dendrogram_plot(DISTANCES, "x", messages=OWN)),
+    (
+        "linkage_method",
+        ParameterError,
+        lambda: dendrogram_plot(DISTANCES, method="x", messages=OWN),
+    ),
     ("distances_type", SourceTypeError, lambda: mds_plot([[0.0]], messages=OWN)),
     ("distances_type", SourceTypeError, lambda: rolling_delta_plot([[0.0]], messages=OWN)),
     ("distances_square", SourceError, lambda: mds_plot(DISTANCES.iloc[:1, :1], messages=OWN)),
@@ -1004,11 +1047,11 @@ def test_messages_without_fields_are_raised_as_they_are():
 def test_messages_of_functions():
     """A function takes the messages as a parameter with the English default"""
     with pytest.raises(ParameterError, match=r"^Own: The reading speed"):
-        calc_reading_time(10, 0, messages=OWN)
+        calc_reading_time(10, wpm=0, messages=OWN)
     with pytest.raises(ParameterError, match=r"^Own: The window size"):
-        check_params(window_len=0, messages=OWN)
+        check_params(mattr_window_len=0, messages=OWN)
     with pytest.raises(ParameterError, match=r"^The window size"):
-        calc_windowed(TEXT.split(), calc_ttr, 0)
+        calc_windowed(TEXT.split(), calc_ttr, window_len=0)
 
 
 def test_every_message_is_raised():
@@ -1081,4 +1124,4 @@ def test_partial_messages_of_functions():
     assert calc_zipf_naturalness(["a"] * 4 + ["b"] * 2, messages=partial) == 100.0
     assert to_document("A cat.", messages=partial).text == "A cat."
     with pytest.raises(ParameterError, match=r"^The speed is not positive$"):
-        calc_reading_time(100, 0, messages=partial)
+        calc_reading_time(100, wpm=0, messages=partial)

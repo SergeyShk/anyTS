@@ -467,11 +467,11 @@ class TestWordsExtractor:
     def test_get_most_common(self):
         we = WordsExtractor()
         we.extract(TEXT)
-        assert we.get_most_common(2) == [("the", 15), ("of", 9)]
+        assert we.get_most_common(top_n=2) == [("the", 15), ("of", 9)]
         with pytest.raises(ParameterError, match=r"^The number of words must be greater than 0$"):
-            we.get_most_common(0)
-        with pytest.raises(ParameterError, match=r"^The n must be an integer, not float$"):
-            we.get_most_common(2.0)  # type: ignore[arg-type]
+            we.get_most_common(top_n=0)
+        with pytest.raises(ParameterError, match=r"^The top_n must be an integer, not float$"):
+            we.get_most_common(top_n=2.0)  # type: ignore[arg-type]
 
     def test_hooks(self):
         class Language(WordsExtractor):
@@ -527,7 +527,7 @@ class TestCharNgramsExtractor:
     def test_lowercase(self):
         ce = CharNgramsExtractor(n=3, lowercase=True)
         assert ce.extract(self.text)[:6] == ("the", "he ", "e c", " ca", "cat", "at ")
-        assert ce.get_most_common(2) == [("the", 4), ("he ", 4)]
+        assert ce.get_most_common(top_n=2) == [("the", 4), ("he ", 4)]
 
     def test_within_words(self):
         ce = CharNgramsExtractor(n=4, lowercase=True, within_words=True)
@@ -553,11 +553,11 @@ class TestCharNgramsExtractor:
         with pytest.raises(
             ParameterError, match=r"^The number of N-grams must be greater than 0$"
         ):
-            CharNgramsExtractor().get_most_common(0)
+            CharNgramsExtractor().get_most_common(top_n=0)
         with pytest.raises(ParameterError, match=r"^The n must be an integer, not float$"):
             CharNgramsExtractor(n=2.0)  # type: ignore[arg-type]
-        with pytest.raises(ParameterError, match=r"^The n must be an integer, not float$"):
-            CharNgramsExtractor().get_most_common(1.5)  # type: ignore[arg-type]
+        with pytest.raises(ParameterError, match=r"^The top_n must be an integer, not float$"):
+            CharNgramsExtractor().get_most_common(top_n=1.5)  # type: ignore[arg-type]
         with pytest.raises(TypeError):
             CharNgramsExtractor(within_words=True, tokenizer=42).extract(self.text)
         for within_words in (False, True):

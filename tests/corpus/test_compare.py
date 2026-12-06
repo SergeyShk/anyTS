@@ -71,7 +71,7 @@ def test_effect_sizes():
     assert isnan(calc_cliff_delta([1.0, nan], [0.0]))
     assert isnan(calc_cliff_delta([1.0], [0.0, nan]))
     assert calc_cliff_delta([inf], [inf, 1.0]) == 0.5
-    low, high = bootstrap_median_diff(a, b, n_bootstrap=500, rng=np.random.default_rng(0))
+    low, high = bootstrap_median_diff(a, b, n_bootstrap=500, seed=np.random.default_rng(0))
     assert low <= 1.0 <= high
     assert bootstrap_median_diff([3.0, 3.0, 3.0], [1.0, 1.0, 1.0], n_bootstrap=10) == (2.0, 2.0)
     assert all(isnan(value) for value in bootstrap_median_diff([], [1.0]))
@@ -89,9 +89,9 @@ def test_cluster_bootstrap():
     texts = np.repeat(np.arange(4), 20)
     a = np.repeat([10.0, 12.0, 14.0, 16.0], 20) + rng.normal(scale=0.1, size=80)
     b = np.repeat([9.0, 11.0, 13.0, 15.0], 20) + rng.normal(scale=0.1, size=80)
-    windows = bootstrap_median_diff(a, b, n_bootstrap=500, rng=np.random.default_rng(0))
+    windows = bootstrap_median_diff(a, b, n_bootstrap=500, seed=np.random.default_rng(0))
     clusters = bootstrap_median_diff(
-        a, b, n_bootstrap=500, rng=np.random.default_rng(0), texts_a=texts, texts_b=texts
+        a, b, n_bootstrap=500, seed=np.random.default_rng(0), texts_a=texts, texts_b=texts
     )
     assert clusters[1] - clusters[0] > 1.5 * (windows[1] - windows[0])
     assert clusters[0] <= 1.0 <= clusters[1]
@@ -204,11 +204,14 @@ def test_compare_features_tables():
     assert (result.loc["count", "n_A"], result.loc["loose", "n_A"]) == (2, 2)
 
 
-def test_generator_and_confidence_checked():
-    with pytest.raises(ParameterError, match=r"must be a numpy Generator, not int$"):
-        _compare_values([1.0, 2.0], [1.0, 3.0], rng=0)
-    with pytest.raises(ParameterError, match=r"must be a numpy Generator, not int$"):
-        bootstrap_median_diff([1.0, 2.0], [1.0, 3.0], rng=0)
+def test_seed_and_confidence_checked():
+    with pytest.raises(ParameterError, match=r"^The seed must be an integer, not str$"):
+        bootstrap_median_diff([1.0, 2.0], [1.0, 3.0], seed="0")
+    with pytest.raises(ParameterError, match=r"seed"):
+        bootstrap_median_diff([1.0, 2.0], [1.0, 3.0], seed=-1)
+    assert bootstrap_median_diff([1.0, 2.0], [3.0, 5.0], n_bootstrap=50) == bootstrap_median_diff(
+        [1.0, 2.0], [3.0, 5.0], n_bootstrap=50, seed=0
+    )
     with pytest.raises(ParameterError, match=r"^The confidence must be a number"):
         bootstrap_median_diff([1.0, 2.0], [1.0, 3.0], confidence=None)
 
@@ -313,7 +316,7 @@ def test_check_comparison_params(kwargs):
 
 
 def test_check_comparison_params_valid():
-    assert check_comparison_params(["short", "long"], 1, None) is None
+    assert check_comparison_params(labels=["short", "long"], n_bootstrap=1, seed=None) is None
     assert check_comparison_params(seed=np.int64(3)) is None
 
 
@@ -401,14 +404,14 @@ def test_split_windows_of_exact_size():
         "The cat slept. Tomorrow it",
         "will sit on the sill",
     ]
-    assert split_windows(WINDOW_TEXT, 5) == windows
-    assert split_windows(WINDOW_TEXT, 5, min_words=3) == [*windows, "again and watch."]
-    assert split_windows(WINDOW_TEXT, None) == [WINDOW_TEXT]
-    assert split_windows(f" \n{WINDOW_TEXT}\n ", None) == [WINDOW_TEXT]
-    assert split_windows(WINDOW_TEXT, 100) == []
-    assert split_windows(WINDOW_TEXT, 100, min_words=1) == [WINDOW_TEXT]
-    assert split_windows(WINDOW_TEXT, None, min_words=100) == []
-    assert len(split_windows(WINDOW_TEXT, 8)) == 3
+    assert split_windows(WINDOW_TEXT, window=5) == windows
+    assert split_windows(WINDOW_TEXT, window=5, min_words=3) == [*windows, "again and watch."]
+    assert split_windows(WINDOW_TEXT, window=None) == [WINDOW_TEXT]
+    assert split_windows(f" \n{WINDOW_TEXT}\n ", window=None) == [WINDOW_TEXT]
+    assert split_windows(WINDOW_TEXT, window=100) == []
+    assert split_windows(WINDOW_TEXT, window=100, min_words=1) == [WINDOW_TEXT]
+    assert split_windows(WINDOW_TEXT, window=None, min_words=100) == []
+    assert len(split_windows(WINDOW_TEXT, window=8)) == 3
 
 
 @pytest.mark.parametrize(
@@ -422,13 +425,13 @@ def test_split_windows_of_exact_size():
     ],
 )
 def test_split_windows_counts(n_words, window, min_words, lengths):
-    windows = split_windows(" ".join(["a"] * n_words), window, min_words)
+    windows = split_windows(" ".join(["a"] * n_words), window=window, min_words=min_words)
     assert [len(chunk.split()) for chunk in windows] == lengths
 
 
 def test_split_windows_without_words():
-    assert split_windows("", 5) == []
-    assert split_windows("... !!!", 5) == []
+    assert split_windows("", window=5) == []
+    assert split_windows("... !!!", window=5) == []
 
 
 @pytest.mark.parametrize(
@@ -446,30 +449,33 @@ def test_split_windows_without_words():
     ],
 )
 def test_split_windows_marks_at_a_boundary(source, expected):
-    assert split_windows(source, 4, min_words=1) == expected
+    assert split_windows(source, window=4, min_words=1) == expected
 
 
 def test_split_windows_marks_of_a_language():
     low, high, dash = "„", "“", "—"
     source = f"one two three {low}four{high} five six"
-    assert split_windows(source, 4, min_words=1) == [
+    assert split_windows(source, window=4, min_words=1) == [
         f"one two three {low}four",
         f"{high} five six",
     ]
     symmetric = {'"', high, dash}
-    assert split_windows(source, 4, min_words=1, symmetric_marks=symmetric) == [
+    assert split_windows(source, window=4, min_words=1, symmetric_marks=symmetric) == [
         f"one two three {low}four{high}",
         "five six",
     ]
     source = f"one two three four{dash} five six"
-    assert split_windows(source, 4, min_words=1) == [f"one two three four{dash}", "five six"]
+    assert split_windows(source, window=4, min_words=1) == [
+        f"one two three four{dash}",
+        "five six",
+    ]
     inverted = "¿"
     source = f"one two three four {inverted}five six?"
-    assert split_windows(source, 4, min_words=1) == [
+    assert split_windows(source, window=4, min_words=1) == [
         f"one two three four {inverted}",
         "five six?",
     ]
-    assert split_windows(source, 4, min_words=1, opening_marks={inverted}) == [
+    assert split_windows(source, window=4, min_words=1, opening_marks={inverted}) == [
         "one two three four",
         f"{inverted}five six?",
     ]
@@ -482,8 +488,11 @@ def test_split_windows_with_a_tokenizer():
             yield start, start + len(word), word
             start += len(word) + 1
 
-    assert split_windows("a-b c-d e-f", 2, min_words=1) == ["a-b", "c-d", "e-f"]
-    assert split_windows("a-b c-d e-f", 2, min_words=1, tokenize=spaces) == ["a-b c-d", "e-f"]
+    assert split_windows("a-b c-d e-f", window=2, min_words=1) == ["a-b", "c-d", "e-f"]
+    assert split_windows("a-b c-d e-f", window=2, min_words=1, tokenize=spaces) == [
+        "a-b c-d",
+        "e-f",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -503,7 +512,7 @@ def test_split_windows_errors(kwargs, error, message):
 
 def test_split_windows_of_a_non_string():
     with pytest.raises(SourceTypeError, match=r"^A text string is expected, not list$"):
-        split_windows(["text"], 5)
+        split_windows(["text"], window=5)
 
 
 def test_sentence_rhythm():
@@ -537,16 +546,16 @@ def test_sentence_rhythm_errors(lengths):
 
 def test_split_windows_english_marks():
     left, right, dash = "“", "”", "—"
-    assert split_windows("one two three four 'five six' seven", 4, min_words=1) == [
+    assert split_windows("one two three four 'five six' seven", window=4, min_words=1) == [
         "one two three four",
         "'five six' seven",
     ]
     source = f"one two three {left}four!{right}{dash} five six"
-    assert split_windows(source, 4, min_words=1) == [
+    assert split_windows(source, window=4, min_words=1) == [
         f"one two three {left}four!{right}{dash}",
         "five six",
     ]
-    assert split_windows('one two three {four}" five six', 4, min_words=1) == [
+    assert split_windows('one two three {four}" five six', window=4, min_words=1) == [
         'one two three {four}"',
         "five six",
     ]
@@ -562,11 +571,13 @@ def test_split_windows_english_marks():
 )
 def test_split_windows_marks_errors(marks, error, message):
     with pytest.raises(error, match=message):
-        split_windows(WINDOW_TEXT, 5, opening_marks=marks)
+        split_windows(WINDOW_TEXT, window=5, opening_marks=marks)
 
 
 def test_split_windows_marks_as_a_string():
-    assert split_windows(WINDOW_TEXT, 5, opening_marks="(") == split_windows(WINDOW_TEXT, 5)
+    assert split_windows(WINDOW_TEXT, window=5, opening_marks="(") == split_windows(
+        WINDOW_TEXT, window=5
+    )
 
 
 def test_sentence_rhythm_of_bools_and_negative_lengths():
@@ -581,4 +592,4 @@ def test_sentence_rhythm_of_bools_and_negative_lengths():
 )
 def test_split_windows_checks_the_words_of_its_tokenizer(tokenize):
     with pytest.raises(SourceTypeError, match=r"^The tokenize must "):
-        split_windows("one two three", 2, tokenize=tokenize)
+        split_windows("one two three", window=2, tokenize=tokenize)

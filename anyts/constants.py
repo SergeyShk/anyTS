@@ -444,7 +444,6 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "feature_names": "The names of the features must be distinct",
         "feature_numeric": "The feature {name} must be numeric",
         "corpus_labels": "The names of the corpora must be two strings that give distinct columns",
-        "rng_type": "The random number generator must be a numpy Generator, not {type}",
         "values_type": "The {param} must be a flat list of numbers",
         "texts_values": "The texts must match the values one to one: {texts} texts, {values} values",
         "texts_labels": "The texts must be labels of one type",
@@ -537,7 +536,9 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
 )
 
 # Keys of MESSAGES the core no longer reads: the messages of a library may still hold them
-RETIRED_MESSAGES = frozenset(("hook_syllables", "removed_attribute", "removed_attribute_either"))
+RETIRED_MESSAGES = frozenset(
+    ("hook_syllables", "removed_attribute", "removed_attribute_either", "rng_type")
+)
 
 # Plot labels by the name of the visualizer; those with fields in braces are format
 # strings, and a language library passes its own over these

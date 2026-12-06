@@ -290,7 +290,7 @@ def test_by_parts_of_sentences():
 
 
 def test_by_parts_of_paragraphs_with_parameters():
-    parts = Vowels.by_parts(PARTS_TEXT, "paragraphs", complex_syl_factor=2)
+    parts = Vowels.by_parts(PARTS_TEXT, kind="paragraphs", complex_syl_factor=2)
     assert parts.index.name == "paragraph"
     assert parts["n_sents"].fillna(0).tolist() == [2, 1, 0, 1]
     assert (
@@ -305,7 +305,7 @@ LINES_TEXT = "The cat sleeps. A dog barks.\nA bird sings\nin the tree.\n\nThe en
 def test_by_parts_of_lines():
     """A line is the sentences between line breaks, a sentence over a line break in one of them,
     and the lines of a paragraph add up to it"""
-    lines = Vowels.by_parts(LINES_TEXT, "lines")
+    lines = Vowels.by_parts(LINES_TEXT, kind="lines")
     assert lines.index.name == "line"
     assert [LINES_TEXT[start:end] for start, end in lines[["start", "end"]].values] == [
         "The cat sleeps. A dog barks.",
@@ -313,7 +313,7 @@ def test_by_parts_of_lines():
         "The end.",
     ]
     assert lines["n_sents"].tolist() == [2, 1, 1]
-    paragraphs = Vowels.by_parts(LINES_TEXT, "paragraphs")
+    paragraphs = Vowels.by_parts(LINES_TEXT, kind="paragraphs")
     assert paragraphs["n_words"].tolist() == [lines["n_words"][:2].sum(), 2]
 
 
@@ -428,7 +428,7 @@ def test_by_parts_of_unadapted_readability():
     class Unadapted(UnadaptedReadabilityStats):
         basic_stats_class = Vowels
 
-    parts = Unadapted.by_parts(PARTS_TEXT, "paragraphs")
+    parts = Unadapted.by_parts(PARTS_TEXT, kind="paragraphs")
     assert parts["forcast"].notna().tolist() == [True, True, False, True]
     assert parts.loc[1, "forcast"] == Unadapted("A bird sings.").forcast
 
@@ -464,7 +464,7 @@ def test_by_parts_of_syntax():
 )
 def test_by_parts_kinds(cls, parts, message):
     with pytest.raises(ParameterError, match=message):
-        cls.by_parts(PARTS_TEXT, parts)
+        cls.by_parts(PARTS_TEXT, kind=parts)
 
 
 class Lengths(Stats):

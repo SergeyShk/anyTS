@@ -117,7 +117,7 @@ class Command:
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
-        check_messages(cls.texts, CLI_TEXTS, retired=())
+        check_messages(cls.texts, defaults=CLI_TEXTS, retired=())
         if cls.default_stats is not None:
             unknown = [name for name in cls.default_stats if name not in cls.stats_classes]
             if unknown:
@@ -126,7 +126,7 @@ class Command:
                     f"not {', '.join(unknown)}"
                 )
 
-    def parse(self, text: str) -> Document:
+    def parse(self, text: str, /) -> Document:
         """
         Getting the document of a text, once for all the classes
 
@@ -148,7 +148,7 @@ class Command:
 
         return to_document(text)
 
-    def compute(self, stats_class: type[Stats], document: Document) -> Stats:
+    def compute(self, stats_class: type[Stats], document: Document, /) -> Stats:
         """
         Getting the statistics of a class of a document or of its part
 
@@ -230,7 +230,7 @@ class Command:
         self.subcommands(commands)
         return parser
 
-    def arguments(self, parser: argparse.ArgumentParser, command: str) -> None:
+    def arguments(self, parser: argparse.ArgumentParser, command: str, /) -> None:
         """
         Adding the options of a library to a command
 
@@ -243,7 +243,7 @@ class Command:
             command (str): Name of the command: stats or report
         """
 
-    def subcommands(self, commands: argparse._SubParsersAction[Any]) -> None:
+    def subcommands(self, commands: argparse._SubParsersAction[Any], /) -> None:
         """
         Adding the commands of a library
 

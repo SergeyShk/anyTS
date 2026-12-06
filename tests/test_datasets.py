@@ -25,12 +25,12 @@ from anyts.exceptions import DataFileError, DownloadError, ParameterError, Sourc
 
 class IncompleteDataset(Dataset):
     def __init__(self, name, meta):
-        super().__init__(name, meta)
+        super().__init__(name, meta=meta)
 
 
 class MinimalDataset(Dataset):
     def __init__(self, name, meta=None):
-        super().__init__(name, meta)
+        super().__init__(name, meta=meta)
 
     def __iter__(self):
         return super().__iter__()
@@ -314,13 +314,13 @@ def test_extract_archive_traversal(tmp_path):
     with tarfile.open(archive, mode="w") as tar_file:
         tar_file.add(payload, arcname="../evil.txt")
     with pytest.raises(DataFileError):
-        extract_archive(archive, tmp_path / "out")
+        extract_archive(archive, extract_dir=tmp_path / "out")
     assert not (tmp_path / "evil.txt").exists()
     zipped = tmp_path / "evil.zip"
     with zipfile.ZipFile(zipped, "w") as zip_file:
         zip_file.writestr("../evil.txt", "evil")
     with pytest.raises(DataFileError, match="outside the directory"):
-        extract_archive(zipped, tmp_path / "zip_out")
+        extract_archive(zipped, extract_dir=tmp_path / "zip_out")
     assert not (tmp_path / "evil.txt").exists()
     assert not (tmp_path / "zip_out" / "evil.txt").exists()
     broken = tmp_path / "broken.zip"
@@ -328,7 +328,7 @@ def test_extract_archive_traversal(tmp_path):
         zip_file.writestr("good.txt", "good")
     broken.write_bytes(b"\x00" * 4 + broken.read_bytes()[4:])
     with pytest.raises(DataFileError, match=r"^Cannot extract the archive"):
-        extract_archive(broken, tmp_path / "broken_out")
+        extract_archive(broken, extract_dir=tmp_path / "broken_out")
 
 
 def _tar(path: Path, members: dict[str, str]) -> bytes:
@@ -386,20 +386,20 @@ def test_extract_archive_mkdir_error(tar_archive):
     blocker = tar_archive.parent / "file"
     blocker.write_text("not a directory", encoding="utf-8")
     with pytest.raises(DataFileError, match=r"^Cannot create the directory"):
-        extract_archive(tar_archive, blocker / "out")
+        extract_archive(tar_archive, extract_dir=blocker / "out")
 
 
 def test_extract_archive_single_file(tmp_path):
     nested = tmp_path / "nested.zip"
     with zipfile.ZipFile(nested, "w") as zip_file:
         zip_file.writestr("corpus-abc/corpus.xml", "<items />")
-    extracted = Path(extract_archive(nested, tmp_path))
+    extracted = Path(extract_archive(nested, extract_dir=tmp_path))
     assert extracted == tmp_path / "nested"
     assert (extracted / "corpus.xml").read_text() == "<items />"
     flat = tmp_path / "flat.zip"
     with zipfile.ZipFile(flat, "w") as zip_file:
         zip_file.writestr("corpus.xml", "<items />")
-    assert extract_archive(flat, tmp_path / "flat") == str(tmp_path / "flat")
+    assert extract_archive(flat, extract_dir=tmp_path / "flat") == str(tmp_path / "flat")
     assert (tmp_path / "flat" / "corpus.xml").read_text() == "<items />"
 
 
@@ -409,7 +409,7 @@ def test_extract_archive_nested_root(tmp_path, root):
     archive = tmp_path / "corpus_v1.tar.xz"
     _tar(archive, {f"{root}/texts/a.txt": "a", f"{root}/texts/b.txt": "b"})
     out = tmp_path / "out"
-    assert extract_archive(archive, out) == str(out / "corpus_v1")
+    assert extract_archive(archive, extract_dir=out) == str(out / "corpus_v1")
     assert sorted(path.relative_to(out).as_posix() for path in out.rglob("*")) == [
         "corpus_v1",
         "corpus_v1/texts",
@@ -424,12 +424,12 @@ def test_extract_archive_replaces_an_earlier_extraction(tmp_path):
     out = tmp_path / "out"
     (out / "corpus_v1").mkdir(parents=True)
     (out / "corpus_v1" / "stale.txt").write_text("stale", encoding="utf-8")
-    extract_archive(archive, out)
+    extract_archive(archive, extract_dir=out)
     assert sorted(path.name for path in (out / "corpus_v1").iterdir()) == ["a.txt"]
     # A file in the place of the directory is replaced too
     (out / "corpus_v1").rename(out / "moved")
     (out / "corpus_v1").write_text("file", encoding="utf-8")
-    assert Path(extract_archive(archive, out)).joinpath("a.txt").is_file()
+    assert Path(extract_archive(archive, extract_dir=out)).joinpath("a.txt").is_file()
 
 
 def test_extract_archive_flat_merges_into_the_directory(tmp_path):
@@ -442,7 +442,7 @@ def test_extract_archive_flat_merges_into_the_directory(tmp_path):
     (out / "texts").mkdir(parents=True)
     (out / "a.txt").write_text("old", encoding="utf-8")
     (out / "texts" / "mine.txt").write_text("mine", encoding="utf-8")
-    assert extract_archive(archive, out) == str(out)
+    assert extract_archive(archive, extract_dir=out) == str(out)
     files = {path.relative_to(out).as_posix(): path.read_text() for path in out.rglob("*.txt")}
     assert files == {"a.txt": "new", "texts/b.txt": "new", "texts/mine.txt": "mine"}
     assert (out / "empty").is_dir()
@@ -467,7 +467,7 @@ def test_extract_archive_flat_keeps_the_other_kind(tmp_path, members, existing):
     if existing != "README":
         (out / "README").write_text("old", encoding="utf-8")
     with pytest.raises(DataFileError, match=r"would put a (file|directory) in the place of"):
-        extract_archive(archive, out)
+        extract_archive(archive, extract_dir=out)
     assert (out / existing).read_text(encoding="utf-8") == "mine"
     if existing != "README":
         assert (out / "README").read_text(encoding="utf-8") == "old"
@@ -497,7 +497,7 @@ def test_extract_archive_refused_leaves_nothing(tmp_path):
         _tar_member(tar_file, "../evil.txt")
     out = tmp_path / "out"
     with pytest.raises(DataFileError, match="outside the directory or links"):
-        extract_archive(archive, out)
+        extract_archive(archive, extract_dir=out)
     assert list(out.iterdir()) == []
 
 
@@ -506,7 +506,7 @@ def test_extract_archive_same_root(tmp_path):
     with zipfile.ZipFile(path, mode="w") as archive:
         archive.writestr("words/a/first", "the\n")
         archive.writestr("words/b/second", "of\n")
-    assert extract_archive(path, tmp_path / "out") == str(tmp_path / "out" / "words")
+    assert extract_archive(path, extract_dir=tmp_path / "out") == str(tmp_path / "out" / "words")
 
 
 def test_extract_archive_dotted_names(tmp_path):
@@ -515,7 +515,7 @@ def test_extract_archive_dotted_names(tmp_path):
         zip_file.writestr("dotted-abc/README.md", "readme")
         zip_file.writestr("dotted-abc/a/What....txt", "text")
         zip_file.writestr("dotted-abc/a/normal.txt", "text")
-    extracted = Path(extract_archive(archive, tmp_path))
+    extracted = Path(extract_archive(archive, extract_dir=tmp_path))
     assert extracted == tmp_path / "dotted"
     assert sorted(path.name for path in extracted.joinpath("a").iterdir()) == [
         "What....txt",
@@ -528,18 +528,18 @@ def test_extract_archive_empty(tmp_path):
     with tarfile.open(empty_tar, mode="w:xz"):
         pass
     with pytest.raises(DataFileError, match="has no files"):
-        extract_archive(empty_tar, tmp_path / "tar_out")
+        extract_archive(empty_tar, extract_dir=tmp_path / "tar_out")
     empty_zip = tmp_path / "empty.zip"
     with zipfile.ZipFile(empty_zip, "w"):
         pass
     with pytest.raises(DataFileError, match="has no files"):
-        extract_archive(empty_zip, tmp_path / "zip_out")
+        extract_archive(empty_zip, extract_dir=tmp_path / "zip_out")
 
 
 def test_extract_archive_without_the_data_filter(tar_archive, tmp_path, monkeypatch):
     # Python 3.11 before 3.11.4 has no filter: the members are checked by hand
     monkeypatch.setattr(datasets, "_TAR_DATA_FILTER", False)
-    extracted = extract_archive(tar_archive, tmp_path / "out")
+    extracted = extract_archive(tar_archive, extract_dir=tmp_path / "out")
     assert (Path(extracted) / "prose" / "a.txt").read_text(encoding="utf-8") == "text"
     payload = tmp_path / "payload.txt"
     payload.write_text("evil", encoding="utf-8")
@@ -547,7 +547,7 @@ def test_extract_archive_without_the_data_filter(tar_archive, tmp_path, monkeypa
     with tarfile.open(outside, mode="w") as tar_file:
         tar_file.add(payload, arcname="../evil.txt")
     with pytest.raises(DataFileError, match="outside"):
-        extract_archive(outside, tmp_path / "outside_out")
+        extract_archive(outside, extract_dir=tmp_path / "outside_out")
     assert not (tmp_path / "evil.txt").exists()
     linked = tmp_path / "linked.tar"
     with tarfile.open(linked, mode="w") as tar_file:
@@ -556,7 +556,7 @@ def test_extract_archive_without_the_data_filter(tar_archive, tmp_path, monkeypa
         link.linkname = "/etc/passwd"
         tar_file.addfile(link)
     with pytest.raises(DataFileError, match="links"):
-        extract_archive(linked, tmp_path / "linked_out")
+        extract_archive(linked, extract_dir=tmp_path / "linked_out")
     assert not (tmp_path / "linked_out" / "corpus" / "link").exists()
 
 
@@ -598,7 +598,7 @@ def test_extract_archive_absolute_member(tmp_path, monkeypatch, data_filter):
     with tarfile.open(archive, mode="w") as tar_file:
         _tar_member(tar_file, (victim / "a.txt").as_posix())
     with pytest.raises(DataFileError, match="outside the directory or links"):
-        extract_archive(archive, tmp_path / "out")
+        extract_archive(archive, extract_dir=tmp_path / "out")
     assert (victim / "mine.txt").read_text(encoding="utf-8") == "mine"
     assert not (victim / "a.txt").exists()
 
@@ -609,7 +609,7 @@ def test_extract_archive_absolute_zip_member(tmp_path, name):
     with zipfile.ZipFile(archive, "w") as zip_file:
         zip_file.writestr(name, "text")
     with pytest.raises(DataFileError, match="outside the directory or links"):
-        extract_archive(archive, tmp_path / "out")
+        extract_archive(archive, extract_dir=tmp_path / "out")
 
 
 @pytest.mark.parametrize("data_filter", [True, False])
@@ -626,7 +626,7 @@ def test_extract_archive_refuses_inner_links(tmp_path, monkeypatch, data_filter)
             link.linkname = "a.txt" if kind == tarfile.SYMTYPE else "corpus/a.txt"
             tar_file.addfile(link)
         with pytest.raises(DataFileError, match="outside the directory or links"):
-            extract_archive(archive, tmp_path / "out")
+            extract_archive(archive, extract_dir=tmp_path / "out")
         assert not (tmp_path / "out" / "corpus" / "link.txt").exists()
 
 
@@ -639,7 +639,7 @@ def test_extract_archive_tar_ending_with_a_zip(tmp_path):
         _tar_member(tar_file, "corpus_v1/a.txt")
         _tar_member(tar_file, "corpus_v1/extra.zip", inner.getvalue())
     assert zipfile.is_zipfile(archive)
-    extracted = Path(extract_archive(archive, tmp_path / "out"))
+    extracted = Path(extract_archive(archive, extract_dir=tmp_path / "out"))
     assert sorted(path.name for path in extracted.iterdir()) == ["a.txt", "extra.zip"]
 
 
@@ -686,7 +686,7 @@ def test_replace_errors(tmp_path, monkeypatch):
 
     monkeypatch.setattr(datasets, "_replace", failing)
     with pytest.raises(DataFileError, match=r"^Cannot extract the archive"):
-        extract_archive(archive, tmp_path / "out")
+        extract_archive(archive, extract_dir=tmp_path / "out")
     assert list((tmp_path / "out").iterdir()) == []
 
 
@@ -764,7 +764,7 @@ def _fetch(filepath, checksum, force=False, missing=None, **kwargs):
     if missing is None:
         missing = not (root / "a.txt").is_file() or not (root / "b" / "c.txt").is_file()
     fetch_archive(
-        "https://example.com/corpus_v1.tar.xz", filepath, checksum, missing, force, **kwargs
+        "https://example.com/corpus_v1.tar.xz", filepath, checksum, missing, force=force, **kwargs
     )
     return root
 
@@ -910,4 +910,4 @@ def test_fetch_archive_interrupted_extraction(remote, monkeypatch):
 
 def test_substring_filter_checks_the_folding():
     with pytest.raises(SourceTypeError, match=r"^The fold must be callable, not str$"):
-        substring_filter("author", "galdos", "lower")
+        substring_filter("author", "galdos", fold="lower")

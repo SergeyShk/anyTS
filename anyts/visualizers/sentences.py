@@ -28,13 +28,13 @@ if TYPE_CHECKING:
 
 def sentence_lengths_plot(
     source: str | Document | Iterable[int],
+    *,
     window: int = 10,
     inset: bool = True,
     ax: Axes | None = None,
     labels: Mapping[str, str] | None = None,
     sents_extractor: SentsExtractor | None = None,
     words_extractor: WordsExtractor | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> Axes:
     """
@@ -75,7 +75,9 @@ def sentence_lengths_plot(
     check_integer(window, "window", message=messages["integer_param"])
     if window < 1:
         raise ParameterError(messages["positive_param"].format(param="window"))
-    lengths = sentence_lengths(source, sents_extractor, words_extractor, messages=messages)
+    lengths = sentence_lengths(
+        source, sents_extractor=sents_extractor, words_extractor=words_extractor, messages=messages
+    )
     if not lengths:
         raise SourceError(messages["no_sentences"])
     check_axes(ax, messages)
@@ -112,9 +114,9 @@ def sentence_lengths_plot(
 
 def sentence_lengths(
     source: str | Document | Iterable[int],
+    *,
     sents_extractor: SentsExtractor | None = None,
     words_extractor: WordsExtractor | None = None,
-    *,
     messages: Mapping[str, str] | None = None,
 ) -> list[int]:
     """

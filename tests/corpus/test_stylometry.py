@@ -236,7 +236,7 @@ def naive_rolling_delta(reference, text, window, step, n_mfw, variant, culling=0
     pooled = {
         f"{name}{i}": units for name, chunks in parts.items() for i, units in enumerate(chunks)
     }
-    table = frequency_table(pooled, n_mfw, culling)
+    table = frequency_table(pooled, n_mfw=n_mfw, culling=culling)
     mean, deviation = table.mean(), table.std()
 
     def scaled(units):
@@ -267,7 +267,9 @@ def test_rolling_delta():
     text = corpus["A"] + corpus["B"]
     for variant in DELTA_VARIANTS:
         for window, step, culling in ((8, 3, 0.0), (6, 6, 0.0), (8, 1, 0.5)):
-            distances = rolling_delta(corpus, text, window, step, 6, variant, culling)
+            distances = rolling_delta(
+                corpus, text, window=window, step=step, n_mfw=6, variant=variant, culling=culling
+            )
             expected = naive_rolling_delta(corpus, text, window, step, 6, variant, culling)
             assert np.allclose(distances.to_numpy(), expected)
     distances = rolling_delta(corpus, text, window=8, step=3, n_mfw=6)
@@ -297,38 +299,50 @@ def test_rolling_delta_with_statistics():
     assert np.allclose(alone["A"] + alone["B"], 2)
     # Statistics of other texts free them, and allow a single reference
     other = {name: units[::-1] for name, units in corpus.items()}
-    scaled = rolling_delta(two, text, 8, 2, None, "cosine", statistics={**corpus, **other})
+    scaled = rolling_delta(
+        two, text, window=8, step=2, n_mfw=None, variant="cosine", statistics={**corpus, **other}
+    )
     assert not np.allclose(scaled["A"] + scaled["B"], 2)
-    single = rolling_delta({"A": corpus["A"]}, text, 8, 2, None, "cosine", statistics=corpus)
+    single = rolling_delta(
+        {"A": corpus["A"]}, text, window=8, step=2, n_mfw=None, variant="cosine", statistics=corpus
+    )
     assert list(single.columns) == ["A"] and np.isfinite(single.to_numpy()).all()
     # The statistics of the references themselves give the same distances
     for variant in DELTA_VARIANTS:
         assert np.allclose(
-            rolling_delta(two, text, 8, 2, 6, variant, statistics=two),
-            rolling_delta(two, text, 8, 2, 6, variant),
+            rolling_delta(two, text, window=8, step=2, n_mfw=6, variant=variant, statistics=two),
+            rolling_delta(two, text, window=8, step=2, n_mfw=6, variant=variant),
         )
     with pytest.raises(
         SourceError, match=r"^One of the statistics texts is shorter than a window$"
     ):
-        rolling_delta(two, text, 8, 2, statistics={"S": corpus["A"][:7]})
+        rolling_delta(two, text, window=8, step=2, statistics={"S": corpus["A"][:7]})
     with pytest.raises(SourceError, match=r"at least three windows$"):
-        rolling_delta(two, text, 8, 8, statistics={"S": corpus["A"][:16]})
+        rolling_delta(two, text, window=8, step=8, statistics={"S": corpus["A"][:16]})
     with pytest.raises(SourceTypeError, match="must be a mapping"):
-        rolling_delta(two, text, 8, 2, statistics=[corpus["A"]])
+        rolling_delta(two, text, window=8, step=2, statistics=[corpus["A"]])
     # A unit only in the rest of a reference shorter than a window is in no window
-    tail = rolling_delta({"A": [*text[:16], "zz"], "B": text[16:32]}, text, 8, 8, None)
-    assert tail.equals(rolling_delta({"A": text[:16], "B": text[16:32]}, text, 8, 8, None))
+    tail = rolling_delta(
+        {"A": [*text[:16], "zz"], "B": text[16:32]}, text, window=8, step=8, n_mfw=None
+    )
+    assert tail.equals(
+        rolling_delta({"A": text[:16], "B": text[16:32]}, text, window=8, step=8, n_mfw=None)
+    )
     # No unit in every window
     with pytest.raises(SourceError, match=r"^No unit is left after culling$"):
         rolling_delta(
-            {"A": list("abcdefgh"), "B": list("ijklmnop")}, list("abcd"), 4, 4, culling=1.0
+            {"A": list("abcdefgh"), "B": list("ijklmnop")},
+            list("abcd"),
+            window=4,
+            step=4,
+            culling=1.0,
         )
 
 
 def test_rolling_delta_errors():
     text = corpus["A"]
     with pytest.raises(ParameterError, match=r"^Unknown variant of Delta: manhattan$"):
-        rolling_delta(corpus, text, 8, 3, variant="manhattan")
+        rolling_delta(corpus, text, window=8, step=3, variant="manhattan")
     for window, step, message in (
         (0, 1, r"^The window must be greater than 0$"),
         (8, 0, r"^The step must be greater than 0$"),
@@ -337,7 +351,7 @@ def test_rolling_delta_errors():
         (8, 9, r"^The step must not exceed the size of a window$"),
     ):
         with pytest.raises(ParameterError, match=message):
-            rolling_delta(corpus, text, window, step)
+            rolling_delta(corpus, text, window=window, step=step)
     two = {"A": text[:8], "B": text[8:16]}
     for reference, units, message in (
         ({}, text, r"^There are no reference texts$"),
@@ -349,13 +363,13 @@ def test_rolling_delta_errors():
         (two, text, r"at least three windows$"),
     ):
         with pytest.raises(SourceError, match=message):
-            rolling_delta(reference, units, 8, 8)
+            rolling_delta(reference, units, window=8, step=8)
     # A reference text and the text of exactly one window are enough
-    assert rolling_delta({**two, "C": text[2:10]}, text[:8], 8, 8).shape == (1, 3)
+    assert rolling_delta({**two, "C": text[2:10]}, text[:8], window=8, step=8).shape == (1, 3)
     with pytest.raises(SourceTypeError, match="must be a mapping of the names of the texts"):
-        rolling_delta(list(corpus.values()), text, 8, 3)
+        rolling_delta(list(corpus.values()), text, window=8, step=3)
     with pytest.raises(SourceTypeError):
-        rolling_delta(corpus, texts["A"], 8, 3)
+        rolling_delta(corpus, texts["A"], window=8, step=3)
 
 
 def test_zeta():
@@ -370,11 +384,13 @@ def test_zeta():
     assert zeta(corpus["A"], corpus["B"], segment_size=100)[0].zeta == 1.0
     # Four segments of A with gato in two, three of C with it in one
     several = zeta([corpus["A"], corpus["C"]], [corpus["B"]], segment_size=5)
-    assert next(score for score in several if score.word == "acab").dp_target == 3 / 7
+    assert next(score for score in several if score.word == "acab").share_target == 3 / 7
     assert zeta([corpus["A"], []], corpus["B"], segment_size=5) == scores
-    assert zeta(["a"] * 2500, ["b"] * 100, segment_size=1000)[0].dp_target == 1.0
+    assert zeta(["a"] * 2500, ["b"] * 100, segment_size=1000)[0].share_target == 1.0
     scores = zeta(["a"] * 2500 + ["b"], ["b"] * 100, segment_size=1000)
-    assert next(score for score in scores if score.word == "b").dp_target == pytest.approx(1 / 3)
+    assert next(score for score in scores if score.word == "b").share_target == pytest.approx(
+        1 / 3
+    )
 
 
 def test_zeta_errors():
@@ -423,10 +439,10 @@ def test_zeta_segments():
     pd.testing.assert_frame_equal(same, segments)
     # One marker: the mean share over the segments is its share of the segments in zeta
     acab = next(score for score in scores if score.word == "acab")
-    alone = zeta_segments({"A": corpus["A"], "B": corpus["B"]}, ["acab"], ["acab"], 5)
+    alone = zeta_segments({"A": corpus["A"], "B": corpus["B"]}, ["acab"], ["acab"], segment_size=5)
     assert alone.groupby("corpus")["preferred"].mean().to_dict() == {
-        "A": acab.dp_target,
-        "B": acab.dp_comparison,
+        "A": acab.share_target,
+        "B": acab.share_comparison,
     }
 
 
@@ -506,7 +522,7 @@ def test_arrays_of_words(container):
     assert zeta(dict(enumerate(words)).values(), ["d"]) == zeta(words, ["d"])
     expected = zeta_segments({"A": words}, ["a"], ["d"], segment_size=2)
     pd.testing.assert_frame_equal(
-        zeta_segments({"A": container(words)}, ["a"], ["d"], 2), expected
+        zeta_segments({"A": container(words)}, ["a"], ["d"], segment_size=2), expected
     )
     reference = {"A": words * 2, "B": words[::-1] * 2, "C": ["c", *words, "c"]}
     expected = rolling_delta(reference, words * 2, window=4, step=2, n_mfw=3)

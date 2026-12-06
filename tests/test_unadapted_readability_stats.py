@@ -116,7 +116,7 @@ def test_linsear_write_above_and_below_20():
 @pytest.mark.parametrize("variant", [0, 5, 1.5, "1"])
 def test_wiener_variants(variant):
     with pytest.raises(ParameterError):
-        calc_wiener_sachtextformel(20, 30, 50, 100, 8, variant)
+        calc_wiener_sachtextformel(20, 30, 50, 100, 8, variant=variant)
 
 
 @pytest.mark.parametrize(

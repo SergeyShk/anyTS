@@ -143,7 +143,7 @@ def is_punctuation(token: str) -> bool:
     return all(unicodedata.category(char) in _PUNCTUATION_CATEGORIES for char in token)
 
 
-def is_number(word: str, pattern: Pattern[str] = NUMBER_PATTERN) -> bool:
+def is_number(word: str, *, pattern: Pattern[str] = NUMBER_PATTERN) -> bool:
     """
     Checking whether a word is a number
 
@@ -298,7 +298,7 @@ def _is_quote(char: str) -> bool:
 
 
 def find_paragraph_starts(
-    text: str, words: Sequence[str], blank_lines: bool = False
+    text: str, words: Sequence[str], *, blank_lines: bool = False
 ) -> frozenset[int]:
     """
     Finding the words of a text that start a paragraph
@@ -327,7 +327,8 @@ def find_paragraph_starts(
         >>> from anyts.utils import find_paragraph_starts
         >>> text = "It rains.\\nWe stay\\nhome.\\n\\nIt stops."
         >>> words = ["It", "rains", "We", "stay", "home", "It", "stops"]
-        >>> sorted(find_paragraph_starts(text, words)), sorted(find_paragraph_starts(text, words, True))
+        >>> starts = find_paragraph_starts(text, words)
+        >>> sorted(starts), sorted(find_paragraph_starts(text, words, blank_lines=True))
         ([2, 4, 5], [5])
     """
     check_word(text, "text")
@@ -361,7 +362,7 @@ def in_order(words: Collection[str]) -> tuple[str, ...]:
 
 
 def find_phrases(
-    words: Sequence[str], phrases: Collection[str], normalize: Callable[[str], str] = fold_form
+    words: Sequence[str], phrases: Collection[str], *, normalize: Callable[[str], str] = fold_form
 ) -> list[tuple[int, int]]:
     """
     Finding phrases in a sequence of words
@@ -592,7 +593,7 @@ def is_infinitive(word: TreeWord) -> bool:
 _is_infinitive = unchecked(is_infinitive)
 
 
-def safe_divide(num: float | int, den: float | int, default: float | int = 0) -> float:
+def safe_divide(num: float | int, den: float | int, *, default: float | int = 0) -> float:
     """
     Dividing two numbers safely
 
@@ -609,7 +610,7 @@ def safe_divide(num: float | int, den: float | int, default: float | int = 0) ->
     return num / den
 
 
-def safe_mean(values: Iterable[float], default: float = math.nan) -> float:
+def safe_mean(values: Iterable[float], *, default: float = math.nan) -> float:
     """
     Computing the mean of numbers safely
 
@@ -657,7 +658,7 @@ def shannon_entropy(counts: Mapping[Any, int]) -> float:
 
 
 def check_sequence(
-    value: object, what: str = "words", ordered: bool = True, *, message: str | None = None
+    value: object, what: str = "words", *, ordered: bool = True, message: str | None = None
 ) -> None:
     """
     Checking that an argument is a sequence and not a text or an iterator
@@ -724,8 +725,8 @@ def _sliceable(values: Any) -> Any:
 def check_words(
     value: Iterable[object],
     what: str = "words",
-    ordered: bool = True,
     *,
+    ordered: bool = True,
     message: str | None = None,
 ) -> None:
     """
@@ -750,7 +751,7 @@ def check_words(
         ...
         anyts.exceptions.SourceTypeError: The words must be strings, not int
     """
-    check_sequence(value, what, ordered, message=message)
+    check_sequence(value, what, ordered=ordered, message=message)
     if not all(map(isinstance, value, repeat(str))):
         kind = type(next(item for item in value if not isinstance(item, str))).__name__
         raise SourceTypeError(
@@ -1086,6 +1087,7 @@ def _format_fields(label: str) -> set[str]:
 
 def check_messages(
     messages: object,
+    *,
     defaults: Mapping[str, str] = MESSAGES,
     retired: Collection[str] = RETIRED_MESSAGES,
 ) -> None:
@@ -1331,9 +1333,9 @@ def _check_word_list(
     parameter or, with text, of one of its texts"""
     message = messages["text_words" if text else "words_param"]
     if items:
-        check_words(value, what, ordered, message=message)  # type: ignore[arg-type]
+        check_words(value, what, ordered=ordered, message=message)  # type: ignore[arg-type]
     else:
-        check_sequence(value, what, ordered, message=message)
+        check_sequence(value, what, ordered=ordered, message=message)
 
 
 def _check_corpus_words(words: Iterable[object], what: str, messages: Mapping[str, str]) -> None:

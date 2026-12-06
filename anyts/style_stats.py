@@ -156,6 +156,7 @@ class StyleStats(Stats):
     def __init__(
         self,
         source: str | Document,
+        *,
         words_extractor: WordsExtractor | None = None,
         stopwords: Collection[str] | None = None,
         top_n: int = NAUSEA_TOP_N,
@@ -188,7 +189,7 @@ class StyleStats(Stats):
         if cliches is not None:
             self.cliches_list = in_order(cliches)
 
-    def normalize(self, word: str) -> str:
+    def normalize(self, word: str, /) -> str:
         """
         Getting the normalized form of a word or a phrase
 
@@ -205,7 +206,7 @@ class StyleStats(Stats):
         """
         return fold_form(word)
 
-    def doc_words(self, document: Document) -> tuple[str, ...]:
+    def doc_words(self, document: Document, /) -> tuple[str, ...]:
         """
         Getting the words of a document folded by fold_form
 
@@ -221,7 +222,7 @@ class StyleStats(Stats):
         """
         return tuple(fold_form(word) for word in document_words(document))
 
-    def doc_flags(self, document: Document) -> WordFlags:
+    def doc_flags(self, document: Document, /) -> WordFlags:
         """
         Getting the flags of the words of a document
 
@@ -237,7 +238,7 @@ class StyleStats(Stats):
         """
         return WordFlags()
 
-    def is_stopword(self, word: str) -> bool:
+    def is_stopword(self, word: str, /) -> bool:
         """
         Checking whether a word is a stopword of the academic nausea
 
@@ -253,7 +254,7 @@ class StyleStats(Stats):
         """
         return False
 
-    def is_water_word(self, word: str) -> bool:
+    def is_water_word(self, word: str, /) -> bool:
         """
         Checking whether a word is water
 
@@ -268,7 +269,7 @@ class StyleStats(Stats):
         """
         return self.is_stopword(word)
 
-    def is_parenthetical(self, word: str) -> bool:
+    def is_parenthetical(self, word: str, /) -> bool:
         """
         Checking whether a word is a parenthetical expression by itself
 
@@ -284,7 +285,7 @@ class StyleStats(Stats):
         """
         return False
 
-    def expand_phrases(self, text: Sequence[str], phrases: Collection[str]) -> dict[str, str]:
+    def expand_phrases(self, text: Sequence[str], phrases: Collection[str], /) -> dict[str, str]:
         """
         Spelling out phrases in the forms of a text
 
@@ -301,7 +302,7 @@ class StyleStats(Stats):
         """
         return {phrase: phrase for phrase in in_order(phrases)}
 
-    def is_phrase_match(self, text: Sequence[str], phrase: str, start: int, end: int) -> bool:
+    def is_phrase_match(self, text: Sequence[str], phrase: str, start: int, end: int, /) -> bool:
         """
         Checking whether an occurrence of a phrase counts in its context
 
@@ -334,7 +335,7 @@ class StyleStats(Stats):
         """
         return []
 
-    def is_verbal_noun(self, lemma: str) -> bool:
+    def is_verbal_noun(self, lemma: str, /) -> bool:
         """
         Checking whether the lemma of a noun is a verbal noun
 
@@ -366,8 +367,8 @@ class StyleStats(Stats):
     def academic_nausea(self) -> float:
         return calc_academic_nausea(
             self.words,
-            self.top_n,
-            self.nausea_stopwords,
+            top_n=self.top_n,
+            stopwords=self.nausea_stopwords,
             is_stopword=self.is_stopword,
             flags=self._word_flags.stopword,
             normalize=self.normalize,
@@ -378,7 +379,7 @@ class StyleStats(Stats):
     def water(self) -> float:
         return calc_water(
             self.words,
-            self.stopwords,
+            stopwords=self.stopwords,
             is_water_word=self.is_water_word,
             flags=self._word_flags.water,
             normalize=self.normalize,
@@ -390,13 +391,13 @@ class StyleStats(Stats):
 
     @property
     def zipf_naturalness(self) -> float:
-        return calc_zipf_naturalness(self.words, self.top_n, messages=self.messages)
+        return calc_zipf_naturalness(self.words, top_n=self.top_n, messages=self.messages)
 
     @property
     def verbal_nouns(self) -> float:
         nouns = self.nouns()
         verbal = sum(1 for _, lemma in nouns if self.is_verbal_noun(lemma))
-        return safe_divide(verbal, len(nouns), nan) * 100
+        return safe_divide(verbal, len(nouns), default=nan) * 100
 
     @property
     def compound_prepositions(self) -> float:
@@ -406,7 +407,7 @@ class StyleStats(Stats):
     def parentheticals(self) -> float:
         return calc_parentheticals(
             self.forms,
-            self.parentheticals_list,
+            phrases=self.parentheticals_list,
             is_parenthetical=self.is_parenthetical,
             flags=self._flags.parenthetical,
             expand=self.expand_phrases,
@@ -443,7 +444,7 @@ class StyleStats(Stats):
             SourceTypeError: If a keyword is not a string
         """
         check_words(keywords, "keywords", ordered=False, message=self.messages["words_param"])
-        return calc_keyword_density(self.words, keywords, self.normalize)
+        return calc_keyword_density(self.words, keywords, normalize=self.normalize)
 
     def nausea_words(self) -> dict[str, int]:
         """
@@ -455,8 +456,8 @@ class StyleStats(Stats):
         """
         return find_nausea_words(
             self.words,
-            self.top_n,
-            self.nausea_stopwords,
+            top_n=self.top_n,
+            stopwords=self.nausea_stopwords,
             is_stopword=self.is_stopword,
             flags=self._word_flags.stopword,
             normalize=self.normalize,
@@ -481,7 +482,7 @@ class StyleStats(Stats):
             "compound_prepositions": self._phrase_spans(self.compound_prepositions_list),
             "parentheticals": find_parentheticals(
                 forms,
-                self.parentheticals_list,
+                phrases=self.parentheticals_list,
                 is_parenthetical=self.is_parenthetical,
                 flags=self._flags.parenthetical,
                 expand=self.expand_phrases,
@@ -528,9 +529,9 @@ def calc_classic_nausea(text: Sequence[str]) -> float:
 
 def find_nausea_words(
     text: Sequence[str],
+    *,
     top_n: int = NAUSEA_TOP_N,
     stopwords: Collection[str] | None = None,
-    *,
     is_stopword: Callable[[str], bool] | None = None,
     flags: Sequence[bool] | None = None,
     normalize: Callable[[str], str] = fold_form,
@@ -614,9 +615,9 @@ def _stop_flags(
 
 def calc_academic_nausea(
     text: Sequence[str],
+    *,
     top_n: int = NAUSEA_TOP_N,
     stopwords: Collection[str] | None = None,
-    *,
     is_stopword: Callable[[str], bool] | None = None,
     flags: Sequence[bool] | None = None,
     normalize: Callable[[str], str] = fold_form,
@@ -653,8 +654,8 @@ def calc_academic_nausea(
     messages = _messages(messages)
     found = find_nausea_words(
         text,
-        top_n,
-        stopwords,
+        top_n=top_n,
+        stopwords=stopwords,
         is_stopword=is_stopword,
         flags=flags,
         normalize=normalize,
@@ -665,8 +666,8 @@ def calc_academic_nausea(
 
 def calc_water(
     text: Sequence[str],
-    stopwords: Collection[str] | None = None,
     *,
+    stopwords: Collection[str] | None = None,
     is_water_word: Callable[[str], bool] | None = None,
     flags: Sequence[bool] | None = None,
     normalize: Callable[[str], str] = fold_form,
@@ -725,7 +726,7 @@ def calc_spam(text: Sequence[str]) -> float:
 
 
 def calc_zipf_naturalness(
-    text: Sequence[str], top_n: int = NAUSEA_TOP_N, *, messages: Mapping[str, str] = MESSAGES
+    text: Sequence[str], *, top_n: int = NAUSEA_TOP_N, messages: Mapping[str, str] = MESSAGES
 ) -> float:
     """
     Computing the naturalness of a text by Zipf's law
@@ -771,7 +772,7 @@ def calc_zipf_naturalness(
 
 
 def calc_keyword_density(
-    text: Sequence[str], keywords: Collection[str], normalize: Callable[[str], str] = fold_form
+    text: Sequence[str], keywords: Collection[str], *, normalize: Callable[[str], str] = fold_form
 ) -> dict[str, float]:
     """
     Computing the density of keywords
@@ -860,7 +861,7 @@ def calc_phrase_density(
         check_callable(expand, "expansion of the phrases")
     if is_match is None:
         variants: Collection[str] = expand(text, phrases) if expand is not None else phrases
-        return safe_divide(len(find_phrases(text, variants, normalize)), len(text)) * 100
+        return safe_divide(len(find_phrases(text, variants, normalize=normalize)), len(text)) * 100
     check_callable(normalize, "normalization")
     check_callable(is_match, "check of an occurrence")
     pairs = expand(text, phrases) if expand is not None else {p: p for p in in_order(phrases)}
@@ -877,15 +878,15 @@ def _matched_phrases(
     by_words = {tuple(normalize(variant).split()): phrase for variant, phrase in variants.items()}
     return [
         (start, end)
-        for start, end in find_phrases(text, variants, normalize)
+        for start, end in find_phrases(text, variants, normalize=normalize)
         if is_match(text, by_words[tuple(map(normalize, text[start:end]))], start, end)
     ]
 
 
 def find_parentheticals(
     text: Sequence[str],
-    phrases: Collection[str] = (),
     *,
+    phrases: Collection[str] = (),
     is_parenthetical: Callable[[str], bool] | None = None,
     flags: Sequence[bool] | None = None,
     expand: Expander | None = None,
@@ -923,7 +924,9 @@ def find_parentheticals(
     Example:
         >>> from anyts.style_stats import find_parentheticals
         >>> find_parentheticals(
-        ...     "in fact it is surely true".split(), ["in fact"], is_parenthetical={"surely"}.__contains__
+        ...     "in fact it is surely true".split(),
+        ...     phrases=["in fact"],
+        ...     is_parenthetical={"surely"}.__contains__,
         ... )
         [(0, 2), (4, 5)]
     """
@@ -938,7 +941,7 @@ def find_parentheticals(
     if flags is not None:
         _check_flags(flags, len(text))
     variants = expand(text, phrases) if expand is not None else phrases
-    spans = find_phrases(text, variants, normalize)
+    spans = find_phrases(text, variants, normalize=normalize)
     if flags is None:
         if is_parenthetical is None:
             return spans
@@ -954,8 +957,8 @@ def find_parentheticals(
 
 def calc_parentheticals(
     text: Sequence[str],
-    phrases: Collection[str] = (),
     *,
+    phrases: Collection[str] = (),
     is_parenthetical: Callable[[str], bool] | None = None,
     flags: Sequence[bool] | None = None,
     expand: Expander | None = None,
@@ -990,7 +993,7 @@ def calc_parentheticals(
     """
     spans = find_parentheticals(
         text,
-        phrases,
+        phrases=phrases,
         is_parenthetical=is_parenthetical,
         flags=flags,
         expand=expand,

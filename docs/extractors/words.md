@@ -1,7 +1,7 @@
 # Word extraction
 
 ``` {.python .signature}
-WordsExtractor(tokenizer=None, filter_punct=True, filter_nums=False, use_lexemes=False, stopwords=None, lowercase=False, ngram_range=(1, 1), min_len=0, max_len=0)
+WordsExtractor(*, tokenizer=None, filter_punct=True, filter_nums=False, use_lexemes=False, stopwords=None, lowercase=False, ngram_range=(1, 1), min_len=0, max_len=0)
 ```
 
 <!-- --8<-- [start:WordsExtractor] -->
@@ -62,11 +62,11 @@ A text that is not a string and a tokenizer that cannot be called or does not re
 <!-- --8<-- [end:WordsExtractor-extract] -->
 
 <!-- --8<-- [start:WordsExtractor-get_most_common] -->
-`get_most_common(n=10)` returns the top words of the text as a list of (word, frequency) pairs, the most frequent first.
+`get_most_common(*, top_n=10)` returns the top words of the text as a list of (word, frequency) pairs, the most frequent first.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `n` | `int` | `10` | Number of top words |
+| `top_n` | `int` | `10` | Number of top words |
 
 A number that is not an integer of at least one raises `ParameterError`.
 
@@ -79,7 +79,7 @@ A number that is not an integer of at least one raises `ParameterError`.
     ``` python
     we = WordsExtractor(lowercase=True)
     we.extract("The cat saw the dog and the bird")
-    we.get_most_common(2)
+    we.get_most_common(top_n=2)
     ```
 
 === "Result"

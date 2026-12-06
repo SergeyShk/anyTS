@@ -114,7 +114,7 @@ class UnadaptedReadabilityStats(Stats):
             cls, ("complex_syl_factor", "long_word_letter_factor", "mini_word_letters")
         )
 
-    def parse(self, source: str | Document) -> Document:
+    def parse(self, source: str | Document, /) -> Document:
         """
         Getting the document of a data source
 
@@ -133,6 +133,7 @@ class UnadaptedReadabilityStats(Stats):
     def __init__(
         self,
         source: str | Document | BasicStats,
+        *,
         sents_extractor: SentsExtractor | None = None,
         words_extractor: WordsExtractor | None = None,
         filter_nums: bool | None = None,
@@ -175,7 +176,7 @@ class UnadaptedReadabilityStats(Stats):
             _short_words(self.bs),
             self.bs.n_words,
             self.bs.n_sents,
-            variant,
+            variant=variant,
         )
 
     @property
@@ -251,7 +252,7 @@ def calc_forcast(n_monosyllable_words: int, n_words: int) -> float:
     )
     if n_monosyllable_words > n_words:
         raise ParameterError("The monosyllabic words cannot outnumber the words")
-    return safe_divide(20 * n_words - 15 * n_monosyllable_words, n_words, nan)
+    return safe_divide(20 * n_words - 15 * n_monosyllable_words, n_words, default=nan)
 
 
 def _short_words(bs: BasicStats) -> int:
@@ -300,7 +301,7 @@ def calc_linsear_write(n_easy_words: int, n_hard_words: int, n_sents: int) -> fl
         (n_hard_words, "number of hard words"),
         (n_sents, "number of sentences"),
     )
-    score = safe_divide(n_easy_words + 3 * n_hard_words, n_sents, nan)
+    score = safe_divide(n_easy_words + 3 * n_hard_words, n_sents, default=nan)
     return score / 2 if score > 20 else (score - 2) / 2
 
 
@@ -368,7 +369,7 @@ def calc_eflaw(n_mini_words: int, n_words: int, n_sents: int) -> float:
         (n_words, "number of words"),
         (n_sents, "number of sentences"),
     )
-    return safe_divide(n_words + n_mini_words, n_sents, nan)
+    return safe_divide(n_words + n_mini_words, n_sents, default=nan)
 
 
 def calc_wiener_sachtextformel(
@@ -377,6 +378,7 @@ def calc_wiener_sachtextformel(
     n_monosyllable_words: int,
     n_words: int,
     n_sents: int,
+    *,
     variant: int = 1,
 ) -> float:
     """
@@ -512,7 +514,7 @@ def calc_gulpease(n_letters: int, n_words: int, n_sents: int) -> float:
         (n_words, "number of words"),
         (n_sents, "number of sentences"),
     )
-    return safe_divide(89 * n_words + 300 * n_sents - 10 * n_letters, n_words, nan)
+    return safe_divide(89 * n_words + 300 * n_sents - 10 * n_letters, n_words, default=nan)
 
 
 def calc_fucks(n_syllables: int, n_sents: int) -> float:
@@ -543,7 +545,7 @@ def calc_fucks(n_syllables: int, n_sents: int) -> float:
         (n_syllables, "number of syllables"),
         (n_sents, "number of sentences"),
     )
-    return safe_divide(n_syllables, n_sents, nan)
+    return safe_divide(n_syllables, n_sents, default=nan)
 
 
 def calc_strain_index(n_syllables: int, n_sents: int) -> float:
@@ -574,7 +576,7 @@ def calc_strain_index(n_syllables: int, n_sents: int) -> float:
         (n_syllables, "number of syllables"),
         (n_sents, "number of sentences"),
     )
-    return safe_divide(3 * n_syllables, 10 * n_sents, nan)
+    return safe_divide(3 * n_syllables, 10 * n_sents, default=nan)
 
 
 def calc_elf(n_syllables: int, n_syllabic_words: int, n_sents: int) -> float:
@@ -607,7 +609,7 @@ def calc_elf(n_syllables: int, n_syllabic_words: int, n_sents: int) -> float:
         (n_syllabic_words, "number of words with syllables"),
         (n_sents, "number of sentences"),
     )
-    return safe_divide(n_syllables - n_syllabic_words, n_sents, nan)
+    return safe_divide(n_syllables - n_syllabic_words, n_sents, default=nan)
 
 
 def calc_wheeler_smith(n_polysyllable_words: int, n_sents: int) -> float:
@@ -638,4 +640,4 @@ def calc_wheeler_smith(n_polysyllable_words: int, n_sents: int) -> float:
         (n_polysyllable_words, "number of polysyllabic words"),
         (n_sents, "number of sentences"),
     )
-    return safe_divide(10 * n_polysyllable_words, n_sents, nan)
+    return safe_divide(10 * n_polysyllable_words, n_sents, default=nan)
