@@ -60,10 +60,12 @@ def test_options_are_keyword_only():
     assert positional == {}
 
 
-def test_data_with_defaults_exist():
+def test_data_with_defaults_stay_positional():
     names = dict(_public_callables())
     for name, params in DATA_WITH_DEFAULTS.items():
-        assert params <= set(inspect.signature(names[name]).parameters), name
+        parameters = inspect.signature(names[name]).parameters
+        for param in params:
+            assert parameters[param].kind is inspect.Parameter.POSITIONAL_OR_KEYWORD, (name, param)
 
 
 def _documented_hooks():
