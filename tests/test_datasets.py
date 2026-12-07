@@ -169,6 +169,9 @@ def test_name_filter(value, author):
         ("А. Толстой", "Лев Толстой"),
         ("Лев Толстой", "Толстой"),
         ("Л. Толстой", None),
+        # A surname alone is no initial of another one
+        ("Скребицкий", "С. Маршак"),
+        ("Л. Н.", "Лев Николаевич Толстой"),
     ],
 )
 def test_name_filter_miss(value, author):

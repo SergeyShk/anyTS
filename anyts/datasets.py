@@ -342,8 +342,9 @@ def name_filter(
     Description:
         A record is kept when its field holds the substring, as with
         substring_filter, or when every word of the value starts a word of the
-        field in any order, an initial matching a word that starts with it: "Лев
-        Толстой", "Л. Толстой" and "Толстой Лев" are one name
+        field in any order, an initial matching a word that starts with it, and
+        one word of the value that is not an initial starts a word of the field:
+        "Лев Толстой", "Л. Толстой" and "Толстой Лев" are one name
 
     Arguments:
         field (str): Name of the field of a record
@@ -373,7 +374,9 @@ def name_filter(
         if not words or not isinstance(text := record[field], str):
             return False
         found = _NAME_WORD.findall(fold(text))
-        return all(
+        # An initial stands for a word: a surname alone does not find every initial on its letter
+        whole = any(len(part) > 1 and word.startswith(part) for part in words for word in found)
+        return whole and all(
             any(
                 word.startswith(part) or (len(word) == 1 and part.startswith(word))
                 for word in found

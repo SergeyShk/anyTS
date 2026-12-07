@@ -185,7 +185,7 @@ name_filter(field, value, *, fold=fold_diacritics, messages=None)
 ```
 
 <!-- --8<-- [start:name_filter] -->
-Returns the predicate that keeps the records whose field names the person `value`: the field holds it as a substring, as with `substring_filter`, or every word of `value` starts a word of the field in any order, and an initial matches a word that starts with it. So `Лев Толстой`, `Л. Толстой` and `Толстой Лев` find one another, while `Лев Толстой` does not find `Алексей Толстой`. The errors are those of `substring_filter`.
+Returns the predicate that keeps the records whose field names the person `value`: the field holds it as a substring, as with `substring_filter`, or every word of `value` starts a word of the field in any order, an initial matching a word that starts with it, and at least one word of `value` that is not an initial starts a word of the field. So `Лев Толстой`, `Л. Толстой` and `Толстой Лев` find one another, while `Лев Толстой` does not find `Алексей Толстой`, and `Маршак` does not find `М. Пришвин`. The errors are those of `substring_filter`.
 <!-- --8<-- [end:name_filter] -->
 
 | Parameter | Type | Default | Description |
