@@ -15,6 +15,7 @@ from anyts.datasets import (
     fetch_archive,
     fold_diacritics,
     length_filters,
+    name_filter,
     other_versions,
     sha256,
     substring_filter,
@@ -142,6 +143,54 @@ def test_substring_filter_not_a_string():
 def test_substring_filter_type():
     with pytest.raises(ParameterError, match=r"^The author must be a string, not int$"):
         substring_filter("author", 5)
+
+
+@pytest.mark.parametrize(
+    "value, author",
+    [
+        ("Лев Толстой", "Л. Толстой"),
+        ("Л. Толстой", "Лев Толстой"),
+        ("Толстой Лев", "Лев Николаевич Толстой"),
+        ("л.н. толстой", "Лев Николаевич Толстой"),
+        ("B. Pérez Galdós", "Benito Pérez Galdós"),
+        ("Соколов Микитов", "И. Соколов-Микитов"),
+        ("толст", "Лев Толстой"),
+        ("Толст Лев", "Лев Николаевич Толстой"),
+        ("Santiago Ramón y Cajal", "Ramón y Cajal, Santiago"),
+        ("Чаплина", "Г. Скребицкий и В. Чаплина"),
+    ],
+)
+def test_name_filter(value, author):
+    assert name_filter("author", value)({"author": author})
+
+
+@pytest.mark.parametrize(
+    "value, author",
+    [
+        ("Лев Толстой", "Алексей Толстой"),
+        ("А. Толстой", "Лев Толстой"),
+        ("Лев Толстой", "Толстой"),
+        ("Л. Толстой", None),
+        # A surname alone is no initial of another one
+        ("Скребицкий", "С. Маршак"),
+        ("Л. Н.", "Лев Николаевич Толстой"),
+        # The initial is a word of its own, and a conjunction is no initial
+        ("Р. Рождественский", "Всеволод Рождественский"),
+        ("Antonio Osete", "Antonio o Alfonso (El Viejo) Hernández"),
+        ("Иван Скребицкий", "Г. Скребицкий и В. Чаплина"),
+    ],
+)
+def test_name_filter_miss(value, author):
+    assert not name_filter("author", value)({"author": author})
+
+
+def test_name_filter_checks():
+    # Without the words of a name the substring decides
+    assert name_filter("author", "...")({"author": "Tolstoy..."})
+    assert not name_filter("author", "...")({"author": "Tolstoy"})
+    assert not name_filter("author", "Galdós", fold=str)({"author": "B. Perez Galdos"})
+    with pytest.raises(ParameterError, match=r"^The author must be a string, not int$"):
+        name_filter("author", 5)
 
 
 def test_length_filters():
@@ -775,19 +824,38 @@ def test_fetch_archive(remote):
     assert (root / "a.txt").read_text(encoding="utf-8") == "first"
     assert (root / "b" / "c.txt").read_text(encoding="utf-8") == "second"
     assert calls == [(False, "anyTS")]
-    assert sorted(path.name for path in filepath.parent.iterdir()) == [
-        "corpus_v1",
-        "corpus_v1.tar.xz",
-    ]
+    # The archive is removed once the files are in place
+    assert [path.name for path in filepath.parent.iterdir()] == ["corpus_v1"]
 
 
 def test_fetch_archive_keeps_extracted_files(remote):
-    filepath, checksum, _, calls = remote
+    filepath, checksum, source, calls = remote
     root = _fetch(filepath, checksum)
     (root / "a.txt").write_text("changed", encoding="utf-8")
     _fetch(filepath, checksum)
-    assert calls == [(False, "anyTS"), (False, "anyTS")]
+    assert calls == [(False, "anyTS")]
     assert (root / "a.txt").read_text(encoding="utf-8") == "changed"
+    # An archive left next to the files in place is removed without a download
+    filepath.write_bytes(source.read_bytes())
+    _fetch(filepath, checksum)
+    assert calls == [(False, "anyTS")]
+    assert not filepath.exists()
+
+
+def test_fetch_archive_held_archive(remote, monkeypatch):
+    # An archive another process holds open stays, the files are in place all the same
+    filepath, checksum, _, _ = remote
+    unlink = Path.unlink
+
+    def held(self, missing_ok=False):
+        if self == filepath:
+            raise PermissionError(self)
+        unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", held)
+    root = _fetch(filepath, checksum)
+    assert (root / "b" / "c.txt").is_file()
+    assert filepath.is_file()
 
 
 def test_fetch_archive_restores_missing_files(remote):
@@ -809,12 +877,12 @@ def test_fetch_archive_force(remote):
 
 
 def test_fetch_archive_replaces_broken_archive(remote):
-    filepath, checksum, source, calls = remote
+    filepath, checksum, _, calls = remote
     filepath.write_bytes(b"\x00" * 40)
     root = _fetch(filepath, checksum)
     assert calls == [(False, "anyTS"), (True, "anyTS")]
-    assert filepath.read_bytes() == source.read_bytes()
     assert (root / "a.txt").is_file()
+    assert not filepath.exists()
 
 
 def test_fetch_archive_checksum_error(remote):

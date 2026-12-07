@@ -1,7 +1,9 @@
+import contextlib
 import errno
 import hashlib
 import logging
 import os
+import re
 import shutil
 import tarfile
 import unicodedata
@@ -108,19 +110,19 @@ def fetch_archive(
     Downloading the archive of a dataset, verifying it and extracting the files
 
     Description:
-        The archive is verified and extracted when just downloaded or when the
-        extracted files are missing. An archive that fails the SHA-256 checksum
-        is removed and downloaded again once. The extracted files replace the
-        directory of the dataset only once complete, and the earlier directory
-        is removed only once they are in place; concurrent calls do not share
-        their partial files
+        Nothing is downloaded while the extracted files are in place and force
+        is off. An archive that fails the SHA-256 checksum is removed and
+        downloaded again once. The extracted files replace the directory of the
+        dataset only once complete, and the earlier directory is removed only
+        once they are in place; concurrent calls do not share their partial
+        files. The archive is removed once the files are in place
 
     Arguments:
         url (str): Address of the archive
         filepath (str|Path): Path to the archive; the files are extracted into its directory
         checksum (str): SHA-256 checksum of the archive, in either case
         missing (bool): Whether the extracted files are missing
-        force (bool): Download the archive even if it is already there
+        force (bool): Download and extract the archive even if the files are in place
         user_agent (str): User-Agent header of the request
         messages (dict[str, str]): Messages of the errors by key, in place of those of
             the library
@@ -139,7 +141,10 @@ def fetch_archive(
     stem = _stem(filepath.name)
     if stem == filepath.name:
         raise ParameterError(messages["archive_extension"].format(name=filepath.name))
-    downloaded = download_file(
+    if not missing and not force:
+        _remove_archive(filepath)
+        return
+    download_file(
         url=url,
         dirpath=filepath.parent,
         filename=filepath.name,
@@ -147,8 +152,6 @@ def fetch_archive(
         user_agent=user_agent,
         **given,
     )
-    if not downloaded and not missing:
-        return
     if sha256(filepath) != checksum:
         filepath.unlink(missing_ok=True)
         download_file(
@@ -172,6 +175,13 @@ def fetch_archive(
         raise DataFileError(messages["replace_directory"].format(path=target, error=e)) from e
     finally:
         shutil.rmtree(partial, ignore_errors=True)
+    _remove_archive(filepath)
+
+
+def _remove_archive(filepath: Path) -> None:
+    """Removing the archive of extracted files; another process may still hold it open"""
+    with contextlib.suppress(OSError):
+        filepath.unlink(missing_ok=True)
 
 
 def _partial(path: Path) -> Path:
@@ -322,6 +332,75 @@ def substring_filter(
     return lambda record: (
         isinstance(text := record[field], str) and needle in fold(text.translate(_HYPHENS))
     )
+
+
+# Words of a name: the runs of letters between spaces, dots, commas and hyphens
+_NAME_WORD = re.compile(r"[^\W\d_]+")
+
+
+def name_filter(
+    field: str,
+    value: str,
+    *,
+    fold: Callable[[str], str] = fold_diacritics,
+    messages: Mapping[str, str] | None = None,
+) -> Filter:
+    """
+    Filter of the records by the name of a person in a field
+
+    Description:
+        A record is kept when its field holds the substring, as with
+        substring_filter, or when every word of the value starts a word of the
+        field of its own in any order, an initial matching a word that starts
+        with it, and one word of the value that is not an initial starts a word
+        of the field: "Лев Толстой", "Л. Толстой" and "Толстой Лев" are one name;
+        an initial of the field is a capital letter, not a conjunction ("y", "и")
+
+    Arguments:
+        field (str): Name of the field of a record
+        value (str): Name or a part of it
+        fold (callable): Folding of a string before the comparison
+        messages (dict[str, str]): Messages of the errors by key, in place of those of
+            the library
+
+    Returns:
+        Filter: Predicate on a record
+
+    Raises:
+        ParameterError: If the value is not a string
+        SourceTypeError: If fold is not callable
+
+    Example:
+        >>> from anyts.datasets import name_filter
+        >>> name_filter("author", "B. Pérez Galdós")({"author": "Benito Pérez Galdós"})
+        True
+    """
+    substring = substring_filter(field, value, fold=fold, messages=messages)
+    words = _NAME_WORD.findall(fold(value))
+
+    def keep(record: dict[str, Any]) -> bool:
+        if substring(record):
+            return True
+        if not words or not isinstance(text := record[field], str):
+            return False
+        found = _NAME_WORD.findall(fold(text))
+        # An initial stands for a word: a surname alone does not find every initial on its letter
+        if not any(len(part) > 1 and word.startswith(part) for part in words for word in found):
+            return False
+        initials = {
+            fold(word) for word in _NAME_WORD.findall(text) if len(word) == 1 and word.isupper()
+        }
+        # The full words take theirs first: the initial of "Р. Рождественский" is not the surname
+        for part in sorted(words, key=len, reverse=True):
+            word = next((word for word in found if word.startswith(part)), None) or next(
+                (word for word in found if word in initials and part.startswith(word)), None
+            )
+            if word is None:
+                return False
+            found.remove(word)
+        return True
+
+    return keep
 
 
 def length_filters(

@@ -24,7 +24,7 @@ An abstract dataset: a name, a dictionary of reference information `meta` and th
 fetch_archive(url, filepath, checksum, missing, *, force=False, user_agent='anyTS', messages=None)
 ```
 
-Downloads the archive of a dataset; when it is just downloaded or `missing` says the extracted files are not all in place, verifies it and extracts the files. The SHA-256 checksum may be in upper or lower case; an archive that fails it is removed and downloaded again once. The files are extracted aside, next to the archive, and replace the directory of the dataset (or a link in its place) only once complete, the earlier directory removed only once they are in place: an interrupted extraction or a failed replacement leaves the earlier files intact, and concurrent calls do not share partial files. The name of the archive needs an extension, since the directory is named after the archive without it.
+Downloads the archive of a dataset, verifies it and extracts the files, unless `missing` says they are all in place and `force` is off; an archive left next to them is then only removed. The SHA-256 checksum may be in upper or lower case; an archive that fails it is removed and downloaded again once. The files are extracted aside, next to the archive, and replace the directory of the dataset (or a link in its place) only once complete, the earlier directory removed only once they are in place: an interrupted extraction or a failed replacement leaves the earlier files intact, and concurrent calls do not share partial files. The archive is removed once the files are in place. The name of the archive needs an extension, since the directory is named after the archive without it.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
@@ -32,7 +32,7 @@ Downloads the archive of a dataset; when it is just downloaded or `missing` says
 | `filepath` | `str` / `Path` | - | Path to the archive; the files are extracted into its directory, under the name of the archive without its extensions |
 | `checksum` | `str` | - | SHA-256 checksum of the archive |
 | `missing` | `bool` | - | Whether the extracted files are missing |
-| `force` | `bool` | `False` | Download the archive even if it is already there |
+| `force` | `bool` | `False` | Download and extract the archive even if the files are in place |
 | `user_agent` | `str` | `USER_AGENT` | User-Agent header of the request, the name of the library |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
@@ -180,6 +180,21 @@ Returns the predicate that keeps the records whose field holds the substring `va
 | `fold` | `Callable` | `fold_diacritics` | Folding of a string before the comparison |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
+``` {.python .signature}
+name_filter(field, value, *, fold=fold_diacritics, messages=None)
+```
+
+<!-- --8<-- [start:name_filter] -->
+Returns the predicate that keeps the records whose field names the person `value`: the field holds it as a substring, as with `substring_filter`, or every word of `value` starts a word of the field of its own in any order, an initial matching a word that starts with it, and at least one word of `value` that is not an initial starts a word of the field. An initial of the field is a capital letter, so the conjunctions `y` and `и` are not initials. So `Лев Толстой`, `Л. Толстой` and `Толстой Лев` find one another, while `Лев Толстой` does not find `Алексей Толстой`, `Р. Рождественский` does not find `Всеволод Рождественский`, and `Маршак` does not find `М. Пришвин`. The errors are those of `substring_filter`.
+<!-- --8<-- [end:name_filter] -->
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `field` | `str` | - | Name of the field of a record |
+| `value` | `str` | - | Name or a part of it |
+| `fold` | `Callable` | `fold_diacritics` | Folding of a string before the comparison |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+
 <!-- --8<-- [start:fold_diacritics] -->
 ``` {.python .signature}
 fold_diacritics(value)
@@ -195,7 +210,7 @@ Lower-cases a string (`str.casefold`), decomposes it (NFD) and drops the combini
 === "Code"
 
     ``` python
-    from anyts.datasets import fold_diacritics, length_filters, substring_filter
+    from anyts.datasets import fold_diacritics, length_filters, name_filter, substring_filter
 
     records = [
         {"author": "Benito Pérez Galdós", "text": "A long text of the novel"},
@@ -203,6 +218,7 @@ Lower-cases a string (`str.casefold`), decomposes it (NFD) and drops the combini
     ]
     filters = [substring_filter("author", "galdos"), *length_filters(10, None)]
     [record["author"] for record in records if all(f(record) for f in filters)]
+    [record["author"] for record in records if name_filter("author", "R. Darío")(record)]
     fold_diacritics("Pérez Galdós")
     ```
 
@@ -210,6 +226,7 @@ Lower-cases a string (`str.casefold`), decomposes it (NFD) and drops the combini
 
     ```
     ['Benito Pérez Galdós']
+    ['Rubén Darío']
     'perez galdos'
     ```
 
