@@ -350,11 +350,11 @@ def name_filter(
 
     Description:
         A record is kept when its field holds the substring, as with
-        substring_filter, or when every word of the value starts a word of the
-        field of its own in any order, an initial matching a word that starts
-        with it, and one word of the value that is not an initial starts a word
-        of the field: "Лев Толстой", "Л. Толстой" and "Толстой Лев" are one name;
-        an initial of the field is a capital letter, not a conjunction ("y", "и")
+        substring_filter, or when every word of the value is a word of the field
+        of its own in any order, an initial matching a word that starts with it,
+        and one word of the value is not an initial: "Лев Толстой", "Л. Толстой"
+        and "Толстой Лев" are one name; an initial of the field is a capital
+        letter, not a conjunction ("y", "и")
 
     Arguments:
         field (str): Name of the field of a record
@@ -385,16 +385,22 @@ def name_filter(
             return False
         found = _NAME_WORD.findall(fold(text))
         # An initial stands for a word: a surname alone does not find every initial on its letter
-        if not any(len(part) > 1 and word.startswith(part) for part in words for word in found):
+        if not any(len(part) > 1 and part in found for part in words):
             return False
         initials = {
             fold(word) for word in _NAME_WORD.findall(text) if len(word) == 1 and word.isupper()
         }
         # The full words take theirs first: the initial of "Р. Рождественский" is not the surname
         for part in sorted(words, key=len, reverse=True):
-            word = next((word for word in found if word.startswith(part)), None) or next(
-                (word for word in found if word in initials and part.startswith(word)), None
-            )
+            # A full word is a word of the field: "Lope" is not "López"
+            word = next(
+                (
+                    word
+                    for word in found
+                    if word == part or (len(part) == 1 and word.startswith(part))
+                ),
+                None,
+            ) or next((word for word in found if word in initials and part.startswith(word)), None)
             if word is None:
                 return False
             found.remove(word)

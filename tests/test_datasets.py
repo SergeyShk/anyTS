@@ -155,7 +155,6 @@ def test_substring_filter_type():
         ("B. Pérez Galdós", "Benito Pérez Galdós"),
         ("Соколов Микитов", "И. Соколов-Микитов"),
         ("толст", "Лев Толстой"),
-        ("Толст Лев", "Лев Николаевич Толстой"),
         ("Santiago Ramón y Cajal", "Ramón y Cajal, Santiago"),
         ("Чаплина", "Г. Скребицкий и В. Чаплина"),
     ],
@@ -178,6 +177,10 @@ def test_name_filter(value, author):
         ("Р. Рождественский", "Всеволод Рождественский"),
         ("Antonio Osete", "Antonio o Alfonso (El Viejo) Hernández"),
         ("Иван Скребицкий", "Г. Скребицкий и В. Чаплина"),
+        # A full word is a word of the field, not its beginning
+        ("Толст Лев", "Лев Николаевич Толстой"),
+        ("Lope de Vega", "Antonio López de Vega"),
+        ("Mariano de Eguía", "E. M. González del Valle"),
     ],
 )
 def test_name_filter_miss(value, author):
