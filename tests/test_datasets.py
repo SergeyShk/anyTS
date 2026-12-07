@@ -155,6 +155,8 @@ def test_substring_filter_type():
         ("B. Pérez Galdós", "Benito Pérez Galdós"),
         ("Соколов Микитов", "И. Соколов-Микитов"),
         ("толст", "Лев Толстой"),
+        ("Толст Лев", "Лев Николаевич Толстой"),
+        ("Santiago Ramón y Cajal", "Ramón y Cajal, Santiago"),
         ("Чаплина", "Г. Скребицкий и В. Чаплина"),
     ],
 )
@@ -172,6 +174,10 @@ def test_name_filter(value, author):
         # A surname alone is no initial of another one
         ("Скребицкий", "С. Маршак"),
         ("Л. Н.", "Лев Николаевич Толстой"),
+        # The initial is a word of its own, and a conjunction is no initial
+        ("Р. Рождественский", "Всеволод Рождественский"),
+        ("Antonio Osete", "Antonio o Alfonso (El Viejo) Hernández"),
+        ("Иван Скребицкий", "Г. Скребицкий и В. Чаплина"),
     ],
 )
 def test_name_filter_miss(value, author):
