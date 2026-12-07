@@ -180,6 +180,21 @@ Returns the predicate that keeps the records whose field holds the substring `va
 | `fold` | `Callable` | `fold_diacritics` | Folding of a string before the comparison |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
+``` {.python .signature}
+name_filter(field, value, *, fold=fold_diacritics, messages=None)
+```
+
+<!-- --8<-- [start:name_filter] -->
+Returns the predicate that keeps the records whose field names the person `value`: the field holds it as a substring, as with `substring_filter`, or every word of `value` starts a word of the field in any order, and an initial matches a word that starts with it. So `Лев Толстой`, `Л. Толстой` and `Толстой Лев` find one another, while `Лев Толстой` does not find `Алексей Толстой`. The errors are those of `substring_filter`.
+<!-- --8<-- [end:name_filter] -->
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `field` | `str` | - | Name of the field of a record |
+| `value` | `str` | - | Name or a part of it |
+| `fold` | `Callable` | `fold_diacritics` | Folding of a string before the comparison |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+
 <!-- --8<-- [start:fold_diacritics] -->
 ``` {.python .signature}
 fold_diacritics(value)
@@ -195,7 +210,7 @@ Lower-cases a string (`str.casefold`), decomposes it (NFD) and drops the combini
 === "Code"
 
     ``` python
-    from anyts.datasets import fold_diacritics, length_filters, substring_filter
+    from anyts.datasets import fold_diacritics, length_filters, name_filter, substring_filter
 
     records = [
         {"author": "Benito Pérez Galdós", "text": "A long text of the novel"},
@@ -203,6 +218,7 @@ Lower-cases a string (`str.casefold`), decomposes it (NFD) and drops the combini
     ]
     filters = [substring_filter("author", "galdos"), *length_filters(10, None)]
     [record["author"] for record in records if all(f(record) for f in filters)]
+    [record["author"] for record in records if name_filter("author", "R. Darío")(record)]
     fold_diacritics("Pérez Galdós")
     ```
 
@@ -210,6 +226,7 @@ Lower-cases a string (`str.casefold`), decomposes it (NFD) and drops the combini
 
     ```
     ['Benito Pérez Galdós']
+    ['Rubén Darío']
     'perez galdos'
     ```
 

@@ -2,6 +2,7 @@ import errno
 import hashlib
 import logging
 import os
+import re
 import shutil
 import tarfile
 import unicodedata
@@ -322,6 +323,65 @@ def substring_filter(
     return lambda record: (
         isinstance(text := record[field], str) and needle in fold(text.translate(_HYPHENS))
     )
+
+
+# Words of a name: the runs of letters between spaces, dots, commas and hyphens
+_NAME_WORD = re.compile(r"[^\W\d_]+")
+
+
+def name_filter(
+    field: str,
+    value: str,
+    *,
+    fold: Callable[[str], str] = fold_diacritics,
+    messages: Mapping[str, str] | None = None,
+) -> Filter:
+    """
+    Filter of the records by the name of a person in a field
+
+    Description:
+        A record is kept when its field holds the substring, as with
+        substring_filter, or when every word of the value starts a word of the
+        field in any order, an initial matching a word that starts with it: "Лев
+        Толстой", "Л. Толстой" and "Толстой Лев" are one name
+
+    Arguments:
+        field (str): Name of the field of a record
+        value (str): Name or a part of it
+        fold (callable): Folding of a string before the comparison
+        messages (dict[str, str]): Messages of the errors by key, in place of those of
+            the library
+
+    Returns:
+        Filter: Predicate on a record
+
+    Raises:
+        ParameterError: If the value is not a string
+        SourceTypeError: If fold is not callable
+
+    Example:
+        >>> from anyts.datasets import name_filter
+        >>> name_filter("author", "B. Pérez Galdós")({"author": "Benito Pérez Galdós"})
+        True
+    """
+    substring = substring_filter(field, value, fold=fold, messages=messages)
+    words = _NAME_WORD.findall(fold(value))
+
+    def keep(record: dict[str, Any]) -> bool:
+        if substring(record):
+            return True
+        if not words or not isinstance(text := record[field], str):
+            return False
+        found = _NAME_WORD.findall(fold(text))
+        return all(
+            any(
+                word.startswith(part) or (len(word) == 1 and part.startswith(word))
+                for word in found
+            )
+            for part in words
+        )
+
+    return keep
 
 
 def length_filters(

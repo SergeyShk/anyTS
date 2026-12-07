@@ -15,6 +15,7 @@ from anyts.datasets import (
     fetch_archive,
     fold_diacritics,
     length_filters,
+    name_filter,
     other_versions,
     sha256,
     substring_filter,
@@ -142,6 +143,45 @@ def test_substring_filter_not_a_string():
 def test_substring_filter_type():
     with pytest.raises(ParameterError, match=r"^The author must be a string, not int$"):
         substring_filter("author", 5)
+
+
+@pytest.mark.parametrize(
+    "value, author",
+    [
+        ("Лев Толстой", "Л. Толстой"),
+        ("Л. Толстой", "Лев Толстой"),
+        ("Толстой Лев", "Лев Николаевич Толстой"),
+        ("л.н. толстой", "Лев Николаевич Толстой"),
+        ("B. Pérez Galdós", "Benito Pérez Galdós"),
+        ("Соколов Микитов", "И. Соколов-Микитов"),
+        ("толст", "Лев Толстой"),
+        ("Чаплина", "Г. Скребицкий и В. Чаплина"),
+    ],
+)
+def test_name_filter(value, author):
+    assert name_filter("author", value)({"author": author})
+
+
+@pytest.mark.parametrize(
+    "value, author",
+    [
+        ("Лев Толстой", "Алексей Толстой"),
+        ("А. Толстой", "Лев Толстой"),
+        ("Лев Толстой", "Толстой"),
+        ("Л. Толстой", None),
+    ],
+)
+def test_name_filter_miss(value, author):
+    assert not name_filter("author", value)({"author": author})
+
+
+def test_name_filter_checks():
+    # Without the words of a name the substring decides
+    assert name_filter("author", "...")({"author": "Tolstoy..."})
+    assert not name_filter("author", "...")({"author": "Tolstoy"})
+    assert not name_filter("author", "Galdós", fold=str)({"author": "B. Perez Galdos"})
+    with pytest.raises(ParameterError, match=r"^The author must be a string, not int$"):
+        name_filter("author", 5)
 
 
 def test_length_filters():
