@@ -1,3 +1,4 @@
+import contextlib
 import errno
 import hashlib
 import logging
@@ -109,19 +110,19 @@ def fetch_archive(
     Downloading the archive of a dataset, verifying it and extracting the files
 
     Description:
-        The archive is verified and extracted when just downloaded or when the
-        extracted files are missing. An archive that fails the SHA-256 checksum
-        is removed and downloaded again once. The extracted files replace the
-        directory of the dataset only once complete, and the earlier directory
-        is removed only once they are in place; concurrent calls do not share
-        their partial files
+        Nothing is downloaded while the extracted files are in place and force
+        is off. An archive that fails the SHA-256 checksum is removed and
+        downloaded again once. The extracted files replace the directory of the
+        dataset only once complete, and the earlier directory is removed only
+        once they are in place; concurrent calls do not share their partial
+        files. The archive is removed once the files are in place
 
     Arguments:
         url (str): Address of the archive
         filepath (str|Path): Path to the archive; the files are extracted into its directory
         checksum (str): SHA-256 checksum of the archive, in either case
         missing (bool): Whether the extracted files are missing
-        force (bool): Download the archive even if it is already there
+        force (bool): Download and extract the archive even if the files are in place
         user_agent (str): User-Agent header of the request
         messages (dict[str, str]): Messages of the errors by key, in place of those of
             the library
@@ -140,7 +141,10 @@ def fetch_archive(
     stem = _stem(filepath.name)
     if stem == filepath.name:
         raise ParameterError(messages["archive_extension"].format(name=filepath.name))
-    downloaded = download_file(
+    if not missing and not force:
+        _remove_archive(filepath)
+        return
+    download_file(
         url=url,
         dirpath=filepath.parent,
         filename=filepath.name,
@@ -148,8 +152,6 @@ def fetch_archive(
         user_agent=user_agent,
         **given,
     )
-    if not downloaded and not missing:
-        return
     if sha256(filepath) != checksum:
         filepath.unlink(missing_ok=True)
         download_file(
@@ -173,6 +175,13 @@ def fetch_archive(
         raise DataFileError(messages["replace_directory"].format(path=target, error=e)) from e
     finally:
         shutil.rmtree(partial, ignore_errors=True)
+    _remove_archive(filepath)
+
+
+def _remove_archive(filepath: Path) -> None:
+    """Removing the archive of extracted files; another process may still hold it open"""
+    with contextlib.suppress(OSError):
+        filepath.unlink(missing_ok=True)
 
 
 def _partial(path: Path) -> Path:

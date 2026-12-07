@@ -24,7 +24,7 @@ An abstract dataset: a name, a dictionary of reference information `meta` and th
 fetch_archive(url, filepath, checksum, missing, *, force=False, user_agent='anyTS', messages=None)
 ```
 
-Downloads the archive of a dataset; when it is just downloaded or `missing` says the extracted files are not all in place, verifies it and extracts the files. The SHA-256 checksum may be in upper or lower case; an archive that fails it is removed and downloaded again once. The files are extracted aside, next to the archive, and replace the directory of the dataset (or a link in its place) only once complete, the earlier directory removed only once they are in place: an interrupted extraction or a failed replacement leaves the earlier files intact, and concurrent calls do not share partial files. The name of the archive needs an extension, since the directory is named after the archive without it.
+Downloads the archive of a dataset, verifies it and extracts the files, unless `missing` says they are all in place and `force` is off; an archive left next to them is then only removed. The SHA-256 checksum may be in upper or lower case; an archive that fails it is removed and downloaded again once. The files are extracted aside, next to the archive, and replace the directory of the dataset (or a link in its place) only once complete, the earlier directory removed only once they are in place: an interrupted extraction or a failed replacement leaves the earlier files intact, and concurrent calls do not share partial files. The archive is removed once the files are in place. The name of the archive needs an extension, since the directory is named after the archive without it.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
@@ -32,7 +32,7 @@ Downloads the archive of a dataset; when it is just downloaded or `missing` says
 | `filepath` | `str` / `Path` | - | Path to the archive; the files are extracted into its directory, under the name of the archive without its extensions |
 | `checksum` | `str` | - | SHA-256 checksum of the archive |
 | `missing` | `bool` | - | Whether the extracted files are missing |
-| `force` | `bool` | `False` | Download the archive even if it is already there |
+| `force` | `bool` | `False` | Download and extract the archive even if the files are in place |
 | `user_agent` | `str` | `USER_AGENT` | User-Agent header of the request, the name of the library |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
