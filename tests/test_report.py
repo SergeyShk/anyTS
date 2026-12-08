@@ -605,14 +605,15 @@ def test_the_tree_of_a_report_is_built_once(monkeypatch):
 
 def test_the_classes_of_readability_share_their_basic_statistics():
     """The classes of readability of a report count the basic statistics of its text once, those
-    with the same class and filter_nums"""
+    with the same class and filter_nums, and the basic statistics with the numbers are theirs"""
     from anyts.unadapted_readability_stats import UnadaptedReadabilityStats
 
     unadapted = type("Unadapted", (UnadaptedReadabilityStats,), {"basic_stats_class": Vowels})
     kept = type("Kept", (Readability,), {"filter_nums": False})
     text = "The cat sleeps on the mat. The dog barks at 5 cats."
-    stats = Report(text, stats_classes={"r": kept, "u": unadapted, "n": Readability}).stats
-    assert stats["r"].bs is stats["u"].bs
+    classes = {"b": Vowels, "r": kept, "u": unadapted, "n": Readability}
+    stats = Report(text, stats_classes=classes).stats
+    assert stats["r"].bs is stats["u"].bs is stats["b"]
     assert stats["n"].bs is not stats["r"].bs and stats["n"].bs.filter_nums
     # Outside a report every object counts its own
     assert Readability(text).bs is not unadapted(text).bs

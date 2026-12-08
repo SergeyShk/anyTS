@@ -184,7 +184,8 @@ class Report:
 
         Description:
             The class of the document; DiversityStats, which takes words, of the
-            words of the document (document_words). A library overrides it for a
+            words of the document (document_words); BasicStats shared with the
+            classes of readability that keep the numbers. A library overrides it for a
             class that takes something else or other parameters; Command.compute
             is this one of its report, so that the command counts alike
 
@@ -195,13 +196,16 @@ class Report:
         Returns:
             Stats: Statistics
         """
+        from .basic_stats import BasicStats
         from .diversity_stats import DiversityStats
-        from .document import document_words
+        from .document import _shared_value, document_words
 
         if issubclass(stats_class, DiversityStats) and (
             stats_class.__init__ is DiversityStats.__init__
         ):
             return stats_class(document_words(document))
+        if issubclass(stats_class, BasicStats):
+            return _shared_value(document, (stats_class, False), lambda: stats_class(document))
         return stats_class(document)  # type: ignore[call-arg]
 
     def to_html(self) -> str:
