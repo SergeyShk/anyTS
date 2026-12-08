@@ -156,6 +156,7 @@ def test_substring_filter_type():
         ("Соколов Микитов", "И. Соколов-Микитов"),
         ("толст", "Лев Толстой"),
         ("Santiago Ramón y Cajal", "Ramón y Cajal, Santiago"),
+        ("Вяч. Иванов", "Вячеслав Иванов"),
         ("Чаплина", "Г. Скребицкий и В. Чаплина"),
     ],
 )
@@ -181,6 +182,9 @@ def test_name_filter(value, author):
         ("Толст Лев", "Лев Николаевич Толстой"),
         ("Lope de Vega", "Antonio López de Vega"),
         ("Mariano de Eguía", "E. M. González del Valle"),
+        # A short form stands for a capitalized word, not for a particle
+        ("D. González", "Carmen González del Castillo"),
+        ("L. Guevara", "Pedro de la Escalera Guevara"),
     ],
 )
 def test_name_filter_miss(value, author):

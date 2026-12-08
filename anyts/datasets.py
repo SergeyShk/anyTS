@@ -336,6 +336,8 @@ def substring_filter(
 
 # Words of a name: the runs of letters between spaces, dots, commas and hyphens
 _NAME_WORD = re.compile(r"[^\W\d_]+")
+# A word of a name and the dot of its abbreviation ("Вяч.")
+_NAME_PART = re.compile(r"([^\W\d_]+)(\.?)")
 
 
 def name_filter(
@@ -351,8 +353,9 @@ def name_filter(
     Description:
         A record is kept when its field holds the substring, as with
         substring_filter, or when every word of the value is a word of the field
-        of its own in any order, an initial matching a word that starts with it,
-        and one word of the value is not an initial: "Лев Толстой", "Л. Толстой"
+        of its own in any order, an initial or an abbreviation with a dot ("Вяч.")
+        matching a capitalized word that starts with it, and a word of the value
+        that is not an initial is a word of the field: "Лев Толстой", "Л. Толстой"
         and "Толстой Лев" are one name; an initial of the field is a capital
         letter, not a conjunction ("y", "и")
 
@@ -376,31 +379,39 @@ def name_filter(
         True
     """
     substring = substring_filter(field, value, fold=fold, messages=messages)
-    words = _NAME_WORD.findall(fold(value))
+    # The full words take theirs first: the initial of "Р. Рождественский" is not the surname
+    parts = sorted(
+        ((word, len(word) == 1 or bool(dot)) for word, dot in _NAME_PART.findall(fold(value))),
+        key=lambda part: (part[1], -len(part[0])),
+    )
 
     def keep(record: dict[str, Any]) -> bool:
         if substring(record):
             return True
-        if not words or not isinstance(text := record[field], str):
+        if not parts or not isinstance(text := record[field], str):
             return False
         found = _NAME_WORD.findall(fold(text))
         # An initial stands for a word: a surname alone does not find every initial on its letter
-        if not any(len(part) > 1 and part in found for part in words):
+        if not any(not short and part in found for part, short in parts):
             return False
-        initials = {
-            fold(word) for word in _NAME_WORD.findall(text) if len(word) == 1 and word.isupper()
-        }
-        # The full words take theirs first: the initial of "Р. Рождественский" is not the surname
-        for part in sorted(words, key=len, reverse=True):
-            # A full word is a word of the field: "Lope" is not "López"
+        # A short form stands for a name, not for a particle ("de", "y", "и")
+        capitalized = {fold(word) for word in _NAME_WORD.findall(text) if word[0].isupper()}
+        for part, short in parts:
             word = next(
                 (
                     word
                     for word in found
-                    if word == part or (len(part) == 1 and word.startswith(part))
+                    if word == part or (short and word in capitalized and word.startswith(part))
                 ),
                 None,
-            ) or next((word for word in found if word in initials and part.startswith(word)), None)
+            ) or next(
+                (
+                    word
+                    for word in found
+                    if len(word) == 1 and word in capitalized and part.startswith(word)
+                ),
+                None,
+            )
             if word is None:
                 return False
             found.remove(word)
