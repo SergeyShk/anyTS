@@ -104,7 +104,7 @@ class ConnectorMatcher:
         A connector is matched by the normalized forms of its words (normalize),
         the longest one at every position, without overlaps; a period or a
         hyphen inside a connector may be split off by the tokenizer (e.g. as
-        e, g), and the period of an abbreviation may stay with each of its
+        e, g), and the period of an abbreviation may stay with any of its
         parts, as in the tokens of UD (e., g.).
         The context rules of a language are class attributes, empty by default
         apart from the parts of speech of a one-word connector (pos_tags)
@@ -441,13 +441,19 @@ class ConnectorMatcher:
     ) -> list[Connector]:
         """Connectors of a sentence whose words, parts of speech and positions are checked"""
         normalized = [self.normalize(word) for word in words]
+        # The words without the period of a part of an abbreviation, kept by some parts ("e", "g.")
+        bare = [word.removesuffix(".") if len(word) > 1 else word for word in normalized]
         found = []
         position = 0
         while position < len(normalized):
-            patterns = () if position in blocked else self._by_first.get(normalized[position], ())
+            patterns = (
+                () if position in blocked else self._patterns(normalized[position], bare[position])
+            )
             for pattern in patterns:
                 end = position + len(pattern)
-                if tuple(normalized[position:end]) != pattern:
+                if tuple(normalized[position:end]) != pattern and (
+                    len(pattern) == 1 or tuple(bare[position:end]) != pattern
+                ):
                     continue
                 text, key, cls, kind = self._entries[" ".join(pattern)]
                 if key in self._split_by_marks and not breaks.isdisjoint(range(position + 1, end)):
@@ -467,6 +473,14 @@ class ConnectorMatcher:
             else:
                 position += 1
         return found
+
+    def _patterns(self, word: str, bare: str) -> tuple[tuple[str, ...], ...]:
+        """Patterns of the connectors that start with a word or with it without its period,
+        the longest first; of the same length, those of the word as it is first"""
+        patterns = self._by_first.get(word, ())
+        if bare == word or bare not in self._by_first:
+            return patterns
+        return tuple(sorted((*patterns, *self._by_first[bare]), key=len, reverse=True))
 
     def _is_blocked(
         self,

@@ -3,7 +3,7 @@
 ## Requirements
 
 *   `python` 3.11 or newer
-*   `anyseg` 0.5 - the document model
+*   `anyseg` 0.6 - the document model
 *   `numpy`, `scipy`, `pandas`
 *   `matplotlib`, `graphviz` - for the plots, the extra `viz`
 
