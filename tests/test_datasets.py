@@ -155,8 +155,8 @@ def test_substring_filter_type():
         ("B. Pérez Galdós", "Benito Pérez Galdós"),
         ("Соколов Микитов", "И. Соколов-Микитов"),
         ("толст", "Лев Толстой"),
-        ("Толст Лев", "Лев Николаевич Толстой"),
         ("Santiago Ramón y Cajal", "Ramón y Cajal, Santiago"),
+        ("Вяч. Иванов", "Вячеслав Иванов"),
         ("Чаплина", "Г. Скребицкий и В. Чаплина"),
     ],
 )
@@ -178,6 +178,14 @@ def test_name_filter(value, author):
         ("Р. Рождественский", "Всеволод Рождественский"),
         ("Antonio Osete", "Antonio o Alfonso (El Viejo) Hernández"),
         ("Иван Скребицкий", "Г. Скребицкий и В. Чаплина"),
+        # A full word is a word of the field, not its beginning
+        ("Толст Лев", "Лев Николаевич Толстой"),
+        ("Lope de Vega", "Antonio López de Vega"),
+        ("Mariano de Eguía", "E. M. González del Valle"),
+        # A short form stands for a capitalized word, not for a particle
+        ("D. González", "Carmen González del Castillo"),
+        ("L. Guevara", "Pedro de la Escalera Guevara"),
+        ("O. Cervantes", "Francisco o Juan Cervantes de Salazar"),
     ],
 )
 def test_name_filter_miss(value, author):
