@@ -381,8 +381,8 @@ def name_filter(
     substring = substring_filter(field, value, fold=fold, messages=messages)
     # The full words take theirs first: the initial of "Р. Рождественский" is not the surname
     parts = sorted(
-        ((word, len(word) == 1 or bool(dot)) for word, dot in _NAME_PART.findall(fold(value))),
-        key=lambda part: (part[1], -len(part[0])),
+        ((word, bool(dot)) for word, dot in _NAME_PART.findall(fold(value))),
+        key=lambda part: (len(part[0]) == 1 or part[1], -len(part[0])),
     )
 
     def keep(record: dict[str, Any]) -> bool:
@@ -392,16 +392,18 @@ def name_filter(
             return False
         found = _NAME_WORD.findall(fold(text))
         # An initial stands for a word: a surname alone does not find every initial on its letter
-        if not any(not short and part in found for part, short in parts):
+        if not any(len(part) > 1 and not dotted and part in found for part, dotted in parts):
             return False
         # A short form stands for a name, not for a particle ("de", "y", "и")
         capitalized = {fold(word) for word in _NAME_WORD.findall(text) if word[0].isupper()}
-        for part, short in parts:
+        for part, dotted in parts:
+            short = len(part) == 1 or dotted
             word = next(
                 (
                     word
                     for word in found
-                    if word == part or (short and word in capitalized and word.startswith(part))
+                    if (word == part and not dotted)
+                    or (short and word in capitalized and word.startswith(part))
                 ),
                 None,
             ) or next(

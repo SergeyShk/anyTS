@@ -185,6 +185,7 @@ def test_name_filter(value, author):
         # A short form stands for a capitalized word, not for a particle
         ("D. González", "Carmen González del Castillo"),
         ("L. Guevara", "Pedro de la Escalera Guevara"),
+        ("O. Cervantes", "Francisco o Juan Cervantes de Salazar"),
     ],
 )
 def test_name_filter_miss(value, author):
