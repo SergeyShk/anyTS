@@ -1,6 +1,6 @@
 [project]
 name = "anyts"
-version = "1.0.0.dev14"
+version = "1.0.0.dev15"
 description = "Any Texts Statistics: the language-independent core of text statistics libraries"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -39,7 +39,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "anyseg>=0.5,<0.6",
+    "anyseg>=0.6.0.dev7,<0.7",
     "numpy>=1.26",
     "pandas>=2.1",
     "scipy>=1.11",
@@ -69,6 +69,10 @@ name = "testpypi"
 url = "https://test.pypi.org/simple/"
 publish-url = "https://test.pypi.org/legacy/"
 explicit = true
+
+[tool.uv.sources]
+# The dev versions of anySeg 0.6 until its release
+anyseg = { index = "testpypi" }
 
 [dependency-groups]
 test = [
