@@ -357,7 +357,10 @@ def name_filter(
         matching a capitalized word that starts with it, and a word of the value
         that is not an initial is a word of the field: "Лев Толстой", "Л. Толстой"
         and "Толстой Лев" are one name; an initial of the field is a capital
-        letter, not a conjunction ("y", "и")
+        letter, not a conjunction ("y", "и"). An initial after a matched initial and
+        a full word between two matched words may be absent from the field, as a
+        patronymic or a second name: "Л. Н. Толстой" and "Лев Николаевич Толстой"
+        find "Лев Толстой"
 
     Arguments:
         field (str): Name of the field of a record
@@ -379,11 +382,10 @@ def name_filter(
         True
     """
     substring = substring_filter(field, value, fold=fold, messages=messages)
+    parts = [(word, bool(dot)) for word, dot in _NAME_PART.findall(fold(value))]
+    short = [len(word) == 1 or dotted for word, dotted in parts]
     # The full words take theirs first: the initial of "Р. Рождественский" is not the surname
-    parts = sorted(
-        ((word, bool(dot)) for word, dot in _NAME_PART.findall(fold(value))),
-        key=lambda part: (len(part[0]) == 1 or part[1], -len(part[0])),
-    )
+    order = sorted(range(len(parts)), key=lambda i: (short[i], -len(parts[i][0])))
 
     def keep(record: dict[str, Any]) -> bool:
         if substring(record):
@@ -396,14 +398,15 @@ def name_filter(
             return False
         # A short form stands for a name, not for a particle ("de", "y", "и")
         capitalized = {fold(word) for word in _NAME_WORD.findall(text) if word[0].isupper()}
-        for part, dotted in parts:
-            short = len(part) == 1 or dotted
+        matched = [False] * len(parts)
+        for i in order:
+            part, dotted = parts[i]
             word = next(
                 (
                     word
                     for word in found
                     if (word == part and not dotted)
-                    or (short and word in capitalized and word.startswith(part))
+                    or (short[i] and word in capitalized and word.startswith(part))
                 ),
                 None,
             ) or next(
@@ -414,12 +417,23 @@ def name_filter(
                 ),
                 None,
             )
-            if word is None:
-                return False
-            found.remove(word)
-        return True
+            if word is not None:
+                found.remove(word)
+                matched[i] = True
+        return all(_name_part_kept(short, matched, i) for i in range(len(parts)))
 
     return keep
+
+
+def _name_part_kept(short: list[bool], matched: list[bool], i: int) -> bool:
+    """Whether a word of a name matched a word of the field or may be absent from it: an initial
+    after a matched one (the patronymic of "Л. Н. Толстой"), a full word between two matched ones
+    (the patronymic of "Лев Николаевич Толстой", the second name of "Federico García Lorca")"""
+    if matched[i]:
+        return True
+    if short[i]:
+        return any(matched[j] and short[j] for j in range(i))
+    return any(matched[:i]) and any(matched[i + 1 :])
 
 
 def length_filters(

@@ -158,6 +158,13 @@ def test_substring_filter_type():
         ("Santiago Ramón y Cajal", "Ramón y Cajal, Santiago"),
         ("Вяч. Иванов", "Вячеслав Иванов"),
         ("Чаплина", "Г. Скребицкий и В. Чаплина"),
+        # The patronymic or a second name the field lacks: an initial after a matched one,
+        # a full word between two matched ones
+        ("Л. Н. Толстой", "Лев Толстой"),
+        ("Толстой Л. Н.", "Лев Толстой"),
+        ("Михалков С.В.", "Сергей Михалков"),
+        ("Лев Николаевич Толстой", "Лев Толстой"),
+        ("Федерико Гарсиа Лорка", "Федерико Лорка"),
     ],
 )
 def test_name_filter(value, author):
@@ -186,6 +193,11 @@ def test_name_filter(value, author):
         ("D. González", "Carmen González del Castillo"),
         ("L. Guevara", "Pedro de la Escalera Guevara"),
         ("O. Cervantes", "Francisco o Juan Cervantes de Salazar"),
+        # A lone or first initial and a word at the edge of a name still match
+        ("Г. Иванов", "Вячеслав Иванов"),
+        ("Н. Л. Толстой", "Лев Толстой"),
+        ("Толстой Лев Николаевич", "Лев Толстой"),
+        ("Гарсиа Лорка", "Федерико Лорка"),
     ],
 )
 def test_name_filter_miss(value, author):
