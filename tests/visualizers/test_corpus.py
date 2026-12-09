@@ -73,6 +73,7 @@ def test_keyness_plot():
     assert [text.get_text() for text in ax.get_legend().get_texts()] == ["kitty", "pal"]
     assert ax.get_title() == "Keywords"
     assert ax.get_xlabel() == "|score|"
+    assert ax.xaxis.get_major_formatter()(-2.5) == ax.xaxis.get_major_formatter()(2.5) == "2.5"
     ax = keyness_plot(positive)
     assert len(ax.patches) == len(positive)
     assert [text.get_text() for text in ax.get_legend().get_texts()] == ["target corpus"]

@@ -96,9 +96,10 @@ def keyness_plot(
 
     Description:
         Diverging horizontal bars: the words of positive to the right, of
-        negative to the left, the length of a bar is the absolute value of the
-        field, so the side is set by the list and not by the sign of the
-        measure; the words with an undefined or infinite value are skipped
+        negative to the left, the length of a bar, read off the axis on both
+        sides, is the absolute value of the field, so the side is set by the
+        list and not by the sign of the measure; the words with an undefined or
+        infinite value are skipped
 
     Arguments:
         positive (list[Keyword]): Positive keywords (keyness)
@@ -124,6 +125,7 @@ def keyness_plot(
     messages = _messages(messages)
     check_viz("matplotlib", messages)
     from matplotlib.patches import Patch
+    from matplotlib.ticker import FuncFormatter
 
     if isinstance(positive, Iterator):
         positive = list(positive)
@@ -162,6 +164,7 @@ def keyness_plot(
     ax.set_yticks(rows, labels=[keyword.word for keyword, _ in keywords])
     ax.invert_yaxis()
     ax.axvline(0, color="black", linewidth=0.8)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{abs(value):g}"))
     ax.set_xlabel(captions["xlabel_log" if log else "xlabel"].format(field=field))
     ax.set_title(captions["title"])
     handles = []

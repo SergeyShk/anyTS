@@ -29,7 +29,7 @@ Words or targets that are not a list of strings raise `SourceTypeError`, no word
 keyness_plot(positive, negative=(), *, top_n=20, labels=None, field='score', log=False, ax=None, messages=None)
 ```
 
-Diverging horizontal bars: the words of `positive` to the right, of `negative` (the result of `keyness` with `positive=False`) to the left, `top_n` on each side. The length of a bar is the absolute value of the `field` (`score`, `g2`, `log_ratio`), so the side is set by the list, not by the sign of the measure; words with an undefined or infinite value are skipped. For the odds ratio (from 0 to infinity, one - equal odds) `log=True` plots the absolute $\log_2$ of the value, symmetric around one.
+Diverging horizontal bars: the words of `positive` to the right, of `negative` (the result of `keyness` with `positive=False`) to the left, `top_n` on each side. The length of a bar, read off the axis on both sides, is the absolute value of the `field` (`score`, `g2`, `log_ratio`), so the side is set by the list, not by the sign of the measure; words with an undefined or infinite value are skipped. For the odds ratio (from 0 to infinity, one - equal odds) `log=True` plots the absolute $\log_2$ of the value, symmetric around one.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
