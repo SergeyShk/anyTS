@@ -407,7 +407,7 @@ A language library subclasses `StyleStats`; by default the hooks know no languag
 | `is_water_word(word)` | method | Whether a word is water, when `stopwords` is not given; `is_stopword` by default |
 | `is_parenthetical(word)` | method | Whether a word is a parenthetical expression by itself, outside the phrases of `parentheticals_list` |
 | `expand_phrases(text, phrases)` | method | Variants of the phrases in the forms of a text (the forms of a verb, contractions), each with its phrase |
-| `is_phrase_match(text, phrase, start, end)` | method | Whether an occurrence of a compound preposition, a parenthetical phrase or a cliche, the words `text[start:end]`, counts in its context, such as the punctuation around it; every one by default |
+| `is_phrase_match(text, phrase, start, end)` | method | Whether an occurrence of a compound preposition, a parenthetical phrase or a cliche, the words `text[start:end]`, counts in its context by a rule of the library; every one by default |
 | `nouns()` | method | Word forms of the nouns with their lemmas; none by default, so the share of the verbal nouns is `nan` |
 | `is_verbal_noun(lemma)` | method | Whether the lemma of a noun is a verbal noun |
 | `level_scales` | class attribute | Norms of the services by metric for `describe` |
