@@ -71,7 +71,7 @@ A text that is not a string and a tokenizer that cannot be called or does not re
 
 <!-- --8<-- [start:iter_part_sents] -->
 ``` {.python .signature}
-iter_part_sents(iter_sents, text)
+iter_part_sents(iter_sents, text, *, messages=None)
 ```
 
 Runs the splitter `iter_sents` on every part of a text between blank lines (`BLANK_LINE`) and gives the sentences at their positions in the whole text, so that a blank line ends a sentence whatever the splitter, as in `SentsExtractor`.
@@ -80,6 +80,7 @@ Runs the splitter `iter_sents` on every part of a text between blank lines (`BLA
 | :-------- | :--- | :------ | :---------- |
 | `iter_sents` | `Callable` | - | Splitter giving the start, the end and the text of every sentence of a string |
 | `text` | `str` | - | Text string |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A text that is not a string raises `SourceTypeError`, and so does an `iter_sents` that cannot be called or does not give the sentences of a part in order, as triples or spans of integer bounds within it and a string.
 <!-- --8<-- [end:iter_part_sents] -->
@@ -109,7 +110,7 @@ A text that is not a string raises `SourceTypeError`, and so does an `iter_sents
 
 <!-- --8<-- [start:split_paragraphs] -->
 ``` {.python .signature}
-split_paragraphs(text)
+split_paragraphs(text, *, messages=None)
 ```
 
 The paragraphs of a text: its parts between blank lines, stripped of whitespace, control characters and invisible separators (the soft hyphen, zero-width characters, the byte order mark, the marks of the direction of text) at their edges; a part of nothing else is none. A blank line (`BLANK_LINE`) is two line breaks - `\n`, `\r\n`, `\r`, the vertical tab, the form feed, U+0085 or U+2028 - with nothing but such characters between them, or a paragraph separator U+2029: a paragraph break of anySeg, so these are the paragraphs of a [document](https://sergeyshk.github.io/anyTS/document/) too; it also ends the sentences of `SentsExtractor` and the paragraphs of `CohesionStats` with `blank_lines`. Their words give the sizes of the parts of `dispersion` by paragraph; a paragraph without words, such as a scene break of asterisks, is still one. A text that is not a string raises `SourceTypeError`.
@@ -117,6 +118,7 @@ The paragraphs of a text: its parts between blank lines, stripped of whitespace,
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `str` | - | Text string |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:split_paragraphs] -->
 
 === "Code"

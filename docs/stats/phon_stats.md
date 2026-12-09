@@ -255,7 +255,7 @@ $$
 
 <!-- --8<-- [start:calc_repetition_index] -->
 ``` {.python .signature}
-calc_repetition_index(words, window_len, *, features=None)
+calc_repetition_index(words, window_len, *, features=None, messages=None)
 ```
 
 The repetition index: the number of windows of `window_len` neighbouring words where a feature (a letter or a sound) occurs in two words or more, summed over the features, divided by the number expected if the words stood in random order. A window of shuffled words is a sample without replacement, so for a feature found in \(K\) of the \(N\) words, a window of \(w\) words holds it in two words or more with the hypergeometric probability
@@ -273,6 +273,7 @@ and the expected number is the sum of these probabilities over the features time
 | `words` | `list[str]` / `list[list[str]]` | - | Features of every word: a string of its letters or a collection of its sounds |
 | `window_len` | `int` | - | Window in words, at least 2 |
 | `features` | `Collection[str]` | `None` | Features to count, all of them by default |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Words that are not a list of strings or of collections of strings and features that are not a collection of strings raise `SourceTypeError`, and a `window_len` that is not an integer of at least 2 `ParameterError`.
 <!-- --8<-- [end:calc_repetition_index-parameters] -->

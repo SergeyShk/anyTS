@@ -199,9 +199,7 @@ def test_predicate_form_by_the_hook():
 
 
 def test_predicate_form_hook_must_be_callable():
-    with pytest.raises(
-        SourceTypeError, match=r"^The verb form of a word must be callable, not str$"
-    ):
+    with pytest.raises(SourceTypeError, match=r"^The verb_form must be callable, not str$"):
         predicate_form(predicate(["arrived"], [], ["VerbForm=Part"]), verb_form="Fin")
 
 
@@ -2027,9 +2025,7 @@ def test_modifier_chains_skip_punctuation():
 
 
 def test_modifier_check_must_be_callable():
-    with pytest.raises(
-        SourceTypeError, match=r"^The check of a modifier must be callable, not str$"
-    ):
+    with pytest.raises(SourceTypeError, match=r"^The is_modifier must be callable, not str$"):
         calc_modifier_chains(tree(parse(["Yes"], [0], ["ROOT"])), "nmod")
 
 
@@ -2182,9 +2178,7 @@ def test_infinitive_clauses_by_the_hook_of_the_class():
     ],
 )
 def test_form_of_an_auxiliary_must_be_callable(check):
-    with pytest.raises(
-        SourceTypeError, match=r"^The verb form of a word must be callable, not str$"
-    ):
+    with pytest.raises(SourceTypeError, match=r"^The verb_form must be callable, not str$"):
         check(tree(parse(["Yes"], [0], ["ROOT"]))[0])
 
 
@@ -2861,7 +2855,7 @@ def test_short_forms_by_the_hook():
         short[1], verb_form=short_is_finite
     )
     assert not is_clause_head(short[1]) and is_clause_head(short[1], verb_form=short_is_finite)
-    with pytest.raises(SourceTypeError, match=r"^The verb form of a word must be callable"):
+    with pytest.raises(SourceTypeError, match=r"^The verb_form must be callable"):
         is_participle_clause(short[1], verb_form="Fin")
 
 

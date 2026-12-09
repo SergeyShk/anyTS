@@ -24,6 +24,7 @@ from .utils import (
     LINE_BREAK,
     NUMBER_PATTERN,
     _hook_words,
+    _messages,
     check_bool,
     check_integer,
     check_words,
@@ -59,7 +60,10 @@ _DASHES = (
 
 
 def dash_pattern(
-    *, conjunctions: Collection[str] = (), hanging_before_comma: bool = False
+    *,
+    conjunctions: Collection[str] = (),
+    hanging_before_comma: bool = False,
+    messages: Mapping[str, str] | None = None,
 ) -> Pattern[str]:
     """
     Building the pattern of the dashes typed with hyphens
@@ -79,6 +83,7 @@ def dash_pattern(
         conjunctions (Collection[str]): Conjunctions after a hanging hyphen
         hanging_before_comma (bool): Take a hyphen between a letter and a comma
             for a hanging one
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Pattern: Compiled regular expression for count_punctuations
@@ -94,9 +99,10 @@ def dash_pattern(
         >>> counts["dash"], counts["hyphen"]
         (1, 5)
     """
-    check_words(conjunctions, "conjunctions", ordered=False)
+    messages = _messages(messages)
+    check_words(conjunctions, "conjunctions", ordered=False, message=messages["words_param"])
     if any(not conjunction for conjunction in conjunctions):
-        raise ParameterError("A conjunction must not be empty")
+        raise ParameterError(messages["empty_conjunction"])
     unique = sorted(set(conjunctions))
     hanging = []
     if unique:
@@ -440,6 +446,7 @@ def count_punctuations(
     *,
     marks: Mapping[str, str] = PUNCTUATION_MARKS,
     dash_pattern: Pattern[str] = DASH_PATTERN,
+    messages: Mapping[str, str] | None = None,
 ) -> dict[str, int]:
     """
     Counting punctuation marks by type
@@ -457,6 +464,7 @@ def count_punctuations(
         text (str): Text string
         marks (dict[str, str]): Type of every mark, among PUNCTUATION_TYPES
         dash_pattern (Pattern): Dashes typed with hyphens
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         dict[str, int]: Number of marks of each type in the order of PUNCTUATION_TYPES
@@ -472,21 +480,23 @@ def count_punctuations(
         >>> {kind: count for kind, count in counts.items() if count}
         {'question': 1, 'exclamation': 1, 'ellipsis': 1, 'dash': 2, 'hyphen': 1, 'quotes': 4}
     """
+    messages = _messages(messages)
     if not isinstance(text, str):
-        raise SourceTypeError(f"A text string is expected, not {type(text).__name__}")
+        raise SourceTypeError(messages["text_type"].format(type=type(text).__name__))
     if not isinstance(marks, Mapping):
-        raise SourceTypeError(f"The marks must be a mapping, not {type(marks).__name__}")
+        raise SourceTypeError(messages["marks_type"].format(type=type(marks).__name__))
     if not isinstance(dash_pattern, Pattern):
         raise SourceTypeError(
-            f"The dashes must be a compiled regular expression, not {type(dash_pattern).__name__}"
+            messages["dash_pattern_type"].format(type=type(dash_pattern).__name__)
         )
     for char, kind in marks.items():
         if not isinstance(char, str) or len(char) != 1:
-            raise ParameterError(f"A punctuation mark must be a single character, not {char!r}")
+            raise ParameterError(messages["punctuation_mark"].format(mark=repr(char)))
         if not isinstance(kind, str) or kind not in PUNCTUATION_TYPES:
             raise ParameterError(
-                f"Unknown type of the mark {char!r}: {kind!r}. "
-                f"Available types: {tuple(PUNCTUATION_TYPES)}"
+                messages["punctuation_type"].format(
+                    mark=repr(char), kind=repr(kind), types=tuple(PUNCTUATION_TYPES)
+                )
             )
     counts = dict.fromkeys(PUNCTUATION_TYPES, 0)
     # Dashes first, so that one after an ellipsis still sees it (so...-he said)

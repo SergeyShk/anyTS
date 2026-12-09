@@ -742,7 +742,14 @@ def sha256(path: str | Path) -> str:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def other_versions(data_dir: str | Path, name: str, version: int, filename: str) -> list[str]:
+def other_versions(
+    data_dir: str | Path,
+    name: str,
+    version: int,
+    filename: str,
+    *,
+    messages: Mapping[str, str] | None = None,
+) -> list[str]:
     """
     Finding the directories of the other versions of a dataset
 
@@ -756,6 +763,7 @@ def other_versions(data_dir: str | Path, name: str, version: int, filename: str)
         name (str): Name of the dataset
         version (int): Version of the dataset that the library reads
         filename (str): Name of the file of the dataset in its directory
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[str]: Names of the directories in the order of the versions; an empty
@@ -765,7 +773,7 @@ def other_versions(data_dir: str | Path, name: str, version: int, filename: str)
         SourceTypeError: If the directory is neither a string nor a Path
     """
     found = []
-    for path in to_path(data_dir).glob(f"{name}_v*/{filename}"):
+    for path in to_path(data_dir, messages=messages).glob(f"{name}_v*/{filename}"):
         suffix = path.parent.name.removeprefix(f"{name}_v")
         if suffix.isdecimal() and int(suffix) != version:
             found.append((int(suffix), path.parent.name))

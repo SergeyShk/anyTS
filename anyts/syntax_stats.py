@@ -35,10 +35,12 @@ from .utils import (
     _has_feature,
     _is_finite_verb,
     _is_infinitive,
+    _messages,
     _takes_word,
     _takes_words,
     check_callable,
     check_sequence,
+    check_tree_word,
     check_words,
     fold_form,
     has_words,
@@ -1019,7 +1021,9 @@ def _multiset_similarity(first: Counter[Hashable], second: Counter[Hashable]) ->
 
 
 @_takes_words
-def get_words(words: Iterable[TreeWord]) -> list[TreeWord]:
+def get_words(
+    words: Iterable[TreeWord], *, messages: Mapping[str, str] | None = None
+) -> list[TreeWord]:
     """
     Getting the words of a sequence of words of the tree
 
@@ -1029,6 +1033,7 @@ def get_words(words: Iterable[TreeWord]) -> list[TreeWord]:
 
     Arguments:
         words (list[TreeWord]): Words of the tree, such as those of a sentence
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[TreeWord]: List of words
@@ -1043,12 +1048,13 @@ _get_words = unchecked(get_words)
 
 
 @_takes_word
-def is_root(word: TreeWord) -> bool:
+def is_root(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is the head of its sentence
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -1063,7 +1069,7 @@ _is_root = unchecked(is_root)
 
 
 @_takes_word
-def base_dep(word: TreeWord) -> str:
+def base_dep(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> str:
     """
     Getting the syntactic relation of a word without its subtype
 
@@ -1074,6 +1080,7 @@ def base_dep(word: TreeWord) -> str:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         str: Base relation
@@ -1094,12 +1101,13 @@ def _base_relation(relation: str) -> str:
 
 
 @_takes_word
-def get_children(word: TreeWord) -> list[TreeWord]:
+def get_children(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> list[TreeWord]:
     """
     Getting the dependent words of a word
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[TreeWord]: List of the dependents without punctuation marks and symbols
@@ -1114,12 +1122,13 @@ _get_children = unchecked(get_children)
 
 
 @_takes_word
-def count_children(word: TreeWord) -> int:
+def count_children(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> int:
     """
     Counting the dependent words of a word
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         int: Number of dependent words (get_children)
@@ -1134,7 +1143,7 @@ _count_children = unchecked(count_children)
 
 
 @_takes_word
-def subtree_len(word: TreeWord) -> int:
+def subtree_len(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> int:
     """
     Computing the length of the subtree of a word in words
 
@@ -1144,6 +1153,7 @@ def subtree_len(word: TreeWord) -> int:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         int: Number of words in the subtree
@@ -1158,7 +1168,7 @@ _subtree_len = unchecked(subtree_len)
 
 
 @_takes_word
-def get_subtree(word: TreeWord) -> list[TreeWord]:
+def get_subtree(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> list[TreeWord]:
     """
     Getting the subtree of a word
 
@@ -1168,6 +1178,7 @@ def get_subtree(word: TreeWord) -> list[TreeWord]:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[TreeWord]: Words of the subtree
@@ -1194,7 +1205,7 @@ def _subtree(word: TreeWord, skip: Collection[str] = ()) -> Iterator[TreeWord]:
 
 
 @_takes_word
-def phrase_len(word: TreeWord) -> int:
+def phrase_len(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> int:
     """
     Computing the length of the phrase of a word in words
 
@@ -1203,6 +1214,7 @@ def phrase_len(word: TreeWord) -> int:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         int: Number of words in the phrase
@@ -1217,7 +1229,7 @@ _phrase_len = unchecked(phrase_len)
 
 
 @_takes_word
-def get_phrase(word: TreeWord) -> list[TreeWord]:
+def get_phrase(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> list[TreeWord]:
     """
     Getting the phrase of a word
 
@@ -1229,6 +1241,7 @@ def get_phrase(word: TreeWord) -> list[TreeWord]:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[TreeWord]: Words of the phrase in the order of the text, punctuation
@@ -1241,7 +1254,9 @@ def get_phrase(word: TreeWord) -> list[TreeWord]:
 
 
 @_takes_words
-def calc_dependency_distances(words: Iterable[TreeWord]) -> list[int]:
+def calc_dependency_distances(
+    words: Iterable[TreeWord], *, messages: Mapping[str, str] | None = None
+) -> list[int]:
     """
     Computing the dependency distances
 
@@ -1256,6 +1271,7 @@ def calc_dependency_distances(words: Iterable[TreeWord]) -> list[int]:
 
     Arguments:
         words (list[TreeWord]): Words of the tree, such as those of a sentence
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[int]: Distances in the order of the words
@@ -1276,7 +1292,9 @@ _calc_dependency_distances = unchecked(calc_dependency_distances)
 
 
 @_takes_words
-def calc_tree_depth(words: Iterable[TreeWord]) -> int:
+def calc_tree_depth(
+    words: Iterable[TreeWord], *, messages: Mapping[str, str] | None = None
+) -> int:
     """
     Computing the depth of the dependency tree
 
@@ -1287,6 +1305,7 @@ def calc_tree_depth(words: Iterable[TreeWord]) -> int:
 
     Arguments:
         words (list[TreeWord]): Words of the tree, such as those of a sentence
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         int: Depth of the tree
@@ -1335,7 +1354,12 @@ def _word_parents(words: Sequence[TreeWord]) -> list[int | None]:
 
 
 @_takes_word
-def predicate_form(word: TreeWord, *, verb_form: Callable[[TreeWord], str] | None = None) -> str:
+def predicate_form(
+    word: TreeWord,
+    *,
+    verb_form: Callable[[TreeWord], str] | None = None,
+    messages: Mapping[str, str] | None = None,
+) -> str:
     """
     Getting the verb form of a predicate
 
@@ -1352,6 +1376,7 @@ def predicate_form(word: TreeWord, *, verb_form: Callable[[TreeWord], str] | Non
         word (TreeWord): Word of the tree
         verb_form (callable): Verb form a language reads for a word; the
             feature VerbForm by default
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         str: Value of VerbForm (Fin, Inf, Ger, Part and the others of the model),
@@ -1374,7 +1399,7 @@ def predicate_form(word: TreeWord, *, verb_form: Callable[[TreeWord], str] | Non
         ('Fin', '')
     """
     if verb_form is not None:
-        check_callable(verb_form, "verb form of a word")
+        check_callable(verb_form, "verb_form", message=_messages(messages)["callable_param"])
     form_of = verb_form or _verb_form
     auxiliaries = [
         (child, form)
@@ -1400,7 +1425,7 @@ def _verb_form(word: TreeWord) -> str:
 
 
 @_takes_word
-def calc_valency(word: TreeWord) -> int:
+def calc_valency(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> int:
     """
     Computing the valency of a word
 
@@ -1410,6 +1435,7 @@ def calc_valency(word: TreeWord) -> int:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         int: Number of dependent words
@@ -1424,7 +1450,9 @@ _calc_valency = unchecked(calc_valency)
 
 
 @_takes_words
-def calc_coordination_chains(words: Iterable[TreeWord]) -> list[int]:
+def calc_coordination_chains(
+    words: Iterable[TreeWord], *, messages: Mapping[str, str] | None = None
+) -> list[int]:
     """
     Computing the lengths of the coordination chains
 
@@ -1437,6 +1465,7 @@ def calc_coordination_chains(words: Iterable[TreeWord]) -> list[int]:
 
     Arguments:
         words (list[TreeWord]): Words of the tree, such as those of a sentence
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[int]: Lengths of the chains in the order of their first words
@@ -1480,7 +1509,12 @@ def _chain_sizes(nodes: Iterable[int], links: Iterable[tuple[int, int]]) -> list
 
 
 @_takes_word
-def is_predicate(word: TreeWord, *, verb_form: Callable[[TreeWord], str] | None = None) -> bool:
+def is_predicate(
+    word: TreeWord,
+    *,
+    verb_form: Callable[[TreeWord], str] | None = None,
+    messages: Mapping[str, str] | None = None,
+) -> bool:
     """
     Checking whether a word can be the predicate of its clause
 
@@ -1497,6 +1531,7 @@ def is_predicate(word: TreeWord, *, verb_form: Callable[[TreeWord], str] | None 
         word (TreeWord): Word of the tree
         verb_form (callable): Verb form a language reads for a word; the
             feature VerbForm by default
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -1505,7 +1540,7 @@ def is_predicate(word: TreeWord, *, verb_form: Callable[[TreeWord], str] | None 
         SourceTypeError: If the word is not a TreeWord or verb_form is not callable
     """
     if verb_form is not None:
-        check_callable(verb_form, "verb form of a word")
+        check_callable(verb_form, "verb_form", message=_messages(messages)["callable_param"])
     form = (verb_form or _verb_form)(word)
     return (
         word.upos == "VERB"
@@ -1523,7 +1558,10 @@ _is_predicate = unchecked(is_predicate)
 
 @_takes_word
 def is_participle_clause(
-    word: TreeWord, *, verb_form: Callable[[TreeWord], str] | None = None
+    word: TreeWord,
+    *,
+    verb_form: Callable[[TreeWord], str] | None = None,
+    messages: Mapping[str, str] | None = None,
 ) -> bool:
     """
     Checking whether a word heads a participial clause
@@ -1539,6 +1577,7 @@ def is_participle_clause(
         word (TreeWord): Word of the tree
         verb_form (callable): Verb form a language reads for a word; the
             feature VerbForm by default
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -1547,7 +1586,7 @@ def is_participle_clause(
         SourceTypeError: If the word is not a TreeWord or verb_form is not callable
     """
     if verb_form is not None:
-        check_callable(verb_form, "verb form of a word")
+        check_callable(verb_form, "verb_form", message=_messages(messages)["callable_param"])
     if (verb_form or _verb_form)(word) != "Part" or _is_root(word):
         return False
     if any(_base_dep(child) in AUXILIARY_DEPS for child in word.children):
@@ -1562,7 +1601,9 @@ _is_participle_clause = unchecked(is_participle_clause)
 
 
 @_takes_word
-def is_parenthetical_parataxis(word: TreeWord) -> bool:
+def is_parenthetical_parataxis(
+    word: TreeWord, *, messages: Mapping[str, str] | None = None
+) -> bool:
     """
     Checking whether a parataxis is a parenthetical word rather than a parenthetical clause
 
@@ -1573,6 +1614,7 @@ def is_parenthetical_parataxis(word: TreeWord) -> bool:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -1594,6 +1636,7 @@ def is_clause_head(
     *,
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None = None,
     verb_form: Callable[[TreeWord], str] | None = None,
+    messages: Mapping[str, str] | None = None,
 ) -> bool:
     """
     Checking whether a word heads a clause
@@ -1623,6 +1666,7 @@ def is_clause_head(
             predicate with its head (is_infinitive_clause); none by default
         verb_form (callable): Verb form a language reads for a word
             (predicate_form); the feature VerbForm by default
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -1631,10 +1675,9 @@ def is_clause_head(
         SourceTypeError: If the word is not a TreeWord, or is_infinitive_periphrasis
             or verb_form is not callable
     """
-    if is_infinitive_periphrasis is not None:
-        check_callable(is_infinitive_periphrasis, "check of an infinitive periphrasis")
-    if verb_form is not None:
-        check_callable(verb_form, "verb form of a word")
+    _check_hooks(
+        messages, is_infinitive_periphrasis=is_infinitive_periphrasis, verb_form=verb_form
+    )
     return _is_clause_head(word, is_infinitive_periphrasis, verb_form)
 
 
@@ -1733,6 +1776,7 @@ def is_infinitive_clause(
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None = None,
     is_clause_head: Callable[[TreeWord], bool] | None = None,
     verb_form: Callable[[TreeWord], str] | None = None,
+    messages: Mapping[str, str] | None = None,
 ) -> bool:
     """
     Checking whether an infinitive complement heads a clause of its own
@@ -1756,6 +1800,7 @@ def is_infinitive_clause(
             is_clause_head of the module with the hooks of this check
         verb_form (callable): Verb form a language reads for a word
             (predicate_form); the feature VerbForm by default
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -1764,14 +1809,22 @@ def is_infinitive_clause(
         SourceTypeError: If the word is not a TreeWord, or is_infinitive_periphrasis,
             is_clause_head or verb_form is not callable
     """
-    if is_infinitive_periphrasis is not None:
-        check_callable(is_infinitive_periphrasis, "check of an infinitive periphrasis")
-    if verb_form is not None:
-        check_callable(verb_form, "verb form of a word")
+    _check_hooks(
+        messages,
+        is_infinitive_periphrasis=is_infinitive_periphrasis,
+        verb_form=verb_form,
+        is_clause_head=is_clause_head,
+    )
     if is_clause_head is None:
         is_clause_head = _clause_head_check(is_infinitive_periphrasis, verb_form)
-    check_callable(is_clause_head, "check of a clause head")
     return _is_infinitive_clause(word, is_infinitive_periphrasis, is_clause_head, verb_form)
+
+
+def _check_hooks(messages: Mapping[str, str] | None, **hooks: object) -> None:
+    """Checking that the hooks given are callable, by the names of their parameters"""
+    for name, hook in hooks.items():
+        if hook is not None:
+            check_callable(hook, name, message=_messages(messages)["callable_param"])
 
 
 def _clause_head_check(
@@ -1895,6 +1948,7 @@ def is_subordinate_clause_head(
     verb_form: Callable[[TreeWord], str] | None = None,
     subordinating_marks: Collection[str] = (),
     is_subordinating_mark: Callable[[TreeWord], bool] | None = None,
+    messages: Mapping[str, str] | None = None,
 ) -> bool:
     """
     Checking whether a word heads a subordinate clause
@@ -1925,6 +1979,7 @@ def is_subordinate_clause_head(
         is_subordinating_mark (callable): Whether a mark is a subordinating
             conjunction; is_subordinating_mark of the module with subordinating_marks
             if not given
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -1935,7 +1990,7 @@ def is_subordinate_clause_head(
             collection of strings
     """
     is_clause_head, is_marked = _clause_kind_hooks(
-        is_clause_head, verb_form, subordinating_marks, is_subordinating_mark
+        is_clause_head, verb_form, subordinating_marks, is_subordinating_mark, messages
     )
     return _subordinate_clause_head(word, is_clause_head, is_marked, verb_form)
 
@@ -1973,6 +2028,7 @@ def is_infinitive_clause_head(
     verb_form: Callable[[TreeWord], str] | None = None,
     subordinating_marks: Collection[str] = (),
     is_subordinating_mark: Callable[[TreeWord], bool] | None = None,
+    messages: Mapping[str, str] | None = None,
 ) -> bool:
     """
     Checking whether a word heads an infinitive clause
@@ -1998,6 +2054,7 @@ def is_infinitive_clause_head(
         is_subordinating_mark (callable): Whether a mark is a subordinating
             conjunction; is_subordinating_mark of the module with subordinating_marks
             if not given
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -2008,7 +2065,7 @@ def is_infinitive_clause_head(
             collection of strings
     """
     is_clause_head, is_marked = _clause_kind_hooks(
-        is_clause_head, verb_form, subordinating_marks, is_subordinating_mark
+        is_clause_head, verb_form, subordinating_marks, is_subordinating_mark, messages
     )
     return _infinitive_clause_head(word, is_clause_head, is_marked, verb_form)
 
@@ -2048,18 +2105,22 @@ def _clause_kind_hooks(
     verb_form: Callable[[TreeWord], str] | None,
     subordinating_marks: Collection[str],
     is_subordinating_mark: Callable[[TreeWord], bool] | None,
+    messages: Mapping[str, str] | None,
 ) -> tuple[Callable[[TreeWord], bool], Callable[[TreeWord], bool]]:
     """Checked hooks of the checks of the kind of a clause: the check of a clause head, the
     one of the module by default, and the check of a subordinating mark"""
-    if verb_form is not None:
-        check_callable(verb_form, "verb form of a word")
-    check_words(subordinating_marks, "subordinating_marks", ordered=False)
+    _check_hooks(
+        messages,
+        verb_form=verb_form,
+        is_subordinating_mark=is_subordinating_mark,
+        is_clause_head=is_clause_head,
+    )
+    message = _messages(messages)["words_param"]
+    check_words(subordinating_marks, "subordinating_marks", ordered=False, message=message)
     if is_subordinating_mark is None:
         is_subordinating_mark = partial(_is_subordinating_mark, marks=subordinating_marks)
-    check_callable(is_subordinating_mark, "check of a subordinating mark")
     if is_clause_head is None:
         is_clause_head = _clause_head_check(None, verb_form)
-    check_callable(is_clause_head, "check of a clause head")
     return is_clause_head, is_subordinating_mark
 
 
@@ -2146,7 +2207,12 @@ def _has_mark(word: TreeWord, is_subordinating_mark: Callable[[TreeWord], bool])
 
 
 @_takes_word
-def is_subordinating_mark(word: TreeWord, *, subordinating_marks: Collection[str] = ()) -> bool:
+def is_subordinating_mark(
+    word: TreeWord,
+    *,
+    subordinating_marks: Collection[str] = (),
+    messages: Mapping[str, str] | None = None,
+) -> bool:
     """
     Checking whether a mark is a subordinating conjunction
 
@@ -2158,6 +2224,7 @@ def is_subordinating_mark(word: TreeWord, *, subordinating_marks: Collection[str
         word (TreeWord): Word of the tree
         subordinating_marks (list[str]): Subordinating conjunctions in lower case, with
             the words of their fixed expression after a space; none by default
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -2178,7 +2245,8 @@ def is_subordinating_mark(word: TreeWord, *, subordinating_marks: Collection[str
         >>> [is_subordinating_mark(so, subordinating_marks=found) for found in marks]
         [True, False]
     """
-    check_words(subordinating_marks, "subordinating_marks", ordered=False)
+    message = _messages(messages)["words_param"]
+    check_words(subordinating_marks, "subordinating_marks", ordered=False, message=message)
     return _is_subordinating_mark(word, subordinating_marks)
 
 
@@ -2191,7 +2259,7 @@ def _is_subordinating_mark(word: TreeWord, marks: Collection[str]) -> bool:
 
 
 @_takes_word
-def is_passive(word: TreeWord) -> bool:
+def is_passive(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is a passive verb form
 
@@ -2202,6 +2270,7 @@ def is_passive(word: TreeWord) -> bool:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -2220,7 +2289,7 @@ _is_passive = unchecked(is_passive)
 
 
 @_takes_word
-def has_agent(word: TreeWord) -> bool:
+def has_agent(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word has an agent
 
@@ -2230,6 +2299,7 @@ def has_agent(word: TreeWord) -> bool:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -2244,7 +2314,7 @@ _has_agent = unchecked(has_agent)
 
 
 @_takes_word
-def is_agentless(word: TreeWord) -> bool:
+def is_agentless(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is a passive form with no agent
 
@@ -2253,6 +2323,7 @@ def is_agentless(word: TreeWord) -> bool:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -2264,7 +2335,7 @@ def is_agentless(word: TreeWord) -> bool:
 
 
 @_takes_word
-def count_noun_modifiers(word: TreeWord) -> int:
+def count_noun_modifiers(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> int:
     """
     Counting the modifiers of a noun phrase
 
@@ -2274,6 +2345,7 @@ def count_noun_modifiers(word: TreeWord) -> int:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         int: Number of modifiers
@@ -2288,7 +2360,7 @@ _count_noun_modifiers = unchecked(count_noun_modifiers)
 
 
 @_takes_word
-def is_prep_complement(word: TreeWord) -> bool:
+def is_prep_complement(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is a complement with a preposition
 
@@ -2304,6 +2376,7 @@ def is_prep_complement(word: TreeWord) -> bool:
 
     Arguments:
         word (TreeWord): Word of the tree
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -2345,7 +2418,9 @@ def _is_adposition(word: TreeWord) -> bool:
     )
 
 
-def dependency_triples(words: Sequence[TreeWord]) -> list[tuple[str, str, str]]:
+def dependency_triples(
+    words: Sequence[TreeWord], *, messages: Mapping[str, str] | None = None
+) -> list[tuple[str, str, str]]:
     """
     Getting the dependency triples of the words of a sentence
 
@@ -2358,6 +2433,7 @@ def dependency_triples(words: Sequence[TreeWord]) -> list[tuple[str, str, str]]:
 
     Arguments:
         words (list[TreeWord]): Words of the tree, such as those of a sentence
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[tuple[str, str, str]]: Triples in the order of the words
@@ -2375,12 +2451,16 @@ def dependency_triples(words: Sequence[TreeWord]) -> list[tuple[str, str, str]]:
         >>> dependency_triples(get_tree(document).sentences[0])
         [('NOUN', 'det', 'DET'), ('NOUN', 'amod', 'ADJ'), ('', 'root', 'NOUN')]
     """
-    if not (isinstance(words, Sequence) and all(isinstance(word, TreeWord) for word in words)):
-        raise SourceTypeError("The words must be a list of TreeWord objects")
+    messages = _messages(messages)
+    check_sequence(words, message=messages["list_param"])
+    for word in words:
+        check_tree_word(word, message=messages["tree_word_type"])
     return [_word_triple(word) for word in _get_words(words)]
 
 
-def calc_edit_distance(sents: Sequence[Sequence[Hashable]]) -> float:
+def calc_edit_distance(
+    sents: Sequence[Sequence[Hashable]], *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the mean edit distance of adjacent sentences
 
@@ -2393,6 +2473,7 @@ def calc_edit_distance(sents: Sequence[Sequence[Hashable]]) -> float:
 
     Arguments:
         sents (list[list]): Items of every sentence, such as its parts of speech
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Mean distance, nan for fewer than two sentences
@@ -2406,26 +2487,30 @@ def calc_edit_distance(sents: Sequence[Sequence[Hashable]]) -> float:
         >>> calc_edit_distance([["DET", "NOUN", "VERB"], ["DET", "ADJ", "NOUN", "VERB"]])
         0.25
     """
-    check_sequence(sents, "sentences")
-    for sent in sents:
-        check_sequence(sent, "items of a sentence")
-    _check_hashable(sents)
+    _check_sents(sents, _messages(messages), ordered=True)
     return _mean_edit_distance(sents)
 
 
-def _check_hashable(sents: Iterable[Iterable[object]]) -> None:
-    """Checking that the items of the sentences can be compared as keys"""
+def _check_sents(
+    sents: Iterable[Iterable[object]], messages: Mapping[str, str], ordered: bool
+) -> None:
+    """Checking that the sentences are a list of lists, or of collections without ordered, of
+    items that can be compared as keys"""
+    check_sequence(sents, "sents", message=messages["list_param"])
+    for sent in sents:
+        check_sequence(sent, "sents", ordered=ordered, message=messages["item_list"])
     for sent in sents:
         for item in sent:
             try:
                 hash(item)
             except TypeError:
-                raise SourceTypeError(
-                    f"The items of a sentence must be hashable, not {type(item).__name__}"
-                ) from None
+                message = messages["hashable_items"]
+                raise SourceTypeError(message.format(type=type(item).__name__)) from None
 
 
-def calc_multiset_similarity(sents: Sequence[Iterable[Hashable]]) -> float:
+def calc_multiset_similarity(
+    sents: Sequence[Iterable[Hashable]], *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the mean similarity of the multisets of the items of adjacent sentences
 
@@ -2441,6 +2526,7 @@ def calc_multiset_similarity(sents: Sequence[Iterable[Hashable]]) -> float:
 
     Arguments:
         sents (list[list]): Items of every sentence, such as its dependency triples
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Mean similarity, nan for fewer than two sentences
@@ -2454,16 +2540,16 @@ def calc_multiset_similarity(sents: Sequence[Iterable[Hashable]]) -> float:
         >>> calc_multiset_similarity([["a", "a", "b"], ["a", "b", "b"]])
         0.5
     """
-    check_sequence(sents, "sentences")
-    for sent in sents:
-        check_sequence(sent, "items of a sentence", ordered=False)
-    _check_hashable(sents)
+    _check_sents(sents, _messages(messages), ordered=False)
     return _mean_multiset_similarity([Counter(iter(sent)) for sent in sents])
 
 
 @_takes_words
 def calc_modifier_chains(
-    words: Iterable[TreeWord], is_modifier: Callable[[TreeWord], bool]
+    words: Iterable[TreeWord],
+    is_modifier: Callable[[TreeWord], bool],
+    *,
+    messages: Mapping[str, str] | None = None,
 ) -> list[int]:
     """
     Computing the lengths of the chains of nested modifiers
@@ -2478,6 +2564,7 @@ def calc_modifier_chains(
     Arguments:
         words (list[TreeWord]): Words of the tree, such as those of a sentence
         is_modifier (Callable[[TreeWord], bool]): Whether a word is a modifier of the chain
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[int]: Lengths of the chains in the order of the words
@@ -2486,10 +2573,7 @@ def calc_modifier_chains(
         SourceTypeError: If a word is not a TreeWord, or is_modifier
             is not callable
     """
-    if not callable(is_modifier):
-        raise SourceTypeError(
-            f"The check of a modifier must be callable, not {type(is_modifier).__name__}"
-        )
+    check_callable(is_modifier, "is_modifier", message=_messages(messages)["callable_param"])
     chains = []
     for word in _get_words(words):
         if not is_modifier(word):

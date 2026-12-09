@@ -1,4 +1,7 @@
+import importlib
+import inspect
 import io
+import pkgutil
 import re
 import sys
 import tempfile
@@ -13,8 +16,8 @@ import pytest
 
 import anyts
 from anyts import CharNgramsExtractor, SentsExtractor, WordsExtractor, datasets
-from anyts.basic_stats import BasicStats
-from anyts.cohesion_stats import CohesionStats, ConnectorMatcher
+from anyts.basic_stats import BasicStats, count_punctuations, dash_pattern
+from anyts.cohesion_stats import CohesionStats, ConnectorMatcher, count_given
 from anyts.constants import MESSAGES, RETIRED_MESSAGES
 from anyts.corpus import (
     FrequencyReference,
@@ -46,9 +49,16 @@ from anyts.datasets import (
     substring_filter,
     to_path,
 )
-from anyts.diversity_stats import DiversityStats, calc_ttr, calc_windowed, check_params
+from anyts.diversity_stats import (
+    DiversityStats,
+    calc_burstiness,
+    calc_ttr,
+    calc_windowed,
+    check_params,
+)
 from anyts.document import document_part, get_tree, to_document
 from anyts.exceptions import (
+    AnyTSError,
     DataFileError,
     DownloadError,
     MissingDependencyError,
@@ -57,16 +67,26 @@ from anyts.exceptions import (
     SourceTypeError,
     UnknownStatError,
 )
-from anyts.lexical_stats import LexicalStats, LexicalWord
+from anyts.extractors import iter_part_sents
+from anyts.lexical_stats import LexicalStats, LexicalWord, calc_surprisal
 from anyts.morph_stats import MorphStats
 from anyts.phon_stats import PhonStats
-from anyts.readability_stats import ReadabilityStats, calc_reading_time
+from anyts.readability_stats import (
+    ReadabilityStats,
+    calc_consensus_grade,
+    calc_reading_time,
+    grade_to_age,
+)
 from anyts.report import Report
-from anyts.stats import stats_dataframe
-from anyts.style_stats import StyleStats, WordFlags
-from anyts.syntax_stats import SyntaxStats
-from anyts.unadapted_readability_stats import UnadaptedReadabilityStats
-from anyts.utils import check_counts, check_messages
+from anyts.stats import scale_level, stats_dataframe
+from anyts.style_stats import StyleStats, WordFlags, calc_water
+from anyts.syntax_stats import SyntaxStats, base_dep, calc_edit_distance
+from anyts.unadapted_readability_stats import (
+    UnadaptedReadabilityStats,
+    calc_forcast,
+    calc_wiener_sachtextformel,
+)
+from anyts.utils import check_counts, check_messages, count_words_by_spans
 from anyts.visualizers import (
     collocation_network,
     delta_histogram_plot,
@@ -108,6 +128,15 @@ SEGMENTS = pd.DataFrame({"corpus": ["a"], "preferred": [0.1], "avoided": [0.2]})
 
 class OwnReport(Report):
     messages = OWN
+
+
+class Unfloored:
+    """A frequency dictionary whose lowest frequency is not positive"""
+
+    min_ipm = 0
+
+    def ipm(self, word):
+        return 1.0
 
 
 class Stats(BasicStats):
@@ -790,6 +819,63 @@ CASES = [
         lambda: document_part(TEXT, 0, 2, messages=OWN),
     ),
     ("tree_document_type", SourceTypeError, lambda: get_tree(TEXT, messages=OWN)),
+    ("tree_word_type", SourceTypeError, lambda: base_dep("cat", messages=OWN)),
+    ("list_param", SourceTypeError, lambda: count_words_by_spans("01", [], messages=OWN)),
+    ("item_list", SourceTypeError, lambda: calc_edit_distance(["ab", "c"], messages=OWN)),
+    ("item_words", SourceTypeError, lambda: count_given([[1]], messages=OWN)),
+    ("hashable_items", SourceTypeError, lambda: calc_edit_distance([[[1]]], messages=OWN)),
+    (
+        "hook_spans",
+        SourceTypeError,
+        lambda: list(iter_part_sents(lambda text: 5, TEXT, messages=OWN)),
+    ),
+    ("empty_conjunction", ParameterError, lambda: dash_pattern(conjunctions=[""], messages=OWN)),
+    ("marks_type", SourceTypeError, lambda: count_punctuations(TEXT, marks=5, messages=OWN)),
+    (
+        "dash_pattern_type",
+        SourceTypeError,
+        lambda: count_punctuations(TEXT, dash_pattern="-", messages=OWN),
+    ),
+    (
+        "punctuation_mark",
+        ParameterError,
+        lambda: count_punctuations(TEXT, marks={"..": "ellipsis"}, messages=OWN),
+    ),
+    (
+        "punctuation_type",
+        ParameterError,
+        lambda: count_punctuations(TEXT, marks={".": "dot"}, messages=OWN),
+    ),
+    ("scale_type", ParameterError, lambda: scale_level(1, [1, 2], messages=OWN)),
+    ("empty_scale", ParameterError, lambda: scale_level(1, [], messages=OWN)),
+    ("scale_order", ParameterError, lambda: scale_level(1, [(0, "a"), (1, "b")], messages=OWN)),
+    ("levels_type", ParameterError, lambda: grade_to_age(5, levels=[(1, 5)], messages=OWN)),
+    (
+        "levels_strings",
+        ParameterError,
+        lambda: grade_to_age(5, levels=[(1, 5, 1, "a")], messages=OWN),
+    ),
+    (
+        "levels_order",
+        ParameterError,
+        lambda: grade_to_age(5, levels=[(6, 8, "b", "c"), (1, 5, "a", "b")], messages=OWN),
+    ),
+    ("above_level", ParameterError, lambda: grade_to_age(5, above="x", messages=OWN)),
+    ("no_grades", ParameterError, lambda: calc_consensus_grade([], messages=OWN)),
+    (
+        "burstiness_min_freq",
+        ParameterError,
+        lambda: calc_burstiness(WORDS, min_freq=1, messages=OWN),
+    ),
+    ("flags_size", ParameterError, lambda: calc_water(WORDS, flags=[True], messages=OWN)),
+    ("flags_type", SourceTypeError, lambda: calc_water(WORDS, flags=["x"] * 5, messages=OWN)),
+    ("min_ipm", ParameterError, lambda: calc_surprisal(WORDS, Unfloored(), messages=OWN)),
+    ("monosyllable_words", ParameterError, lambda: calc_forcast(5, 2, messages=OWN)),
+    (
+        "wiener_variant",
+        ParameterError,
+        lambda: calc_wiener_sachtextformel(1, 1, 1, 10, 1, variant=5, messages=OWN),
+    ),
     (
         "part_no_sentences",
         SourceError,
@@ -1002,6 +1088,63 @@ CASES = [
     ),
     ("long_sent_word_factor", ParameterError, lambda: find_long_sents([], 0, messages=OWN)),
 ]
+
+
+# Functions whose messages are the subject of their check or the axes and the dependency of a
+# plot, and the helpers of the highlighting that take the units the core builds itself
+TAKE_NO_DATA = {
+    "check_messages",
+    "source_type_error",
+    "check_axes",
+    "check_viz",
+    "find_long_sents",
+    "find_connector_highlights",
+    "find_split_predicate_highlights",
+}
+
+
+def functions_with_messages():
+    """Public functions of the core with the keyword messages and a positional argument"""
+    found = {}
+    for info in pkgutil.walk_packages(anyts.__path__, "anyts."):
+        module = importlib.import_module(info.name)
+        for name, value in vars(module).items():
+            if (
+                inspect.isfunction(value)
+                and value.__module__ == module.__name__
+                and not name.startswith("_")
+                and name not in TAKE_NO_DATA
+                and "messages" in inspect.signature(value).parameters
+                and positional(value)
+            ):
+                found[f"{module.__name__}.{name}"] = value
+    return found
+
+
+def positional(function):
+    return [
+        param
+        for param in inspect.signature(function).parameters.values()
+        if param.kind is param.POSITIONAL_OR_KEYWORD and param.default is param.empty
+    ]
+
+
+FUNCTIONS = functions_with_messages()
+
+
+@pytest.mark.parametrize("function", FUNCTIONS.values(), ids=FUNCTIONS)
+def test_functions_raise_their_own_messages(function):
+    """A function raises the message it is given for a first argument of a wrong type, a number
+    or else a string, the others being ones"""
+    for first in (5, "x"):
+        try:
+            result = function(first, *[1] * (len(positional(function)) - 1), messages=OWN)
+            if inspect.isgenerator(result):
+                list(result)
+        except AnyTSError as error:
+            assert str(error).strip("'").startswith("Own: ")
+            return
+    pytest.fail("no error")
 
 
 def test_cases_cover_the_messages():

@@ -14,6 +14,7 @@ from .exceptions import ParameterError, SourceTypeError
 from .utils import (
     _IN_WORD_MARKS,
     BLANK_LINE,
+    _messages,
     _separators,
     check_bool,
     check_callable,
@@ -355,7 +356,9 @@ def _check_length_bounds(
         raise ParameterError(reversed_bounds)
 
 
-def iter_part_sents(iter_sents: _Spans, text: str) -> Iterator[tuple[int, int, str]]:
+def iter_part_sents(
+    iter_sents: _Spans, text: str, *, messages: Mapping[str, str] | None = None
+) -> Iterator[tuple[int, int, str]]:
     """
     Extracting the sentences of every part of a text between blank lines
 
@@ -368,6 +371,7 @@ def iter_part_sents(iter_sents: _Spans, text: str) -> Iterator[tuple[int, int, s
         iter_sents (Callable[[str], Iterable[tuple[int, int, str]]]): Sentences of a
             string with their positions
         text (str): Text string
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         iterator[tuple[int, int, str]]: Position of the first character, position
@@ -386,19 +390,30 @@ def iter_part_sents(iter_sents: _Spans, text: str) -> Iterator[tuple[int, int, s
         >>> list(iter_part_sents(periods, "One. Two\\n\\nThree."))
         [(0, 4, 'One.'), (5, 8, 'Two'), (10, 16, 'Three.')]
     """
-    check_callable(iter_sents, "sentence splitter")
+    messages = _messages(messages)
+    check_callable(iter_sents, "iter_sents", message=messages["callable_param"])
     if not isinstance(text, str):
-        raise SourceTypeError(MESSAGES["text_type"].format(type=type(text).__name__))
-    return _iter_part_sents(iter_sents, text)
+        raise SourceTypeError(messages["text_type"].format(type=type(text).__name__))
+    return _iter_part_sents(iter_sents, text, messages)
 
 
-def _iter_part_sents(iter_sents: _Spans, text: str) -> Iterator[tuple[int, int, str]]:
+def _iter_part_sents(
+    iter_sents: _Spans, text: str, messages: Mapping[str, str]
+) -> Iterator[tuple[int, int, str]]:
     """iter_part_sents of checked arguments"""
+    error = _spans_error("iter_sents", messages, "hook_spans")
     bounds = [0, *(bound for match in BLANK_LINE.finditer(text) for bound in match.span())]
     for start, end in zip(bounds[::2], [*bounds[1::2], len(text)], strict=True):
         part = text[start:end]
-        for first, last, sent in _check_spans(iter_sents(part), part, "sentence splitter"):
+        for first, last, sent in _check_spans(iter_sents(part), part, "iter_sents", error=error):
             yield start + first, start + last, sent
+
+
+def _spans_error(
+    hook: str, messages: Mapping[str, str], key: str = "hook_bounds"
+) -> Callable[[object], str]:
+    """Message of a wrong value a hook of the spans gives"""
+    return lambda span: messages[key].format(hook=hook, span=repr(span))
 
 
 def _check_spans(
@@ -452,7 +467,7 @@ def _check_spans(
     return checked
 
 
-def split_paragraphs(text: str) -> list[str]:
+def split_paragraphs(text: str, *, messages: Mapping[str, str] | None = None) -> list[str]:
     """
     Splitting a text into its paragraphs
 
@@ -464,6 +479,7 @@ def split_paragraphs(text: str) -> list[str]:
 
     Arguments:
         text (str): Text string
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[str]: Paragraphs in order
@@ -477,7 +493,7 @@ def split_paragraphs(text: str) -> list[str]:
         ['One. Two', 'Three.']
     """
     if not isinstance(text, str):
-        raise SourceTypeError(MESSAGES["text_type"].format(type=type(text).__name__))
+        raise SourceTypeError(_messages(messages)["text_type"].format(type=type(text).__name__))
     separators = _separators()
     return [part for part in (part.strip(separators) for part in BLANK_LINE.split(text)) if part]
 

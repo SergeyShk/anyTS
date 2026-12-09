@@ -333,13 +333,17 @@ def test_calc_repetition_index_nan(words, window_len, features):
 @pytest.mark.parametrize(
     ("words", "features", "message"),
     [
-        ("casa cosa", None, r"^A list of words is expected, not a string$"),
-        (iter(WORDS), None, r"^A list of words is expected, not an iterator$"),
-        (["casa", 1], None, r"^A list of features of a word is expected, not int$"),
-        (["casa", [1]], None, r"^The features of a word must be strings, not int$"),
-        (["casa", ("c", ["a"])], None, r"^The features of a word must be strings, not list$"),
-        (WORDS, "a", r"^A list of features is expected, not a string$"),
-        (WORDS, [1], r"^The features must be strings, not int$"),
+        ("casa cosa", None, r"^The words must be a list, not str$"),
+        (iter(WORDS), None, r"^The words must be a list, not list_iterator$"),
+        (["casa", 1], None, r"^An item of the words must be a list of strings, not int$"),
+        (["casa", [1]], None, r"^An item of the words must be a list of strings, not int$"),
+        (
+            ["casa", ("c", ["a"])],
+            None,
+            r"^An item of the words must be a list of strings, not list$",
+        ),
+        (WORDS, "a", r"^The features must be a list of strings, not str$"),
+        (WORDS, [1], r"^The features must be a list of strings, not int$"),
     ],
 )
 def test_calc_repetition_index_source_errors(words, features, message):

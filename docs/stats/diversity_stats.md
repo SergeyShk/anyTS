@@ -150,7 +150,7 @@ Every metric is a property of the object, computed on each access by the functio
 
 <!-- --8<-- [start:calc_ttr] -->
 ``` {.python .signature}
-calc_ttr(text)
+calc_ttr(text, *, messages=None)
 ```
 
 The simplest measure of lexical diversity; it is not corrected for text length.
@@ -162,6 +162,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_ttr] -->
 
 </div>
@@ -175,7 +176,7 @@ $$
 
 <!-- --8<-- [start:calc_rttr] -->
 ``` {.python .signature}
-calc_rttr(text)
+calc_rttr(text, *, messages=None)
 ```
 
 A modification of TTR (Guiraud, 1960).
@@ -187,6 +188,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_rttr] -->
 
 </div>
@@ -200,7 +202,7 @@ $$
 
 <!-- --8<-- [start:calc_cttr] -->
 ``` {.python .signature}
-calc_cttr(text)
+calc_cttr(text, *, messages=None)
 ```
 
 A modification of TTR (Carroll, 1964).
@@ -212,6 +214,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_cttr] -->
 
 </div>
@@ -225,7 +228,7 @@ $$
 
 <!-- --8<-- [start:calc_httr] -->
 ``` {.python .signature}
-calc_httr(text)
+calc_httr(text, *, messages=None)
 ```
 
 A logarithmic modification of TTR (Herdan, 1960).
@@ -237,6 +240,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_httr] -->
 
 </div>
@@ -250,7 +254,7 @@ $$
 
 <!-- --8<-- [start:calc_sttr] -->
 ``` {.python .signature}
-calc_sttr(text, *, base=10)
+calc_sttr(text, *, base=10, messages=None)
 ```
 
 A logarithmic modification of TTR (Summer, 1966). The value depends on the logarithm base (see the [conventions](#conventions)). It is `nan` for a text of one lexeme, where the numerator is undefined, and for a text no longer than the base ($\log \log N \le 0$), including such windows of `calc_windowed`.
@@ -263,6 +267,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
 | `base` | `float` | `10` | Logarithm base (`DIVERSITY_LOG_BASE`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `base` that is not a finite number above 1 raises `ParameterError`.
 <!-- --8<-- [end:calc_sttr] -->
@@ -278,7 +283,7 @@ A `base` that is not a finite number above 1 raises `ParameterError`.
 
 <!-- --8<-- [start:calc_mttr] -->
 ``` {.python .signature}
-calc_mttr(text, *, base=10)
+calc_mttr(text, *, base=10, messages=None)
 ```
 
 A logarithmic modification of TTR (Maas, 1972). The value depends on the logarithm base (see the [conventions](#conventions)).
@@ -291,6 +296,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
 | `base` | `float` | `10` | Logarithm base (`DIVERSITY_LOG_BASE`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `base` that is not a finite number above 1 raises `ParameterError`.
 <!-- --8<-- [end:calc_mttr] -->
@@ -306,7 +312,7 @@ A `base` that is not a finite number above 1 raises `ParameterError`.
 
 <!-- --8<-- [start:calc_dttr] -->
 ``` {.python .signature}
-calc_dttr(text, *, base=10)
+calc_dttr(text, *, base=10, messages=None)
 ```
 
 A logarithmic modification of TTR (Dugast, 1978), the reciprocal of the Maas metric. The value depends on the logarithm base (see the [conventions](#conventions)). A text without repeated words has an infinite value.
@@ -319,6 +325,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
 | `base` | `float` | `10` | Logarithm base (`DIVERSITY_LOG_BASE`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `base` that is not a finite number above 1 raises `ParameterError`.
 <!-- --8<-- [end:calc_dttr] -->
@@ -334,7 +341,7 @@ A `base` that is not a finite number above 1 raises `ParameterError`.
 
 <!-- --8<-- [start:calc_mattr] -->
 ``` {.python .signature}
-calc_mattr(text, *, window_len=50)
+calc_mattr(text, *, window_len=50, messages=None)
 ```
 
 A moving-average modification of TTR (Covington & McFall, 2010), independent of text length: a window of fixed size slides over the text, and the TTR of every window is averaged. For texts shorter than the window the TTR of the whole text is returned.
@@ -343,6 +350,7 @@ A moving-average modification of TTR (Covington & McFall, 2010), independent of 
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
 | `window_len` | `int` | `50` | Window size (`MATTR_WINDOW_LEN`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `window_len` that is not an integer of at least one raises `ParameterError`.
 <!-- --8<-- [end:calc_mattr] -->
@@ -358,7 +366,7 @@ A `window_len` that is not an integer of at least one raises `ParameterError`.
 
 <!-- --8<-- [start:calc_msttr] -->
 ``` {.python .signature}
-calc_msttr(text, *, segment_len=50)
+calc_msttr(text, *, segment_len=50, messages=None)
 ```
 
 A segmentation-based modification of TTR (Johnson, 1944), independent of text length: the text is split into segments of fixed size, and the TTR of every segment is averaged; an incomplete last segment is dropped. For texts shorter than the segment the TTR of the whole text is returned.
@@ -367,6 +375,7 @@ A segmentation-based modification of TTR (Johnson, 1944), independent of text le
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
 | `segment_len` | `int` | `50` | Segment size (`MATTR_WINDOW_LEN`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `segment_len` that is not an integer of at least one raises `ParameterError`.
 <!-- --8<-- [end:calc_msttr] -->
@@ -382,7 +391,7 @@ A `segment_len` that is not an integer of at least one raises `ParameterError`.
 
 <!-- --8<-- [start:calc_mtld] -->
 ``` {.python .signature}
-calc_mtld(text, *, min_len=10, threshold=0.72)
+calc_mtld(text, *, min_len=10, threshold=0.72, messages=None)
 ```
 
 A modification of MSTTR (McCarthy, 2005), independent of text length: the number of words divided by the number of factors, the stretches on which TTR drops to the threshold (`TTR <= threshold`, see the [conventions](#conventions)). An incomplete last factor counts in proportion to how close its TTR came to the threshold. The value is the mean of a forward and a backward pass (McCarthy & Jarvis, 2010). The minimum factor length is non-standard (Kyle's lexical-diversity), and a `min_len` of 0 disables it. If no factor completes and TTR never drops below 1, the value is infinity.
@@ -392,6 +401,7 @@ A modification of MSTTR (McCarthy, 2005), independent of text length: the number
 | `text` | `list[str]` | - | List of words |
 | `min_len` | `int` | `10` | Minimum factor length (`MTLD_MIN_LEN`) |
 | `threshold` | `float` | `0.72` | TTR threshold for completing a factor (`MTLD_TTR_THRESHOLD`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `min_len` that is not a non-negative integer and a `threshold` that is not a number in (0, 1) raise `ParameterError`.
 <!-- --8<-- [end:calc_mtld] -->
@@ -407,7 +417,7 @@ A `min_len` that is not a non-negative integer and a `threshold` that is not a n
 
 <!-- --8<-- [start:calc_mamtld] -->
 ``` {.python .signature}
-calc_mamtld(text, *, min_len=10, threshold=0.72, step=1)
+calc_mamtld(text, *, min_len=10, threshold=0.72, step=1, messages=None)
 ```
 
 A moving-window modification of MTLD after MTLD-MA of koRpus: a factor starts at every position of the text, and the value is the mean length of the completed factors over a forward and a backward pass. koRpus makes the forward pass only, closes a factor at TTR strictly below the threshold and drops factors shorter than the minimum length instead of extending them. With a `step` of k a factor starts at every k-th position from either end, as `MTLDMA.steps` of koRpus, and only these factors are computed: a step of 10 is several times faster. If no factor completes, the value is `nan`. The metric is unstable on short texts.
@@ -418,6 +428,7 @@ A moving-window modification of MTLD after MTLD-MA of koRpus: a factor starts at
 | `min_len` | `int` | `10` | Minimum factor length (`MTLD_MIN_LEN`) |
 | `threshold` | `float` | `0.72` | TTR threshold for completing a factor (`MTLD_TTR_THRESHOLD`) |
 | `step` | `int` | `1` | Distance between the starts of the factors |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `min_len` that is not a non-negative integer, a `threshold` that is not a number in (0, 1) and a `step` that is not an integer above 0 raise `ParameterError`.
 <!-- --8<-- [end:calc_mamtld] -->
@@ -433,7 +444,7 @@ A `min_len` that is not a non-negative integer, a `threshold` that is not a numb
 
 <!-- --8<-- [start:calc_mtldw] -->
 ``` {.python .signature}
-calc_mtldw(text, *, min_len=10, threshold=0.72)
+calc_mtldw(text, *, min_len=10, threshold=0.72, messages=None)
 ```
 
 A modification of MA-MTLD after `mtld_ma_wrap` of lexical-diversity and TAALED: factors not completed by the end of the text continue from its beginning, so all positions get equal weight. A factor cannot be longer than the text. If no factor completes, because the text is shorter than `min_len` or TTR drops to the threshold from no start, the value is `nan`. The metric is unstable on texts shorter than 100 words.
@@ -443,6 +454,7 @@ A modification of MA-MTLD after `mtld_ma_wrap` of lexical-diversity and TAALED: 
 | `text` | `list[str]` | - | List of words |
 | `min_len` | `int` | `10` | Minimum factor length (`MTLD_MIN_LEN`) |
 | `threshold` | `float` | `0.72` | TTR threshold for completing a factor (`MTLD_TTR_THRESHOLD`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `min_len` that is not a non-negative integer and a `threshold` that is not a number in (0, 1) raise `ParameterError`.
 <!-- --8<-- [end:calc_mtldw] -->
@@ -458,7 +470,7 @@ A `min_len` that is not a non-negative integer and a `threshold` that is not a n
 
 <!-- --8<-- [start:calc_hdd] -->
 ``` {.python .signature}
-calc_hdd(text, *, sample_size=42)
+calc_hdd(text, *, sample_size=42, messages=None)
 ```
 
 An alternative to vocd-D (McCarthy & Jarvis, 2010): the exact expected TTR of a random sample of `sample_size` words, without drawing samples. The hypergeometric distribution gives the probability that the sample holds each lexeme at least once; HD-D is the sum of these probabilities divided by the sample size. For texts shorter than 50 words or than the sample size the metric is undefined, and the value is `nan`.
@@ -467,6 +479,7 @@ An alternative to vocd-D (McCarthy & Jarvis, 2010): the exact expected TTR of a 
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
 | `sample_size` | `int` | `42` | Sample size in words (`HDD_SAMPLE_SIZE`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `sample_size` that is not an integer of at least one raises `ParameterError`.
 <!-- --8<-- [end:calc_hdd] -->
@@ -482,7 +495,7 @@ A `sample_size` that is not an integer of at least one raises `ParameterError`.
 
 <!-- --8<-- [start:calc_simpson_index] -->
 ``` {.python .signature}
-calc_simpson_index(text)
+calc_simpson_index(text, *, messages=None)
 ```
 
 The probability that two words drawn from the text at random without replacement are the same lexeme; $n$ is the number of occurrences of a lexeme in the text. For texts shorter than two words the index is undefined, and the value is `nan`; the same holds for the inverse Simpson's index and the Gini-Simpson index.
@@ -494,6 +507,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_simpson_index] -->
 
 </div>
@@ -507,7 +521,7 @@ $$
 
 <!-- --8<-- [start:calc_inverse_simpson_index] -->
 ``` {.python .signature}
-calc_inverse_simpson_index(text)
+calc_inverse_simpson_index(text, *, messages=None)
 ```
 
 An estimate of the Hill number of order two ($1/\sum_k p_k^2$) from pairs drawn without replacement. If all words of the text are unique, Simpson's index is 0 and the inverse index is infinity.
@@ -519,6 +533,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_inverse_simpson_index] -->
 
 </div>
@@ -532,7 +547,7 @@ $$
 
 <!-- --8<-- [start:calc_gini_simpson_index] -->
 ``` {.python .signature}
-calc_gini_simpson_index(text)
+calc_gini_simpson_index(text, *, messages=None)
 ```
 
 The probability that two randomly chosen words of the text are different.
@@ -544,6 +559,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_gini_simpson_index] -->
 
 </div>
@@ -557,7 +573,7 @@ $$
 
 <!-- --8<-- [start:calc_hapax_index] -->
 ``` {.python .signature}
-calc_hapax_index(text)
+calc_hapax_index(text, *, messages=None)
 ```
 
 A hapax (Greek ἅπαξ λεγόμενον - "said only once") is a word that occurs only once in a corpus: *baciyelmo*, Sancho Panza's word for the barber's basin that Don Quixote takes for a helmet, is a hapax of Cervantes (chapter 44 of the first part of *Don Quixote*). The index coincides with Honoré's measure (1979), with the natural logarithm. If all words of the text are hapaxes, the index is infinity; for texts shorter than two words it is undefined, and the value is `nan`.
@@ -569,6 +585,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_hapax_index] -->
 
 </div>
@@ -582,7 +599,7 @@ $$
 
 <!-- --8<-- [start:calc_frequency_spectrum] -->
 ``` {.python .signature}
-calc_frequency_spectrum(text)
+calc_frequency_spectrum(text, *, messages=None)
 ```
 
 The number of lexemes $V_i$ occurring exactly $i$ times in the text, as a dictionary by the frequency $i$ in ascending order. The hapax index, Yule's K and I, Herdan's Vm, Sichel's S, Michéa's M, Baayen's P, the hapax ratio and the α₂ exponent are computed from it, with the formulas of Tweedie and Baayen (1998).
@@ -592,6 +609,7 @@ Notation: $N$ - number of words, $V$ - number of lexemes, $V_i$ - number of lexe
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_frequency_spectrum] -->
 
 </div>
@@ -605,7 +623,7 @@ Notation: $N$ - number of words, $V$ - number of lexemes, $V_i$ - number of lexe
 
 <!-- --8<-- [start:calc_yule_k] -->
 ``` {.python .signature}
-calc_yule_k(text)
+calc_yule_k(text, *, messages=None)
 ```
 
 Yule's characteristic (Yule, 1944), one of the few measures theoretically independent of text length (Tweedie & Baayen, 1998); in practice it converges as the text grows. It is proportional to Simpson's index: $K \approx 10^4 \cdot D$. For texts shorter than two words the value is `nan`.
@@ -617,6 +635,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_yule_k] -->
 
 </div>
@@ -630,7 +649,7 @@ $$
 
 <!-- --8<-- [start:calc_yule_i] -->
 ``` {.python .signature}
-calc_yule_i(text)
+calc_yule_i(text, *, messages=None)
 ```
 
 The inverse Yule's characteristic. If all words of the text are unique, the value is infinity; for texts shorter than two words it is `nan`.
@@ -642,6 +661,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_yule_i] -->
 
 </div>
@@ -655,7 +675,7 @@ $$
 
 <!-- --8<-- [start:calc_herdan_vm] -->
 ``` {.python .signature}
-calc_herdan_vm(text)
+calc_herdan_vm(text, *, messages=None)
 ```
 
 Herdan's measure (Herdan, 1955), theoretically independent of text length. For texts shorter than two words the value is `nan`.
@@ -667,6 +687,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_herdan_vm] -->
 
 </div>
@@ -680,7 +701,7 @@ $$
 
 <!-- --8<-- [start:calc_sichel_s] -->
 ``` {.python .signature}
-calc_sichel_s(text)
+calc_sichel_s(text, *, messages=None)
 ```
 
 Sichel's measure (Sichel, 1975) - the share of dis legomena, lexemes with frequency 2, among all lexemes. Stable across texts of different lengths.
@@ -692,6 +713,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_sichel_s] -->
 
 </div>
@@ -705,7 +727,7 @@ $$
 
 <!-- --8<-- [start:calc_michea_m] -->
 ``` {.python .signature}
-calc_michea_m(text)
+calc_michea_m(text, *, messages=None)
 ```
 
 Michéa's measure (Michéa, 1969) - the reciprocal of Sichel's measure. If the text has no dis legomena, the value is infinity.
@@ -717,6 +739,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_michea_m] -->
 
 </div>
@@ -730,7 +753,7 @@ $$
 
 <!-- --8<-- [start:calc_brunet_w] -->
 ``` {.python .signature}
-calc_brunet_w(text, *, a=0.172)
+calc_brunet_w(text, *, a=0.172, messages=None)
 ```
 
 Brunet's measure (Brunet, 1978). Values for texts usually lie within 10-20.
@@ -743,6 +766,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
 | `a` | `float` | `0.172` | Exponent (`BRUNET_W_EXPONENT`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 An `a` that is not a finite number raises `ParameterError`.
 <!-- --8<-- [end:calc_brunet_w] -->
@@ -758,7 +782,7 @@ An `a` that is not a finite number raises `ParameterError`.
 
 <!-- --8<-- [start:calc_dugast_k] -->
 ``` {.python .signature}
-calc_dugast_k(text, *, base=10)
+calc_dugast_k(text, *, base=10, messages=None)
 ```
 
 Dugast's measure (Dugast, 1979), not to be confused with Dugast's U - the [DTTR](#dttr) metric. The value depends on the logarithm base. For texts no longer than the base ($\log N \le 1$) the measure is undefined, and the value is `nan`.
@@ -771,6 +795,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
 | `base` | `float` | `10` | Logarithm base (`DIVERSITY_LOG_BASE`) |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `base` that is not a finite number above 1 raises `ParameterError`.
 <!-- --8<-- [end:calc_dugast_k] -->
@@ -786,7 +811,7 @@ A `base` that is not a finite number above 1 raises `ParameterError`.
 
 <!-- --8<-- [start:calc_baayen_p] -->
 ``` {.python .signature}
-calc_baayen_p(text)
+calc_baayen_p(text, *, messages=None)
 ```
 
 Baayen's measure (Baayen, 1991) - the share of hapaxes among all words of the text. It equals the slope of the vocabulary growth curve at the end of the text: the probability that the next word is new (Evert, 2004).
@@ -798,6 +823,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_baayen_p] -->
 
 </div>
@@ -811,7 +837,7 @@ $$
 
 <!-- --8<-- [start:calc_orlov_z] -->
 ``` {.python .signature}
-calc_orlov_z(text)
+calc_orlov_z(text, *, messages=None)
 ```
 
 The text length at which the law of Zipf fits the vocabulary best (Orlov 1983): the solution $Z$ for $N$ words, $V$ lexemes and the share $p$ of the most frequent lexeme. The right side has a minimum over $Z$, and $Z$ is the solution above it; it is `nan` when $V$ lies at or below that minimum, when every word is a lexeme of its own, or when a $Z$ ten times larger would add less than one lexeme: the vocabulary does not determine $Z$, as on a short text of nearly all new words. With Yule's K, Z separated the authors best among the measures Tweedie and Baayen compared. On a text shorter than about ten thousand words Z is unstable and grows with the length, and its values span orders of magnitude: texts of one length are compared, or by its logarithm.
@@ -823,6 +849,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_orlov_z] -->
 
 === "Code"
@@ -850,7 +877,7 @@ $$
 
 <!-- --8<-- [start:calc_hapax_ratio] -->
 ``` {.python .signature}
-calc_hapax_ratio(text)
+calc_hapax_ratio(text, *, messages=None)
 ```
 
 The share of hapaxes among all lexemes of the text.
@@ -862,6 +889,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_hapax_ratio] -->
 
 </div>
@@ -875,7 +903,7 @@ $$
 
 <!-- --8<-- [start:calc_alpha2] -->
 ``` {.python .signature}
-calc_alpha2(text)
+calc_alpha2(text, *, messages=None)
 ```
 
 An estimate of the Zipf-Mandelbrot parameter from the lower part of the frequency spectrum (Evert, 2004). If the text has no hapaxes, the value is `nan`.
@@ -887,6 +915,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_alpha2] -->
 
 </div>
@@ -900,7 +929,7 @@ $$
 
 <!-- --8<-- [start:calc_entropy] -->
 ``` {.python .signature}
-calc_entropy(text)
+calc_entropy(text, *, messages=None)
 ```
 
 The entropy of the lexeme distribution in bits. The Hill number of order one is $2^H$ ([perplexity](#perplexity)), of order zero - $V$; the [inverse Simpson's index](#inverse_simpson_index) estimates the one of order two.
@@ -912,6 +941,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_entropy] -->
 
 </div>
@@ -925,7 +955,7 @@ $$
 
 <!-- --8<-- [start:calc_evenness] -->
 ``` {.python .signature}
-calc_evenness(text)
+calc_evenness(text, *, messages=None)
 ```
 
 Pielou's evenness - the ratio of the Shannon entropy to its maximum for the given number of lexemes. For texts of a single lexeme it is undefined, and the value is `nan`.
@@ -937,6 +967,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_evenness] -->
 
 </div>
@@ -950,7 +981,7 @@ $$
 
 <!-- --8<-- [start:calc_perplexity] -->
 ``` {.python .signature}
-calc_perplexity(text)
+calc_perplexity(text, *, messages=None)
 ```
 
 The Hill number of order one, the effective number of lexemes of the text.
@@ -962,6 +993,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_perplexity] -->
 
 </div>
@@ -975,7 +1007,7 @@ $$
 
 <!-- --8<-- [start:calc_zipf_alpha] -->
 ``` {.python .signature}
-calc_zipf_alpha(text)
+calc_zipf_alpha(text, *, messages=None)
 ```
 
 The exponent $\alpha$ of Zipf's law $f(r) \propto r^{-\alpha}$, where $r$ is the frequency rank of a lexeme, estimated by linear regression of log frequency on log rank. For natural texts $\alpha$ is close to 1. The rank-based least squares estimate is biased; maximum likelihood is more accurate. For texts of a single lexeme the value is `nan`.
@@ -983,6 +1015,7 @@ The exponent $\alpha$ of Zipf's law $f(r) \propto r^{-\alpha}$, where $r$ is the
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_zipf_alpha] -->
 
 </div>
@@ -996,7 +1029,7 @@ The exponent $\alpha$ of Zipf's law $f(r) \propto r^{-\alpha}$, where $r$ is the
 
 <!-- --8<-- [start:fit_zipf_mandelbrot] -->
 ``` {.python .signature}
-fit_zipf_mandelbrot(text)
+fit_zipf_mandelbrot(text, *, messages=None)
 ```
 
 Fits the Zipf-Mandelbrot law $f(r) = C / (r + q)^s$ to the rank-frequency distribution. With $q = 0$ it is Zipf's law with exponent $s$; the shift $q$ captures the flattening of the curve on the most frequent words. The fit is by least squares in logarithmic coordinates with $q \ge 0$, $s \ge 0$; the lexemes of zero frequency in a counter are left out. The result is a `ZipfMandelbrot` named tuple with the fields `c`, `q`, `s` and `r2` - the coefficient of determination of the fit in logarithmic coordinates. All fields are `nan` for texts of fewer than three lexemes, with identical frequencies of all lexemes or when the fit diverges. The parameters are unstable on short texts: the law describes large corpora.
@@ -1004,6 +1037,7 @@ Fits the Zipf-Mandelbrot law $f(r) = C / (r + q)^s$ to the rank-frequency distri
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` / `Counter` | - | List of words or a counter of their frequencies |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A counter whose words are not strings or whose frequencies are not numbers raises `SourceTypeError`, and a negative, `nan` or infinite frequency `SourceError` (`check_counts`).
 <!-- --8<-- [end:fit_zipf_mandelbrot] -->
@@ -1036,7 +1070,7 @@ A counter whose words are not strings or whose frequencies are not numbers raise
 
 <!-- --8<-- [start:calc_heaps_beta] -->
 ``` {.python .signature}
-calc_heaps_beta(text)
+calc_heaps_beta(text, *, messages=None)
 ```
 
 The exponent $\beta$ of Heaps' law $V(N) = K \cdot N^{\beta}$ of vocabulary growth with text length, estimated by linear regression of log vocabulary size on log text length along the growth curve. On corpora of millions of words $\beta$ lies within 0.4-0.6, on a single text within 0.6-0.9, so the values are comparable only between texts of similar length. The value depends on word order and needs several hundred words or more. For texts shorter than two words the value is `nan`.
@@ -1044,11 +1078,12 @@ The exponent $\beta$ of Heaps' law $V(N) = K \cdot N^{\beta}$ of vocabulary grow
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_heaps_beta] -->
 
 <!-- --8<-- [start:vocabulary_growth] -->
 ``` {.python .signature}
-vocabulary_growth(text)
+vocabulary_growth(text, *, messages=None)
 ```
 
 The vocabulary growth curve of a list of words: the vocabulary size after every word of the text.
@@ -1056,7 +1091,7 @@ The vocabulary growth curve of a list of words: the vocabulary size after every 
 
 <!-- --8<-- [start:fit_heaps] -->
 ``` {.python .signature}
-fit_heaps(text)
+fit_heaps(text, *, messages=None)
 ```
 
 Fits Heaps' law over the vocabulary growth curve of a list of words, as `calc_heaps_beta` does, and returns a `HeapsFit` named tuple with the parameters `k`, `beta` and the coefficient of determination `r2`, all `nan` for texts shorter than two words; `r2` is `nan` for a text of one lexeme too.
@@ -1073,7 +1108,7 @@ Fits Heaps' law over the vocabulary growth curve of a list of words, as `calc_he
 
 <!-- --8<-- [start:calc_burstiness] -->
 ``` {.python .signature}
-calc_burstiness(text, *, min_freq=5)
+calc_burstiness(text, *, min_freq=5, messages=None)
 ```
 
 How a lexeme comes in bursts rather than spread over the text, by the burstiness of Kim and Jo, which corrects that of Goh and Barabási for a finite number $n$ of events, averaged over the lexemes of `min_freq` occurrences or more (`BURSTINESS_MIN_FREQ`). For the $n$ occurrences of a lexeme, $r$ is the coefficient of variation of their $n$ intervals, the one from the last to the first around the end of the text included. The value is −1 for occurrences at equal intervals, the one around the end included (*a x a x a x a x a x* is −1, *a x a x a x a x a* about −0.69), near 0 for a rare lexeme at random places and up to 1 for occurrences in bursts; `nan` without such lexemes. On a short text or a window the lexemes of `min_freq` occurrences are mostly function words, and the value grows with the length of the text.
@@ -1086,6 +1121,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
 | `min_freq` | `int` | `5` | Smallest number of occurrences of a lexeme measured |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `min_freq` that is not an integer of at least 2 raises `ParameterError`.
 <!-- --8<-- [end:calc_burstiness] -->

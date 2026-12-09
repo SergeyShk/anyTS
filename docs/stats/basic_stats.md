@@ -136,7 +136,7 @@ The frame of the statistics (`to_dataframe`) and their reading (`describe`) are 
 
 <!-- --8<-- [start:count_punctuations] -->
 ``` {.python .signature}
-count_punctuations(text, *, marks=PUNCTUATION_MARKS, dash_pattern=DASH_PATTERN)
+count_punctuations(text, *, marks=PUNCTUATION_MARKS, dash_pattern=DASH_PATTERN, messages=None)
 ```
 
 Counts punctuation marks by type, the distribution of `c_punctuations`: commas, periods, question and exclamation marks, ellipses, colons, semicolons, dashes, hyphens, guillemets, quotation marks, parentheses and other marks. Dashes typed with hyphens (`dash_pattern`) are counted first, then ellipses - `…`, three or more periods, or two after `?` and `!`, one mark whose periods are not counted as periods (`Who?..` is a question and an ellipsis) - then each mark by its type in `marks`; any other character of the Unicode categories P and S is another mark (`§`, `€`, `°`).
@@ -146,6 +146,7 @@ Counts punctuation marks by type, the distribution of `c_punctuations`: commas, 
 | `text` | `str` | - | Text string |
 | `marks` | `dict[str, str]` | `PUNCTUATION_MARKS` | Type of every mark, among `PUNCTUATION_TYPES` |
 | `dash_pattern` | `Pattern` | `DASH_PATTERN` | Dashes typed with hyphens |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A mark of `marks` that is not a single character or has an unknown type raises `ParameterError`; a text that is not a string, `marks` that are not a mapping and a `dash_pattern` that is not a compiled regular expression raise `SourceTypeError`.
 <!-- --8<-- [end:count_punctuations] -->
@@ -171,7 +172,7 @@ In the core the types are `anyts.constants.PUNCTUATION_TYPES`, and `marks` and `
 
 <!-- --8<-- [start:dash_pattern] -->
 ``` {.python .signature}
-dash_pattern(*, conjunctions=(), hanging_before_comma=False)
+dash_pattern(*, conjunctions=(), hanging_before_comma=False, messages=None)
 ```
 
 Builds the `dash_pattern` of `count_punctuations`. A hanging hyphen glued to a letter or a digit and carried on to a later word (`pre- and post-war`, `5- and 10-year`) stays a hyphen before spaces of a line and one of the `conjunctions`, case ignored, and with `hanging_before_comma` before a comma (`two-, three- and four-year`). A language whose dialogue closes a line with a hyphen before a comma (`-Come -he said-, and left`) leaves `hanging_before_comma` off. Without the parameters the pattern is `DASH_PATTERN`.
@@ -180,6 +181,7 @@ Builds the `dash_pattern` of `count_punctuations`. A hanging hyphen glued to a l
 | :-------- | :--- | :------ | :---------- |
 | `conjunctions` | `Collection[str]` | `()` | Conjunctions after a hanging hyphen |
 | `hanging_before_comma` | `bool` | `False` | Take a hyphen between a letter and a comma for a hanging one |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Conjunctions that are not a collection of strings raise `SourceTypeError`, and an empty conjunction `ParameterError`.
 <!-- --8<-- [end:dash_pattern] -->

@@ -44,7 +44,7 @@ A source that is neither a string nor a `Document` raises `SourceTypeError`, and
 
 <!-- --8<-- [start:document_words] -->
 ``` {.python .signature}
-document_words(document)
+document_words(document, *, messages=None)
 ```
 
 Returns the words of a document: its tokens with a letter or a digit (`str.isalnum`), as written, so that no punctuation mark, symbol or character of no class, such as a bullet of private use in a text from a PDF, is a word. A multiword token, such as Spanish `del` of the words `de` and `el`, is one word. A value that is not a `Document` raises `SourceTypeError`.
@@ -52,6 +52,7 @@ Returns the words of a document: its tokens with a letter or a digit (`str.isaln
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `document` | `Document` | - | Document of anySeg |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:document_words] -->
 
 === "Code"

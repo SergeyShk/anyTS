@@ -152,7 +152,7 @@ Checks whether a text holds a word - a letter or a digit (`str.isalnum`): an emp
 
 <!-- --8<-- [start:find_marks] -->
 ``` {.python .signature}
-find_marks(text, words)
+find_marks(text, words, *, messages=None)
 ```
 
 Finds the punctuation marks between the words of a text: the words are found in the text in their order, a word inside a longer one not counting, and a word with a character of `is_punctuation` between it and the word before gets its position; a quote, an apostrophe, an invisible separator (the soft hyphen, zero-width characters, the byte order mark) and the hyphen that joins two parts of a word are no marks. A word the text does not hold is passed over. The positions go to `ConnectorMatcher.find`, whose rules do not read a word across a mark.
@@ -161,6 +161,7 @@ Finds the punctuation marks between the words of a text: the words are found in 
 | :-------- | :--- | :------ | :---------- |
 | `text` | `str` | - | Text |
 | `words` | `list[str]` | - | Words of the text in their order |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A text that is not a string and words that are not a list of strings raise `SourceTypeError`.
 <!-- --8<-- [end:find_marks] -->
@@ -183,7 +184,7 @@ A text that is not a string and words that are not a list of strings raise `Sour
 
 <!-- --8<-- [start:find_paragraph_starts] -->
 ``` {.python .signature}
-find_paragraph_starts(text, words, *, blank_lines=False)
+find_paragraph_starts(text, words, *, blank_lines=False, messages=None)
 ```
 
 Finds the words of a text that start a paragraph: the words are found in the text in their order, as by `find_marks`, and a word that a line break (`LINE_BREAK`: `\n`, `\r\n`, `\r`, the vertical tab, the form feed, U+0085, U+2028 or the paragraph separator U+2029) separates from the word before gets its position, or a blank line (`BLANK_LINE`) with `blank_lines`, for a text whose lines are wrapped inside its paragraphs. A word the text does not hold is passed over. A library that builds the words of `CohesionStats` from a string sets their `paragraph_start` by these positions.
@@ -193,6 +194,7 @@ Finds the words of a text that start a paragraph: the words are found in the tex
 | `text` | `str` | - | Text |
 | `words` | `list[str]` | - | Words of the text in their order |
 | `blank_lines` | `bool` | `False` | Start the paragraphs after the blank lines alone |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A text that is not a string and words that are not a list of strings raise `SourceTypeError`, a `blank_lines` that is not a `bool` - `ParameterError`.
 <!-- --8<-- [end:find_paragraph_starts] -->

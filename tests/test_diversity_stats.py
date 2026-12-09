@@ -143,10 +143,10 @@ def test_init_generator_errors_propagate():
 @pytest.mark.parametrize(
     ("func", "kwargs", "message"),
     [
-        (calc_mattr, {"window_len": 50.0}, "The window size must be an integer, not float"),
-        (calc_msttr, {"segment_len": 50.0}, "The segment size must be an integer, not float"),
+        (calc_mattr, {"window_len": 50.0}, "The window_len must be an integer, not float"),
+        (calc_msttr, {"segment_len": 50.0}, "The segment_len must be an integer, not float"),
         (calc_mtld, {"min_len": 10.0}, "The min_len must be an integer, not float"),
-        (calc_hdd, {"sample_size": 42.0}, "The HD-D sample size must be an integer, not float"),
+        (calc_hdd, {"sample_size": 42.0}, "The sample_size must be an integer, not float"),
     ],
 )
 def test_integer_params(func, kwargs, message):
@@ -386,9 +386,7 @@ def test_mamtld_step(block_size, monkeypatch):
         lengths = [length for length in starts if length]
         assert calc_mamtld(words, step=step) == pytest.approx(sum(lengths) / len(lengths))
     for step in (0, -1):
-        with pytest.raises(
-            ParameterError, match=r"^The step of the factors must be greater than 0"
-        ):
+        with pytest.raises(ParameterError, match=r"^The step must be greater than 0$"):
             calc_mamtld(riddle, step=step)
     with pytest.raises(ParameterError):
         calc_mamtld(riddle, step=1.5)
@@ -675,7 +673,7 @@ def test_brunet_w(ds):
         == calc_brunet_w(riddle, a=1)
         == calc_brunet_w(riddle, a=1.0)
     )
-    with pytest.raises(ParameterError, match=r"^The exponent must be a number, not str$"):
+    with pytest.raises(ParameterError, match=r"^The a must be a number, not str$"):
         calc_brunet_w(riddle, a="x")
 
 
@@ -913,10 +911,16 @@ def test_word_functions_count():
 @pytest.mark.parametrize(
     ("words", "message"),
     [
-        (lambda: "some text", r"^A list of words is expected, not a string$"),
-        (lambda: (word for word in riddle), r"^A list of words is expected, not an iterator$"),
-        (lambda: list(to_document("the cat").tokens), r"^The words must be strings, not Token$"),
-        (lambda: set(riddle), r"^A list of words is expected, not set$"),
+        (lambda: "some text", r"^The text must be a list of strings, not str$"),
+        (
+            lambda: (word for word in riddle),
+            r"^The text must be a list of strings, not generator$",
+        ),
+        (
+            lambda: list(to_document("the cat").tokens),
+            r"^The text must be a list of strings, not Token$",
+        ),
+        (lambda: set(riddle), r"^The text must be a list of strings, not set$"),
     ],
     ids=["string", "iterator", "tokens", "set"],
 )

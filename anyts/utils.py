@@ -215,7 +215,9 @@ def has_words(text: str) -> bool:
     return any(map(str.isalnum, text))
 
 
-def find_marks(text: str, words: Sequence[str]) -> frozenset[int]:
+def find_marks(
+    text: str, words: Sequence[str], *, messages: Mapping[str, str] | None = None
+) -> frozenset[int]:
     """
     Finding the punctuation marks between the words of a text
 
@@ -231,6 +233,7 @@ def find_marks(text: str, words: Sequence[str]) -> frozenset[int]:
     Arguments:
         text (str): Text
         words (list[str]): Words of the text in their order
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         frozenset[int]: Positions of the words a punctuation mark stands before
@@ -244,8 +247,9 @@ def find_marks(text: str, words: Sequence[str]) -> frozenset[int]:
         >>> sorted(find_marks("So, it is late - very late", ["So", "it", "is", "late", "very", "late"]))
         [1, 4]
     """
-    check_word(text, "text")
-    check_words(words)
+    messages = _messages(messages)
+    check_word(text, "text", message=messages["text_type"])
+    check_words(words, message=messages["words_param"])
     return frozenset(
         position
         for position, start, end in _word_gaps(text, words)
@@ -298,7 +302,11 @@ def _is_quote(char: str) -> bool:
 
 
 def find_paragraph_starts(
-    text: str, words: Sequence[str], *, blank_lines: bool = False
+    text: str,
+    words: Sequence[str],
+    *,
+    blank_lines: bool = False,
+    messages: Mapping[str, str] | None = None,
 ) -> frozenset[int]:
     """
     Finding the words of a text that start a paragraph
@@ -314,6 +322,7 @@ def find_paragraph_starts(
         text (str): Text
         words (list[str]): Words of the text in their order
         blank_lines (bool): Start the paragraphs after the blank lines alone
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         frozenset[int]: Positions of the words a paragraph starts at
@@ -331,9 +340,10 @@ def find_paragraph_starts(
         >>> sorted(starts), sorted(find_paragraph_starts(text, words, blank_lines=True))
         ([2, 4, 5], [5])
     """
-    check_word(text, "text")
-    check_words(words)
-    check_bool(blank_lines, "blank_lines")
+    messages = _messages(messages)
+    check_word(text, "text", message=messages["text_type"])
+    check_words(words, message=messages["words_param"])
+    check_bool(blank_lines, "blank_lines", message=messages["bool_param"])
     pattern = BLANK_LINE if blank_lines else LINE_BREAK
     return frozenset(
         position
@@ -362,7 +372,11 @@ def in_order(words: Collection[str]) -> tuple[str, ...]:
 
 
 def find_phrases(
-    words: Sequence[str], phrases: Collection[str], *, normalize: Callable[[str], str] = fold_form
+    words: Sequence[str],
+    phrases: Collection[str],
+    *,
+    normalize: Callable[[str], str] = fold_form,
+    messages: Mapping[str, str] | None = None,
 ) -> list[tuple[int, int]]:
     """
     Finding phrases in a sequence of words
@@ -377,6 +391,7 @@ def find_phrases(
         phrases (list[str]): Phrases, words separated by spaces
         normalize (callable): Normalized form of a word and of a phrase, the lower
             case by default
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[tuple[int, int]]: Bounds of the phrases found as slices of words; empty
@@ -391,9 +406,10 @@ def find_phrases(
         >>> find_phrases(["In", "fact", "it", "rains"], ["in fact", "in"])
         [(0, 2)]
     """
-    check_words(words)
-    check_words(phrases, "phrases", ordered=False)
-    check_callable(normalize, "normalization")
+    messages = _messages(messages)
+    check_words(words, message=messages["words_param"])
+    check_words(phrases, "phrases", ordered=False, message=messages["words_param"])
+    check_callable(normalize, "normalize", message=messages["callable_param"])
     by_first: dict[str, list[list[str]]] = {}
     for pattern in sorted(
         {pattern for phrase in phrases if (pattern := tuple(normalize(phrase).split()))},
@@ -415,7 +431,12 @@ def find_phrases(
     return spans
 
 
-def count_words_by_spans(starts: Sequence[int], spans: Sequence[tuple[int, int]]) -> list[int]:
+def count_words_by_spans(
+    starts: Sequence[int],
+    spans: Sequence[tuple[int, int]],
+    *,
+    messages: Mapping[str, str] | None = None,
+) -> list[int]:
     """
     Counting the words in every span of a text by the positions of the words and the spans
 
@@ -427,6 +448,7 @@ def count_words_by_spans(starts: Sequence[int], spans: Sequence[tuple[int, int]]
         starts (list[int]): Positions of the first characters of the words in order
         spans (list[tuple[int, int]]): Spans in order - the start and the position
             after the end
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[int]: Number of words in every span with words
@@ -439,8 +461,9 @@ def count_words_by_spans(starts: Sequence[int], spans: Sequence[tuple[int, int]]
         >>> count_words_by_spans([0, 4, 10, 14, 20], [(0, 9), (9, 10), (10, 19), (20, 24)])
         [2, 2, 1]
     """
-    check_sequence(starts, "positions of the words")
-    check_sequence(spans, "spans")
+    messages = _messages(messages)
+    check_sequence(starts, "starts", message=messages["list_param"])
+    check_sequence(spans, "spans", message=messages["list_param"])
     positions = list(starts)
     lengths = []
     index = 0
@@ -484,7 +507,7 @@ def _takes_word(function: _WordFunction) -> _WordFunction:
 
     @wraps(function)
     def checked(word: object, *args: Any, **kwargs: Any) -> Any:
-        check_tree_word(word)
+        check_tree_word(word, message=_messages(kwargs.get("messages"))["tree_word_type"])
         return function(word, *args, **kwargs)
 
     checked.__unchecked__ = function  # type: ignore[attr-defined]
@@ -492,15 +515,19 @@ def _takes_word(function: _WordFunction) -> _WordFunction:
 
 
 def _takes_words(function: _WordFunction) -> _WordFunction:
-    """A function of a sequence of words: an item that is no TreeWord raises SourceTypeError,
-    and an iterator is read once"""
+    """A function of a sequence of words: a value that is not iterable or an item that is no
+    TreeWord raises SourceTypeError, and an iterator is read once"""
 
     @wraps(function)
-    def checked(words: Iterable[object], *args: Any, **kwargs: Any) -> Any:
-        words = list(words)
-        for word in words:
-            check_tree_word(word)
-        return function(words, *args, **kwargs)
+    def checked(words: object, *args: Any, **kwargs: Any) -> Any:
+        messages = _messages(kwargs.get("messages"))
+        if not isinstance(words, Iterable):
+            kind = type(words).__name__
+            raise SourceTypeError(messages["list_param"].format(param="words", type=kind))
+        items = list(words)
+        for word in items:
+            check_tree_word(word, message=messages["tree_word_type"])
+        return function(items, *args, **kwargs)
 
     checked.__unchecked__ = function  # type: ignore[attr-defined]
     return cast(_WordFunction, checked)
@@ -531,7 +558,9 @@ def unchecked(function: _WordFunction) -> _WordFunction:
 
 
 @_takes_word
-def has_feature(word: TreeWord, field: str, value: str) -> bool:
+def has_feature(
+    word: TreeWord, field: str, value: str, *, messages: Mapping[str, str] | None = None
+) -> bool:
     """
     Checking whether a word carries a morphological feature with a given value
 
@@ -539,6 +568,7 @@ def has_feature(word: TreeWord, field: str, value: str) -> bool:
         word (TreeWord): Word of the tree of a document
         field (str): Name of the feature of Universal Dependencies (VerbForm, Mood)
         value (str): Value of the feature (Part, Ger, Fin), one of several (Int of Int,Rel)
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -554,12 +584,13 @@ _has_feature = unchecked(has_feature)
 
 
 @_takes_word
-def is_finite_verb(word: TreeWord) -> bool:
+def is_finite_verb(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is a finite form of a verb
 
     Arguments:
         word (TreeWord): Word of the tree of a document
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -574,12 +605,13 @@ _is_finite_verb = unchecked(is_finite_verb)
 
 
 @_takes_word
-def is_infinitive(word: TreeWord) -> bool:
+def is_infinitive(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is an infinitive
 
     Arguments:
         word (TreeWord): Word of the tree of a document
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         bool: Result of the check
@@ -627,18 +659,22 @@ def safe_mean(values: Iterable[float], *, default: float = math.nan) -> float:
         return default
 
 
-def shannon_entropy(counts: Mapping[Any, int]) -> float:
+def shannon_entropy(
+    counts: Mapping[Any, int], *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the Shannon entropy of a distribution by its counts
 
     Arguments:
         counts (dict[object, int]): Count of every value, such as a Counter
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Entropy in bits, 0 for one value and nan for no counts; a zero count is
             left out
 
     Raises:
+        SourceTypeError: If the counts are not a mapping
         SourceError: If a count is negative, nan or infinite
 
     Example:
@@ -646,9 +682,12 @@ def shannon_entropy(counts: Mapping[Any, int]) -> float:
         >>> shannon_entropy({"a": 2, "b": 2})
         1.0
     """
+    messages = _messages(messages)
+    if not isinstance(counts, Mapping):
+        raise SourceTypeError(messages["counts_type"].format(type=type(counts).__name__))
     for count in counts.values():
         if not math.isfinite(count) or count < 0:
-            raise SourceError(f"The counts must be finite and not negative, not {count}")
+            raise SourceError(messages["frequency_value"].format(value=count))
     total = sum(counts.values())
     if not total:
         return math.nan
@@ -761,13 +800,15 @@ def check_words(
         )
 
 
-def check_word(value: object, what: str = "word") -> None:
+def check_word(value: object, what: str = "word", *, message: str | None = None) -> None:
     """
     Checking that an argument is a word: a string
 
     Arguments:
         value (object): Value to check
         what (str): What is expected, for the message of the error
+        message (str): Message of the error with the fields {type}, the type of the value,
+            and {param}, what, in place of the English one
 
     Raises:
         SourceTypeError: If the value is not a string
@@ -781,7 +822,12 @@ def check_word(value: object, what: str = "word") -> None:
         anyts.exceptions.SourceTypeError: The word must be a string, not list
     """
     if not isinstance(value, str):
-        raise SourceTypeError(f"The {what} must be a string, not {type(value).__name__}")
+        kind = type(value).__name__
+        raise SourceTypeError(
+            f"The {what} must be a string, not {kind}"
+            if message is None
+            else message.format(type=kind, param=what)
+        )
 
 
 def check_counts(value: object, *, messages: Mapping[str, str] | None = None) -> None:

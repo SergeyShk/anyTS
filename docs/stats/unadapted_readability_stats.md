@@ -106,7 +106,7 @@ Every metric is a property of the object, computed on each access from `bs`, and
 
 <!-- --8<-- [start:calc_forcast] -->
 ``` {.python .signature}
-calc_forcast(n_monosyllable_words, n_words)
+calc_forcast(n_monosyllable_words, n_words, *, messages=None)
 ```
 
 The grade of Caylor et al. (1973) for technical texts: 20 minus a tenth of the monosyllabic words per 150 words, from 5 (every word monosyllabic) to 20; `nan` without words.
@@ -119,6 +119,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `n_monosyllable_words` | `int` | - | Number of monosyllabic words |
 | `n_words` | `int` | - | Number of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative, and more monosyllabic words than words, raise `ParameterError`.
 <!-- --8<-- [end:calc_forcast] -->
@@ -134,7 +135,7 @@ A count that is not an integer or is negative, and more monosyllabic words than 
 
 <!-- --8<-- [start:calc_linsear_write] -->
 ``` {.python .signature}
-calc_linsear_write(n_easy_words, n_hard_words, n_sents)
+calc_linsear_write(n_easy_words, n_hard_words, n_sents, *, messages=None)
 ```
 
 The grade of Linsear Write in the form of textstat; the Lensear Write Formula of O'Hayre (1966) is another one, of the monosyllabic words and the sentences of a sample of 100 words. An easy word, of at most two syllables, weighs 1 and a hard one 3; their sum per sentence $r$ is halved above 20, and otherwise loses 2 before it is halved. It is computed over the whole text rather than a sample of 100 words; `nan` without sentences.
@@ -148,6 +149,7 @@ $$
 | `n_easy_words` | `int` | - | Number of the words of one or two syllables |
 | `n_hard_words` | `int` | - | Number of the words of three syllables or more |
 | `n_sents` | `int` | - | Number of sentences |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative raises `ParameterError`.
 <!-- --8<-- [end:calc_linsear_write] -->
@@ -163,7 +165,7 @@ A count that is not an integer or is negative raises `ParameterError`.
 
 <!-- --8<-- [start:calc_powers_sumner_kearl] -->
 ``` {.python .signature}
-calc_powers_sumner_kearl(n_syllables, n_words, n_sents)
+calc_powers_sumner_kearl(n_syllables, n_words, n_sents, *, messages=None)
 ```
 
 The recalculation of the Flesch formula by Powers, Sumner and Kearl (1958) as a grade, for primary school texts; `nan` without words or sentences.
@@ -177,6 +179,7 @@ $$
 | `n_syllables` | `int` | - | Number of syllables |
 | `n_words` | `int` | - | Number of words |
 | `n_sents` | `int` | - | Number of sentences |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative raises `ParameterError`.
 <!-- --8<-- [end:calc_powers_sumner_kearl] -->
@@ -192,7 +195,7 @@ A count that is not an integer or is negative raises `ParameterError`.
 
 <!-- --8<-- [start:calc_eflaw] -->
 ``` {.python .signature}
-calc_eflaw(n_mini_words, n_words, n_sents)
+calc_eflaw(n_mini_words, n_words, n_sents, *, messages=None)
 ```
 
 The score of McAlpine (2005) for readers of English as a foreign language: the words and the mini words, of one to three letters (`mini_word_letters`), per sentence; 20 and below is very easy, 30 and above confusing. `nan` without sentences.
@@ -206,6 +209,7 @@ $$
 | `n_mini_words` | `int` | - | Number of the words of one to three letters |
 | `n_words` | `int` | - | Number of words |
 | `n_sents` | `int` | - | Number of sentences |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative raises `ParameterError`.
 <!-- --8<-- [end:calc_eflaw] -->
@@ -221,7 +225,7 @@ A count that is not an integer or is negative raises `ParameterError`.
 
 <!-- --8<-- [start:calc_wiener_sachtextformel] -->
 ``` {.python .signature}
-calc_wiener_sachtextformel(n_complex, n_long_words, n_monosyllable_words, n_words, n_sents, *, variant=1)
+calc_wiener_sachtextformel(n_complex, n_long_words, n_monosyllable_words, n_words, n_sents, *, variant=1, messages=None)
 ```
 
 The four formulas of Bamberger and Vanecek (1984) for German non-fiction, a grade from 4 to 15, over the percentages of the words of three syllables or more (MS), of more than six letters (IW) and of one syllable (ES) and the mean sentence length (SL); `nan` without words or sentences. A variant that is not an integer from 1 to 4 raises `ParameterError`.
@@ -238,6 +242,7 @@ $$
 | `n_words` | `int` | - | Number of words |
 | `n_sents` | `int` | - | Number of sentences |
 | `variant` | `int` | `1` | Variant of the formula, from 1 to 4 |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative raises `ParameterError`.
 <!-- --8<-- [end:calc_wiener_sachtextformel] -->
@@ -253,7 +258,7 @@ A count that is not an integer or is negative raises `ParameterError`.
 
 <!-- --8<-- [start:calc_dickes_steiwer] -->
 ``` {.python .signature}
-calc_dickes_steiwer(n_letters, n_words, n_sents, n_types)
+calc_dickes_steiwer(n_letters, n_words, n_sents, n_types, *, messages=None)
 ```
 
 The short formula of Dickes and Steiwer (1977) for German, as Bamberger and Vanecek (1984) give it, over the letters per word, the words per sentence and the type-token ratio, without syllables; higher is easier. `nan` without words or sentences. The ratio falls with the length of a text, so the values compare texts of one length.
@@ -268,6 +273,7 @@ $$
 | `n_words` | `int` | - | Number of words |
 | `n_sents` | `int` | - | Number of sentences |
 | `n_types` | `int` | - | Number of the distinct words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative raises `ParameterError`.
 <!-- --8<-- [end:calc_dickes_steiwer] -->
@@ -283,7 +289,7 @@ A count that is not an integer or is negative raises `ParameterError`.
 
 <!-- --8<-- [start:calc_gulpease] -->
 ``` {.python .signature}
-calc_gulpease(n_letters, n_words, n_sents)
+calc_gulpease(n_letters, n_words, n_sents, *, messages=None)
 ```
 
 The index of Lucisano and Piemontese (1988) for Italian, by letters rather than syllables: about 0 for the hardest texts and 100 for the easiest, beyond them for extreme ones; below 80 a text is hard for a reader of primary school, below 40 for a reader with a secondary education. `nan` without words.
@@ -297,6 +303,7 @@ $$
 | `n_letters` | `int` | - | Number of the letters of the words |
 | `n_words` | `int` | - | Number of words |
 | `n_sents` | `int` | - | Number of sentences |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative raises `ParameterError`.
 <!-- --8<-- [end:calc_gulpease] -->
@@ -312,7 +319,7 @@ A count that is not an integer or is negative raises `ParameterError`.
 
 <!-- --8<-- [start:calc_fucks] -->
 ``` {.python .signature}
-calc_fucks(n_syllables, n_sents)
+calc_fucks(n_syllables, n_sents, *, messages=None)
 ```
 
 The style characteristic of Fucks (1955): the mean word length in syllables times the mean sentence length in words, the syllables per sentence; `nan` without sentences.
@@ -325,6 +332,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `n_syllables` | `int` | - | Number of syllables |
 | `n_sents` | `int` | - | Number of sentences |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative raises `ParameterError`.
 <!-- --8<-- [end:calc_fucks] -->
@@ -340,7 +348,7 @@ A count that is not an integer or is negative raises `ParameterError`.
 
 <!-- --8<-- [start:calc_strain_index] -->
 ``` {.python .signature}
-calc_strain_index(n_syllables, n_sents)
+calc_strain_index(n_syllables, n_sents, *, messages=None)
 ```
 
 The index of Nathaniel (2009): the syllables of three sentences over 10, here those of three sentences on average over the whole text, which makes it 0.3 times the index of Fucks; `nan` without sentences.
@@ -353,6 +361,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `n_syllables` | `int` | - | Number of syllables |
 | `n_sents` | `int` | - | Number of sentences |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative raises `ParameterError`.
 <!-- --8<-- [end:calc_strain_index] -->
@@ -368,7 +377,7 @@ A count that is not an integer or is negative raises `ParameterError`.
 
 <!-- --8<-- [start:calc_elf] -->
 ``` {.python .signature}
-calc_elf(n_syllables, n_syllabic_words, n_sents)
+calc_elf(n_syllables, n_syllabic_words, n_sents, *, messages=None)
 ```
 
 The formula of Fang (1966) for texts read aloud: the syllables above one per word, per sentence, a word without syllables (a number) adding none; 12 and below is easy to listen to. `nan` without sentences.
@@ -382,6 +391,7 @@ $$
 | `n_syllables` | `int` | - | Number of syllables |
 | `n_syllabic_words` | `int` | - | Number of the words of one syllable or more |
 | `n_sents` | `int` | - | Number of sentences |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative raises `ParameterError`.
 <!-- --8<-- [end:calc_elf] -->
@@ -397,7 +407,7 @@ A count that is not an integer or is negative raises `ParameterError`.
 
 <!-- --8<-- [start:calc_wheeler_smith] -->
 ``` {.python .signature}
-calc_wheeler_smith(n_polysyllable_words, n_sents)
+calc_wheeler_smith(n_polysyllable_words, n_sents, *, messages=None)
 ```
 
 The index of Wheeler and Smith (1954) for primary school texts: the mean sentence length times the share of the words of two syllables or more, times 10: ten times the number of such words per sentence; it reads sentences where the original reads units ended by any final mark. `nan` without sentences.
@@ -410,6 +420,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `n_polysyllable_words` | `int` | - | Number of the words of two syllables or more |
 | `n_sents` | `int` | - | Number of sentences |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A count that is not an integer or is negative raises `ParameterError`.
 <!-- --8<-- [end:calc_wheeler_smith] -->

@@ -10,9 +10,8 @@ import pandas as pd
 from scipy.stats import mannwhitneyu
 
 from ..constants import CLOSING_MARKS, OPENING_MARKS, SYMMETRIC_MARKS
-from ..document import _spans_error
 from ..exceptions import ParameterError, SourceError, SourceTypeError
-from ..extractors import _check_spans, _iter_words
+from ..extractors import _check_spans, _iter_words, _spans_error
 from ..utils import (
     _messages,
     _sliceable,

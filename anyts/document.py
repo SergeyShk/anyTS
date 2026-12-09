@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, TypeVar
 
 from .constants import MESSAGES
 from .exceptions import ParameterError, SourceError, SourceTypeError
-from .extractors import _check_spans, _sentence_spans, _Spans, _word_pattern
+from .extractors import _check_spans, _sentence_spans, _Spans, _spans_error, _word_pattern
 from .utils import (
     _IN_WORD_MARKS,
     BLANK_LINE,
@@ -110,7 +110,9 @@ def to_document(
     raise source_type_error(source, messages=messages)
 
 
-def document_words(document: Document) -> tuple[str, ...]:
+def document_words(
+    document: Document, *, messages: Mapping[str, str] | None = None
+) -> tuple[str, ...]:
     """
     Getting the words of a document
 
@@ -122,6 +124,7 @@ def document_words(document: Document) -> tuple[str, ...]:
 
     Arguments:
         document (Document): Document of anySeg
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         tuple[str]: Words
@@ -135,7 +138,8 @@ def document_words(document: Document) -> tuple[str, ...]:
         ('Well', 'the', 'cat', 'sat', '100')
     """
     if not is_document(document):
-        raise SourceTypeError(MESSAGES["document_type"].format(type=type(document).__name__))
+        message = _messages(messages)["document_type"]
+        raise SourceTypeError(message.format(type=type(document).__name__))
     text = document.text
     tokens = document.tokens
     return tuple(
@@ -659,11 +663,6 @@ def _hook_spans(
             add(start, end)
             position = end
     return starts, ends
-
-
-def _spans_error(hook: str, messages: Mapping[str, str]) -> Callable[[object], str]:
-    """Message of a wrong value a hook of the spans gives"""
-    return lambda span: messages["hook_bounds"].format(hook=hook, span=repr(span))
 
 
 def _sent_starts(

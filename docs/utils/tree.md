@@ -6,7 +6,7 @@ The morphology of the words of the [tree of a document](https://sergeyshk.github
 
 <!-- --8<-- [start:has_feature] -->
 ``` {.python .signature}
-has_feature(word, field, value)
+has_feature(word, field, value, *, messages=None)
 ```
 
 Checks whether a word of the tree of a document carries a morphological feature with a given value: `has_feature(word, "VerbForm", "Fin")`; a feature with several values (`PronType=Int,Rel`) carries each of them.
@@ -16,6 +16,7 @@ Checks whether a word of the tree of a document carries a morphological feature 
 | `word` | `TreeWord` | - | Word of the tree |
 | `field` | `str` | - | Name of the feature |
 | `value` | `str` | - | Value of the feature |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:has_feature] -->
 
 === "Code"
@@ -44,7 +45,7 @@ Checks whether a word of the tree of a document carries a morphological feature 
 
 <!-- --8<-- [start:is_finite_verb] -->
 ``` {.python .signature}
-is_finite_verb(word)
+is_finite_verb(word, *, messages=None)
 ```
 
 Checks whether a word of the tree of a document is a finite verb: the part of speech `VERB` with `VerbForm=Fin`, so a finite auxiliary (`AUX`) is not one.
@@ -52,11 +53,12 @@ Checks whether a word of the tree of a document is a finite verb: the part of sp
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:is_finite_verb] -->
 
 <!-- --8<-- [start:is_infinitive] -->
 ``` {.python .signature}
-is_infinitive(word)
+is_infinitive(word, *, messages=None)
 ```
 
 Checks whether a word of the tree of a document is an infinitive, `VerbForm=Inf` whatever its part of speech.
@@ -64,6 +66,7 @@ Checks whether a word of the tree of a document is an infinitive, `VerbForm=Inf`
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:is_infinitive] -->
 
 === "Code"

@@ -30,7 +30,15 @@ from .exceptions import ParameterError, SourceError, SourceTypeError
 from .extractors import SentsExtractor, WordsExtractor
 from .stats import Stats, _check_scale, _check_scales
 from .stats import scale_level as scale_level
-from .utils import _messages, check_bool, check_integer, check_number, is_document, safe_divide
+from .utils import (
+    _messages,
+    check_bool,
+    check_callable,
+    check_integer,
+    check_number,
+    is_document,
+    safe_divide,
+)
 
 if TYPE_CHECKING:
     from anyseg import Document
@@ -251,7 +259,7 @@ class ReadabilityStats(Stats):
             self, source, self.basic_stats_class, sents_extractor, words_extractor, filter_nums
         )
 
-    def _coefficients(self, formula: str) -> dict[str, float]:
+    def _coefficients(self, formula: str) -> dict[str, Any]:
         """Coefficients of a formula of the preset by their names, a, b, c and on: a formula
         refuses one it has not"""
         return dict(zip(ascii_lowercase, self.coefficients.get(formula, ()), strict=False))
@@ -433,7 +441,7 @@ class ReadabilityStats(Stats):
         scale = self.level_scale(stat)
         if scale is None:
             raise ParameterError(self.messages["no_scale"].format(stat=stat))
-        return scale_level(getattr(self, stat), scale)
+        return scale_level(getattr(self, stat), scale, messages=self.messages)
 
     def describe(self, stat: str) -> str | None:
         """
@@ -633,38 +641,40 @@ def _check_class_attributes(cls: type[Stats], factors: Iterable[str]) -> None:
         )
 
 
-def _check_grades(grades: Iterable[tuple[float, float]], what: str) -> list[tuple[float, float]]:
+def _check_grades(
+    grades: Iterable[tuple[float, float]], what: str, messages: Mapping[str, str] = MESSAGES
+) -> list[tuple[float, float]]:
     """Bands of a scale of grades, checked as a scale of scale_level with finite grades"""
-    bands = _check_scale(grades, what)
+    bands = _check_scale(grades, what, messages)
     for _, grade in bands:
-        check_number(grade, "grade of a band")
+        check_number(grade, "grade of a band", message=messages["number_param"])
     return bands
 
 
-def _check_levels(levels: object, above: object, what: str) -> list[tuple[int, int, str, str]]:
+def _check_levels(
+    levels: object, above: object, what: str, messages: Mapping[str, str] = MESSAGES
+) -> list[tuple[int, int, str, str]]:
     """School stages checked as the first and the last year, the stage and the age in
     ascending order of the years, and the stage above them as a pair of strings"""
     try:
         stages = [(first, last, stage, age) for first, last, stage, age in levels]  # type: ignore[attr-defined]
     except (TypeError, ValueError):
-        raise ParameterError(
-            f"The {what} must be a list of the first and the last year, the stage and the age"
-        ) from None
+        raise ParameterError(messages["levels_type"].format(param=what)) from None
     previous = None
     for first, last, stage, age in stages:
-        check_integer(first, "first year of a stage")
-        check_integer(last, "last year of a stage")
+        check_integer(first, "first year of a stage", message=messages["integer_param"])
+        check_integer(last, "last year of a stage", message=messages["integer_param"])
         if not isinstance(stage, str) or not isinstance(age, str):
-            raise ParameterError(f"The stage and the age of the {what} must be strings")
+            raise ParameterError(messages["levels_strings"].format(param=what))
         if last < first or (previous is not None and first <= previous):
-            raise ParameterError(f"The years of the {what} must ascend")
+            raise ParameterError(messages["levels_order"].format(param=what))
         previous = last
     if not (
         isinstance(above, tuple | list)
         and len(above) == 2
         and all(isinstance(x, str) for x in above)
     ):
-        raise ParameterError("The stage above the last one must be a pair of strings")
+        raise ParameterError(messages["above_level"])
     return stages
 
 
@@ -830,7 +840,13 @@ def calc_automated_readability_index(
 
 
 def calc_smog_index(
-    n_complex: int, n_sents: int, *, a: float = 1.043, b: float = 30, c: float = 3.1291
+    n_complex: int,
+    n_sents: int,
+    *,
+    a: float = 1.043,
+    b: float = 30,
+    c: float = 3.1291,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing the SMOG index
@@ -852,6 +868,7 @@ def calc_smog_index(
         a (float): Coefficient a, at the square root
         b (float): Coefficient b, the number of sentences of the sample
         c (float): Coefficient c, the constant
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan without sentences
@@ -859,13 +876,11 @@ def calc_smog_index(
     Raises:
         ParameterError: If a number of words or sentences is not an integer or is negative
     """
-    for count, what in (
-        (n_complex, "number of polysyllabic words"),
-        (n_sents, "number of sentences"),
-    ):
-        check_integer(count, what)
+    messages = _messages(messages)
+    for count, what in ((n_complex, "n_complex"), (n_sents, "n_sents")):
+        check_integer(count, what, message=messages["integer_param"])
         if count < 0:
-            raise ParameterError(f"The {what} cannot be negative")
+            raise ParameterError(messages["negative_param"].format(param=what))
     return a * sqrt(safe_divide(b * n_complex, n_sents, default=nan)) + c
 
 
@@ -948,7 +963,9 @@ def calc_rix(n_long_words: int, n_sents: int) -> float:
     return safe_divide(n_long_words, n_sents, default=nan)
 
 
-def calc_mu_index(c_letters: Mapping[int, int]) -> float:
+def calc_mu_index(
+    c_letters: Mapping[int, int], *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing Legibilidad µ
 
@@ -965,6 +982,7 @@ def calc_mu_index(c_letters: Mapping[int, int]) -> float:
 
     Arguments:
         c_letters (dict[int, int]): Distribution of words by number of letters
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index
@@ -974,7 +992,7 @@ def calc_mu_index(c_letters: Mapping[int, int]) -> float:
     """
     if not isinstance(c_letters, Mapping):
         raise SourceTypeError(
-            f"A mapping of word lengths to counts is expected, not {type(c_letters).__name__}"
+            _messages(messages)["counts_type"].format(type=type(c_letters).__name__)
         )
     counts = {letters: count for letters, count in c_letters.items() if letters > 0}
     n = sum(counts.values())
@@ -992,6 +1010,7 @@ def flesch_reading_ease_to_grade(
     *,
     grades: Iterable[tuple[float, float]] = READING_EASE_GRADES,
     below: float = 13,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Converting the Flesch reading ease into years of schooling
@@ -1008,6 +1027,7 @@ def flesch_reading_ease_to_grade(
         grades (list[tuple[float, float]]): Lower bounds and their grades in
             descending order of the bounds
         below (float): Grade below the last bound
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Years of schooling
@@ -1016,9 +1036,10 @@ def flesch_reading_ease_to_grade(
         ParameterError: If the reading ease or the grade below is not a finite number,
             or the grades are not a scale of finite grades (scale_level)
     """
-    check_number(flesch_reading_ease, "reading ease")
-    check_number(below, "grade below the last bound")
-    for threshold, grade in _check_grades(grades, "scale of the grades"):
+    messages = _messages(messages)
+    check_number(flesch_reading_ease, "flesch_reading_ease", message=messages["number_param"])
+    check_number(below, "below", message=messages["number_param"])
+    for threshold, grade in _check_grades(grades, "grades", messages):
         if flesch_reading_ease >= threshold:
             return grade
     return below
@@ -1029,6 +1050,7 @@ def calc_consensus_grade(
     *,
     flesch_reading_ease: float | None = None,
     to_grade: Callable[[float], float] = flesch_reading_ease_to_grade,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing the consensus grade
@@ -1042,6 +1064,7 @@ def calc_consensus_grade(
         grades (list[float]): Values of the grade formulas
         flesch_reading_ease (float): Value of the reading ease
         to_grade (Callable): Conversion of the reading ease into years of schooling
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Consensus grade
@@ -1051,20 +1074,20 @@ def calc_consensus_grade(
         ParameterError: If there are no values, or a grade or the reading ease is not a
             finite number
     """
-    if not callable(to_grade):
-        raise SourceTypeError(f"to_grade must be callable, not {type(to_grade).__name__}")
+    messages = _messages(messages)
+    check_callable(to_grade, "to_grade", message=messages["callable_param"])
     source: object = grades
     if not isinstance(source, Iterable) or isinstance(source, str):
-        raise SourceTypeError(f"The grades must be a list of numbers, not {type(grades).__name__}")
+        raise SourceTypeError(messages["values_type"].format(param="grades"))
     values = []
     for grade in grades:
-        check_number(grade, "grade")
+        check_number(grade, "grade", message=messages["number_param"])
         values.append(float(floor(grade + 0.5)))
     if flesch_reading_ease is not None:
-        check_number(flesch_reading_ease, "reading ease")
+        check_number(flesch_reading_ease, "flesch_reading_ease", message=messages["number_param"])
         values.append(to_grade(flesch_reading_ease))
     if not values:
-        raise ParameterError("The list of grade formulas is empty")
+        raise ParameterError(messages["no_grades"])
     return float(median(values))
 
 
@@ -1073,6 +1096,7 @@ def grade_to_age(
     *,
     levels: Iterable[tuple[int, int, str, str]] = GRADE_AGE_LEVELS,
     above: tuple[str, str] = POSTGRADUATE_LEVEL,
+    messages: Mapping[str, str] | None = None,
 ) -> str:
     """
     Getting the school stage and reader age by the value of a grade formula
@@ -1092,6 +1116,7 @@ def grade_to_age(
         levels (list[tuple[int, int, str, str]]): Stages as the first and the
             last year, the stage and the age, in ascending order
         above (tuple[str, str]): Stage and age above the last stage
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         str: School stage and reader age
@@ -1101,9 +1126,10 @@ def grade_to_age(
             quadruples of two whole years and two strings in ascending order of the
             years, or the stage above is not a pair of strings
     """
-    check_number(grade, "grade")
+    messages = _messages(messages)
+    check_number(grade, "grade", message=messages["number_param"])
     rounded = floor(grade + 0.5)
-    for _, high, education, age in _check_levels(levels, above, "school stages"):
+    for _, high, education, age in _check_levels(levels, above, "levels", messages):
         if rounded <= high:
             return f"{education} ({age})"
     education, age = above

@@ -162,7 +162,7 @@ Every metric is an attribute of the object, computed when it is created; `get_st
 
 <!-- --8<-- [start:calc_overlap] -->
 ``` {.python .signature}
-calc_overlap(sets, *, adjacent=True)
+calc_overlap(sets, *, adjacent=True, messages=None)
 ```
 
 The binary overlap of Coh-Metrix (CRFNO1, CRFAO1, CRFSO1 over the adjacent pairs, CRFNOa, CRFAOa, CRFSOa over all of them): the share of the pairs of sentences that share at least one element; `nan` for a text shorter than two sentences.
@@ -175,6 +175,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `sets` | `list[set[str]]` | - | Elements of every sentence |
 | `adjacent` | `bool` | `True` | Count the adjacent pairs only, otherwise all the pairs |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_overlap] -->
 
 </div>
@@ -188,7 +189,7 @@ $$
 
 <!-- --8<-- [start:calc_proportional_overlap] -->
 ``` {.python .signature}
-calc_proportional_overlap(sets, *, adjacent=True)
+calc_proportional_overlap(sets, *, adjacent=True, messages=None)
 ```
 
 The proportional overlap of Coh-Metrix (CRFCWO1, CRFCWOa): the Dice coefficient of a pair of sentences (`dice`) averaged over the pairs; `nan` for a text shorter than two sentences.
@@ -201,6 +202,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `sets` | `list[set[str]]` | - | Elements of every sentence |
 | `adjacent` | `bool` | `True` | Count the adjacent pairs only, otherwise all the pairs |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_proportional_overlap] -->
 
 <!-- --8<-- [start:dice] -->
@@ -235,7 +237,7 @@ The adjacent overlap of TAACO, by the lemmas of the nouns, of the arguments and 
 
 <!-- --8<-- [start:calc_forward_overlap] -->
 ``` {.python .signature}
-calc_forward_overlap(sets, *, span=1)
+calc_forward_overlap(sets, *, span=1, messages=None)
 ```
 
 The share of the elements of a segment repeated in the next ones: the distinct elements of every segment with `span` segments after it that one of these segments holds, over the distinct elements of those segments; `nan` for no more segments than `span` or for segments without elements.
@@ -248,6 +250,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `sets` | `list[set[str]]` | - | Elements of every segment |
 | `span` | `int` | `1` | Number $k$ of the next segments a segment is compared with |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Segments that are a string, an iterator or a segment that is not a list of strings raise `SourceTypeError`, a span that is not an integer above 0 `ParameterError`.
 <!-- --8<-- [end:calc_forward_overlap] -->
@@ -294,7 +297,7 @@ $$
 
 <!-- --8<-- [start:count_given] -->
 ``` {.python .signature}
-count_given(sents)
+count_given(sents, *, messages=None)
 ```
 
 The number of given elements: an element is given when the same lemma was used earlier in any sentence, the current one included; the first occurrence is new.
@@ -302,6 +305,7 @@ The number of given elements: an element is given when the same lemma was used e
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `sents` | `list[list[str]]` | - | Lemmas of every sentence in the order of the text |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:count_given] -->
 
 </div>
@@ -315,7 +319,7 @@ The number of given elements: an element is given when the same lemma was used e
 
 <!-- --8<-- [start:calc_repetition] -->
 ``` {.python .signature}
-calc_repetition(sents)
+calc_repetition(sents, *, messages=None)
 ```
 
 The repetition of the tense and of the aspect of Coh-Metrix (SMTEMP): the share of the adjacent pairs of sentences whose verbs have the same dominant value of the feature; a pair where one of the sentences has no verb with the feature is skipped, and without a single such pair the value is `nan`.
@@ -327,11 +331,12 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `sents` | `list[list[str]]` | - | Values of the feature of the verbs of every sentence |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_repetition] -->
 
 <!-- --8<-- [start:dominant] -->
 ``` {.python .signature}
-dominant(values)
+dominant(values, *, messages=None)
 ```
 
 The dominant value: the most frequent one, the first of the equally frequent; `None` for an empty list.
@@ -339,6 +344,7 @@ The dominant value: the most frequent one, the first of the equally frequent; `N
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `values` | `list[str]` | - | Values |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:dominant] -->
 
 </div>
@@ -391,7 +397,7 @@ The methods `get_stats`, `to_dataframe`, `print_stats` and `describe` are those 
 
 <!-- --8<-- [start:calc_overlaps] -->
 ``` {.python .signature}
-calc_overlaps(sets, *, proportional=True)
+calc_overlaps(sets, *, proportional=True, messages=None)
 ```
 
 The values of `calc_overlap` and `calc_proportional_overlap` over the adjacent and over all the pairs at once, as an `Overlap` named tuple with the fields `adjacent`, `all`, `prop_adjacent` and `prop_all`; without `proportional` the last two are `nan`. The values over all the pairs come without going through every pair, and none of them depends on the order of the elements in the sets.
@@ -400,6 +406,7 @@ The values of `calc_overlap` and `calc_proportional_overlap` over the adjacent a
 | :-------- | :--- | :------ | :---------- |
 | `sets` | `list[set[str]]` | - | Elements of every sentence |
 | `proportional` | `bool` | `True` | Compute the proportional overlap as well |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_overlaps] -->
 
 === "Code"

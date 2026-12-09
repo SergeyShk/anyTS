@@ -168,7 +168,7 @@ Every metric is an attribute of the object, computed when it is created - the un
 
 <!-- --8<-- [start:calc_dependency_distances] -->
 ``` {.python .signature}
-calc_dependency_distances(words)
+calc_dependency_distances(words, *, messages=None)
 ```
 
 The dependency distances (Liu 2008): the distance between a word and its head in positions of words (`get_words`), punctuation left out, in the order of the words. The head of a sentence and a word whose head lies outside the sequence or is a punctuation mark are skipped.
@@ -176,6 +176,7 @@ The dependency distances (Liu 2008): the distance between a word and its head in
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `words` | `list[TreeWord]` | - | Words of the tree, such as those of a sentence |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_dependency_distances] -->
 
 </div>
@@ -189,7 +190,7 @@ The dependency distances (Liu 2008): the distance between a word and its head in
 
 <!-- --8<-- [start:calc_tree_depth] -->
 ``` {.python .signature}
-calc_tree_depth(words)
+calc_tree_depth(words, *, messages=None)
 ```
 
 The depth of the dependency tree: the longest path from the head of a sentence to a leaf, in relations between words, through punctuation; the maximum for several sentences, 0 for a sentence of one word.
@@ -197,6 +198,7 @@ The depth of the dependency tree: the longest path from the head of a sentence t
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `words` | `list[TreeWord]` | - | Words of the tree, such as those of a sentence |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_tree_depth] -->
 
 </div>
@@ -240,7 +242,7 @@ The left embeddedness of Coh-Metrix (SYNLE): the number of the words of a senten
 
 <!-- --8<-- [start:calc_valency] -->
 ``` {.python .signature}
-calc_valency(word)
+calc_valency(word, *, messages=None)
 ```
 
 The valency of a word: the number of its dependent words (`get_children`), the relations `cc`, `conj`, `parataxis` and `punct` and their subtypes (`parataxis:discourse`) left out (`anyts.constants.VALENCY_IGNORED_DEPS`).
@@ -248,6 +250,7 @@ The valency of a word: the number of its dependent words (`get_children`), the r
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_valency] -->
 
 </div>
@@ -261,7 +264,7 @@ The valency of a word: the number of its dependent words (`get_children`), the r
 
 <!-- --8<-- [start:calc_coordination_chains] -->
 ``` {.python .signature}
-calc_coordination_chains(words)
+calc_coordination_chains(words, *, messages=None)
 ```
 
 The lengths of the coordination chains, in the order of their first words. A chain is a group of words linked by `conj` or a subtype of it, whichever word each conjunct hangs on: Universal Dependencies attaches every conjunct to the first one (`pears → apples`, `plums → apples`), ClearNLP to the previous one (`pears → apples`, `plums → pears`); both give one chain of three for `apples, pears and plums`. A nested coordination (`cats and dogs, or birds`) and an enumeration split between several heads are one chain too. The length of a chain is the number of its words; a conjunct whose head lies outside the sequence is not linked to it.
@@ -269,6 +272,7 @@ The lengths of the coordination chains, in the order of their first words. A cha
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `words` | `list[TreeWord]` | - | Words of the tree, such as those of a sentence |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_coordination_chains] -->
 
 </div>
@@ -282,7 +286,7 @@ The lengths of the coordination chains, in the order of their first words. A cha
 
 <!-- --8<-- [start:is_clause_head] -->
 ``` {.python .signature}
-is_clause_head(word, *, is_infinitive_periphrasis=None, verb_form=None)
+is_clause_head(word, *, is_infinitive_periphrasis=None, verb_form=None, messages=None)
 ```
 
 Checks whether a word heads a clause: the head of the sentence or a word with `ccomp`, `advcl`, `acl`, `csubj` or `parataxis` (`anyts.constants.CLAUSE_DEPS`, subtypes included) whose predicate (`predicate_form`, so `has been built` is finite) is not a participle, a converb or a gerund (`NONFINITE_CLAUSE_FORMS`, counted apart), nor a word under `acl` or `advcl`, a relative clause (`acl:relcl`) aside, that is an infinitive under `acl` (*the wish to leave*) or no predicate (`is_predicate`): an attribute (*events worthy of the revolution*) or a comparison (*scattered like peas*); under `xcomp`, a finite predicate, unless it makes one predicate with its head by `is_infinitive_periphrasis` (the Russian *давай пойдём*), or an infinitive clause (`is_infinitive_clause`). A `parataxis` and a conjunct of a clause head count only as predicates (`is_predicate`), and a parenthetical verb (`is_parenthetical_parataxis`: `seems`) is no clause; an infinitive conjunct and an infinitive subject (`csubj`) are no clause by the check `is_infinitive_periphrasis`, since a model may attach the infinitive of a periphrasis to its verb as `conj` and to a modal word as `csubj`. A conjunct past such an infinitive is a clause only when a predicate on the way that is no infinitive has a subject of its own (`he must leave and she stayed`); a loop of conjuncts is no clause.
@@ -292,13 +296,14 @@ Checks whether a word heads a clause: the head of the sentence or a word with `c
 | `word` | `TreeWord` | - | Word of the tree |
 | `is_infinitive_periphrasis` | `Callable[[TreeWord], bool]` | `None` | Whether an infinitive makes one predicate with its head; none by default |
 | `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word (`predicate_form`); the feature `VerbForm` by default |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A check of a periphrasis or a verb form that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:is_clause_head] -->
 
 <!-- --8<-- [start:is_infinitive_clause] -->
 ``` {.python .signature}
-is_infinitive_clause(word, *, is_infinitive_periphrasis=None, is_clause_head=None, verb_form=None)
+is_infinitive_clause(word, *, is_infinitive_periphrasis=None, is_clause_head=None, verb_form=None, messages=None)
 ```
 
 Checks whether an infinitive complement heads a clause of its own: an infinitive (`predicate_form`, so `to be chosen` is one) under `xcomp` (*wants to leave*), unless the language check `is_infinitive_periphrasis` says it makes one predicate with its head (*can leave*, *begins to leave*), or the word it completes, the first one up its chain of non-finite complements under `xcomp` (*kept trying to leave*, *seemed able to leave*) and of the infinitives of a periphrasis that a model attaches as `conj` or `csubj`, heads no clause by the check `is_clause_head`: an infinitive in a participial phrase or under an infinitive under `acl` (*trying to leave*, *the wish to try to leave*) belongs to that phrase. A ClearNLP parse hangs an infinitive after a predicative adjective on an `acomp` or `oprd` (*is ready to leave*), which heads no clause, so that infinitive is none.
@@ -309,6 +314,7 @@ Checks whether an infinitive complement heads a clause of its own: an infinitive
 | `is_infinitive_periphrasis` | `Callable[[TreeWord], bool]` | `None` | Whether an infinitive makes one predicate with its head; none by default |
 | `is_clause_head` | `Callable[[TreeWord], bool]` | `None` | Whether a word heads a clause; `is_clause_head` of the module with the hooks of this check if not given |
 | `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word (`predicate_form`); the feature `VerbForm` by default |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A check or a verb form that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:is_infinitive_clause] -->
@@ -324,7 +330,7 @@ A check or a verb form that is not callable raises `SourceTypeError`.
 
 <!-- --8<-- [start:is_subordinate_clause_head] -->
 ``` {.python .signature}
-is_subordinate_clause_head(word, *, is_clause_head=None, verb_form=None, subordinating_marks=(), is_subordinating_mark=None)
+is_subordinate_clause_head(word, *, is_clause_head=None, verb_form=None, subordinating_marks=(), is_subordinating_mark=None, messages=None)
 ```
 
 Checks whether a word heads a subordinate clause: a clause head by the check `is_clause_head` with `ccomp`, `advcl`, `acl` or `csubj` (`SUBORDINATE_CLAUSE_DEPS`), or `xcomp` (a complement a model attaches as `xcomp`), or a conjunct of one, by the relation of the first word up its chain of conjuncts; neither the predicate of that word nor its own is an infinitive, which heads an infinitive clause, counted apart, and a finite conjunct with a subject of its own of an infinitive takes the kind of the clause of the first word above the infinitives that is none. A conjunct or a parataxis with a subordinating mark (`is_subordinating_mark`) heads a subordinate clause, since a model may attach a clause of *because* as `conj`, and so do its conjuncts with a subject and a coordinating conjunction of their own (*for he was tired and she slept*) - the conjunction may hang on the clause before them, as ClearNLP attaches it; the others take the kind of the clause the marked one hangs on, as a model attaches the predicates of that clause to it as well.
@@ -336,13 +342,14 @@ Checks whether a word heads a subordinate clause: a clause head by the check `is
 | `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word (`predicate_form`); the feature `VerbForm` by default |
 | `subordinating_marks` | `Collection[str]` | `()` | Subordinating conjunctions in lower case, the words of a fixed expression after a space; none by default |
 | `is_subordinating_mark` | `Callable[[TreeWord], bool]` | `None` | Whether a mark is a subordinating conjunction; `is_subordinating_mark` of the module with `subordinating_marks` if not given |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A check or a verb form that is not callable and marks that are not a collection of strings raise `SourceTypeError`.
 <!-- --8<-- [end:is_subordinate_clause_head] -->
 
 <!-- --8<-- [start:is_subordinating_mark] -->
 ``` {.python .signature}
-is_subordinating_mark(word, *, subordinating_marks=())
+is_subordinating_mark(word, *, subordinating_marks=(), messages=None)
 ```
 
 Checks whether a mark is a subordinating conjunction: a word with the relation `mark` whose form in lower case, with the words of its fixed expression after a space (*so that*), is one of `subordinating_marks`. The default of the hook `SyntaxStats.is_subordinating_mark`, which a library overrides to read the context of a word that is a conjunction and a pronoun.
@@ -351,6 +358,7 @@ Checks whether a mark is a subordinating conjunction: a word with the relation `
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
 | `subordinating_marks` | `Collection[str]` | `()` | Subordinating conjunctions in lower case, the words of a fixed expression after a space; none by default |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Marks that are not a collection of strings raise `SourceTypeError`.
 <!-- --8<-- [end:is_subordinating_mark] -->
@@ -366,7 +374,7 @@ Marks that are not a collection of strings raise `SourceTypeError`.
 
 <!-- --8<-- [start:is_infinitive_clause_head] -->
 ``` {.python .signature}
-is_infinitive_clause_head(word, *, is_clause_head=None, verb_form=None, subordinating_marks=(), is_subordinating_mark=None)
+is_infinitive_clause_head(word, *, is_clause_head=None, verb_form=None, subordinating_marks=(), is_subordinating_mark=None, messages=None)
 ```
 
 Checks whether a word heads an infinitive clause: a clause head by the check `is_clause_head` whose own predicate is an infinitive, under `xcomp` or a relation of `SUBORDINATE_CLAUSE_DEPS` (*wants to leave*, *asked him to leave*, *came to help*, *it is hard to say*) or a conjunct of one, the first word up its chain of conjuncts deciding as in `is_subordinate_clause_head`; an infinitive under `conj` or `parataxis` with a subordinating mark, or an infinitive conjunct of it, heads one too (*came , in order to help*). Such a clause is counted apart from the subordinate ones, as grammars of many languages take it for a part of a simple sentence.
@@ -378,6 +386,7 @@ Checks whether a word heads an infinitive clause: a clause head by the check `is
 | `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word (`predicate_form`); the feature `VerbForm` by default |
 | `subordinating_marks` | `Collection[str]` | `()` | Subordinating conjunctions in lower case, the words of a fixed expression after a space; none by default |
 | `is_subordinating_mark` | `Callable[[TreeWord], bool]` | `None` | Whether a mark is a subordinating conjunction; `is_subordinating_mark` of the module with `subordinating_marks` if not given |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A check or a verb form that is not callable and marks that are not a collection of strings raise `SourceTypeError`.
 <!-- --8<-- [end:is_infinitive_clause_head] -->
@@ -419,7 +428,7 @@ $$
 
 <!-- --8<-- [start:count_noun_modifiers] -->
 ``` {.python .signature}
-count_noun_modifiers(word)
+count_noun_modifiers(word, *, messages=None)
 ```
 
 Counts the modifiers of a noun phrase: the dependent words (`get_children`) with the relations `amod`, `det`, `nmod`, `nummod`, `acl` and their subtypes (`anyts.constants.NOUN_MODIFIER_DEPS`); `conj` and `appos` are no modifiers.
@@ -427,6 +436,7 @@ Counts the modifiers of a noun phrase: the dependent words (`get_children`) with
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:count_noun_modifiers] -->
 
 </div>
@@ -444,7 +454,7 @@ A prepositional chain is two or more nested complements with a preposition, each
 
 <!-- --8<-- [start:is_prep_complement] -->
 ``` {.python .signature}
-is_prep_complement(word)
+is_prep_complement(word, *, messages=None)
 ```
 
 Checks whether a word is a complement with a preposition: a word with the relation `nmod` or `obl` or a subtype of them (`anyts.constants.PREP_COMPLEMENT_DEPS`), or a predicate with a copula or a subject of its own out of a relative clause (`acl`), such as a nominal predicate of a language that drops the copula of the present tense, that has a dependent of the relation `case` that is an adposition (`ADP`) or begins one of several words (`fixed`: *in front of*). A noun in a case without a preposition and a possessive marker are none.
@@ -452,6 +462,7 @@ Checks whether a word is a complement with a preposition: a word with the relati
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:is_prep_complement] -->
 
 </div>
@@ -469,7 +480,7 @@ The clauses headed by the words of the hook `is_participle_clause`; the length o
 
 <!-- --8<-- [start:is_participle_clause] -->
 ``` {.python .signature}
-is_participle_clause(word, *, verb_form=None)
+is_participle_clause(word, *, verb_form=None, messages=None)
 ```
 
 Checks whether a word heads a participial clause: a participle (`Part` by the language hook `verb_form`) that is not the head of the sentence, has no auxiliary or copula (*has been built* is a predicate) and has a dependent besides `cc`, `conj`, `parataxis` and `punct` and besides the `case` and `det` of a participle used as a noun (`anyts.constants.NOMINAL_FUNCTION_DEPS`: *between the dying and the rising*). `SyntaxStats.is_participle_clause` calls it with its hook `verb_form`.
@@ -478,6 +489,7 @@ Checks whether a word heads a participial clause: a participle (`Part` by the la
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
 | `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word; the feature `VerbForm` by default |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A hook that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:is_participle_clause] -->
@@ -493,7 +505,7 @@ A hook that is not callable raises `SourceTypeError`.
 
 <!-- --8<-- [start:is_passive] -->
 ``` {.python .signature}
-is_passive(word)
+is_passive(word, *, messages=None)
 ```
 
 Checks whether a word is a passive verb form: a verb with `Voice=Pass` or a dependent `nsubj:pass`, `csubj:pass`, `aux:pass`, or `nsubjpass`, `csubjpass`, `auxpass` of ClearNLP (`PASSIVE_DEPS`).
@@ -501,22 +513,23 @@ Checks whether a word is a passive verb form: a verb with `Voice=Pass` or a depe
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:is_passive] -->
 
 <!-- --8<-- [start:has_agent] -->
 ``` {.python .signature}
-has_agent(word)
+has_agent(word, *, messages=None)
 ```
 
-Checks whether a word has an agent: a dependent `obl:agent`, or `agent` of ClearNLP (`AGENT_DEPS`). The argument and the error are those of `is_passive`.
+Checks whether a word has an agent: a dependent `obl:agent`, or `agent` of ClearNLP (`AGENT_DEPS`). The arguments and the error are those of `is_passive`.
 <!-- --8<-- [end:has_agent] -->
 
 <!-- --8<-- [start:is_agentless] -->
 ``` {.python .signature}
-is_agentless(word)
+is_agentless(word, *, messages=None)
 ```
 
-Checks whether a word is a passive form (`is_passive`) without an agent (`has_agent`), with the same argument and error.
+Checks whether a word is a passive form (`is_passive`) without an agent (`has_agent`), with the same arguments and error.
 <!-- --8<-- [end:is_agentless] -->
 
 </div>
@@ -570,7 +583,7 @@ $$
 
 <!-- --8<-- [start:dependency_triples] -->
 ``` {.python .signature}
-dependency_triples(words)
+dependency_triples(words, *, messages=None)
 ```
 
 The dependency triples of the words of a sentence (`get_words`), in their order: the part of speech of the head of a word - the nearest word above it through punctuation - its relation without a subtype (`base_dep`) and its own part of speech, such as `("NOUN", "amod", "ADJ")` for *a red house*. The head of the sentence, and a word with no word above it, give an empty head and the relation `root`, whatever its label.
@@ -578,13 +591,14 @@ The dependency triples of the words of a sentence (`get_words`), in their order:
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `words` | `list[TreeWord]` | - | Words of the tree of a sentence |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Words that are not a list of `TreeWord` objects raise `SourceTypeError`.
 <!-- --8<-- [end:dependency_triples] -->
 
 <!-- --8<-- [start:calc_edit_distance] -->
 ``` {.python .signature}
-calc_edit_distance(sents)
+calc_edit_distance(sents, *, messages=None)
 ```
 
 The mean edit distance of the items of adjacent sentences: the Levenshtein distance of every two - the fewest insertions, deletions and substitutions that turn one into the other - over the number of the items of the longer one, 0 for the same sequences and 1 for ones with no item in common; `nan` for fewer than two sentences.
@@ -592,13 +606,14 @@ The mean edit distance of the items of adjacent sentences: the Levenshtein dista
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `sents` | `list[list]` | - | Items of every sentence, such as its parts of speech |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Sentences that are not a list of lists, or items that cannot be hashed, raise `SourceTypeError`.
 <!-- --8<-- [end:calc_edit_distance] -->
 
 <!-- --8<-- [start:calc_multiset_similarity] -->
 ``` {.python .signature}
-calc_multiset_similarity(sents)
+calc_multiset_similarity(sents, *, messages=None)
 ```
 
 The mean similarity of the multisets of the items of adjacent sentences: the weighted Jaccard similarity of every two - the items they share, each as many times as the sentence with fewer of them has it, over the items of both, each as many times as the sentence with more of them has it - 1 for the same multisets and for two empty ones, 0 for disjoint ones; `nan` for fewer than two sentences. A mapping is read by its keys, as a set.
@@ -606,6 +621,7 @@ The mean similarity of the multisets of the items of adjacent sentences: the wei
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `sents` | `list[list]` | - | Items of every sentence, such as its dependency triples |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Sentences that are not a list of collections, or items that cannot be hashed, raise `SourceTypeError`.
 <!-- --8<-- [end:calc_multiset_similarity] -->
@@ -656,7 +672,7 @@ The functions of the tree take the words of the tree of a document (`TreeWord` o
 
 <!-- --8<-- [start:get_words] -->
 ``` {.python .signature}
-get_words(words)
+get_words(words, *, messages=None)
 ```
 
 The words of a sequence of words of the tree in their order: those with a letter or a digit, so punctuation marks and symbols are left out.
@@ -664,13 +680,14 @@ The words of a sequence of words of the tree in their order: those with a letter
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `words` | `list[TreeWord]` | - | Words of the tree, such as those of a sentence |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:get_words] -->
 
 ## Head of a sentence { #is_root }
 
 <!-- --8<-- [start:is_root] -->
 ``` {.python .signature}
-is_root(word)
+is_root(word, *, messages=None)
 ```
 
 Checks whether a word is the head of its sentence: it has no head.
@@ -678,13 +695,14 @@ Checks whether a word is the head of its sentence: it has no head.
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:is_root] -->
 
 ## Base relation { #base_dep }
 
 <!-- --8<-- [start:base_dep] -->
 ``` {.python .signature}
-base_dep(word)
+base_dep(word, *, messages=None)
 ```
 
 The relation of a word without its subtype, which Universal Dependencies separates by a colon: `nsubj:pass` gives `nsubj`, `expl:pass` gives `expl`; a word without a relation gives an empty string.
@@ -692,13 +710,14 @@ The relation of a word without its subtype, which Universal Dependencies separat
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:base_dep] -->
 
 ## Dependent words { #get_children }
 
 <!-- --8<-- [start:get_children] -->
 ``` {.python .signature}
-get_children(word)
+get_children(word, *, messages=None)
 ```
 
 The dependent words of a word, punctuation marks and symbols left out.
@@ -706,53 +725,54 @@ The dependent words of a word, punctuation marks and symbols left out.
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:get_children] -->
 
 <!-- --8<-- [start:count_children] -->
 ``` {.python .signature}
-count_children(word)
+count_children(word, *, messages=None)
 ```
 
-The number of the dependent words of a word; the argument is that of `get_children`.
+The number of the dependent words of a word; the arguments are those of `get_children`.
 <!-- --8<-- [end:count_children] -->
 
 <!-- --8<-- [start:subtree_len] -->
 ``` {.python .signature}
-subtree_len(word)
+subtree_len(word, *, messages=None)
 ```
 
-The number of words in the subtree of a word: the word itself and all of its direct and indirect dependents, punctuation left out; the argument is that of `get_children`.
+The number of words in the subtree of a word: the word itself and all of its direct and indirect dependents, punctuation left out; the arguments are those of `get_children`.
 <!-- --8<-- [end:subtree_len] -->
 
 <!-- --8<-- [start:get_subtree] -->
 ``` {.python .signature}
-get_subtree(word)
+get_subtree(word, *, messages=None)
 ```
 
-The words of the subtree of a word in the order of the text: the word itself and all of its direct and indirect dependents, punctuation marks included; the argument is that of `get_children`.
+The words of the subtree of a word in the order of the text: the word itself and all of its direct and indirect dependents, punctuation marks included; the arguments are those of `get_children`.
 <!-- --8<-- [end:get_subtree] -->
 
 <!-- --8<-- [start:phrase_len] -->
 ``` {.python .signature}
-phrase_len(word)
+phrase_len(word, *, messages=None)
 ```
 
-The number of words in the phrase of a word (`get_phrase`), punctuation left out; the argument is that of `get_children`.
+The number of words in the phrase of a word (`get_phrase`), punctuation left out; the arguments are those of `get_children`.
 <!-- --8<-- [end:phrase_len] -->
 
 <!-- --8<-- [start:get_phrase] -->
 ``` {.python .signature}
-get_phrase(word)
+get_phrase(word, *, messages=None)
 ```
 
-The words of the phrase of a word in the order of the text: its subtree (`get_subtree`) without its conjuncts and coordinating conjunctions (`conj`, `cc`, `anyts.constants.PHRASE_SKIPPED_DEPS`) with their subtrees, so each of the homogeneous phrases (*lifting the sword and starting to wave it*) stands alone; the argument is that of `get_children`.
+The words of the phrase of a word in the order of the text: its subtree (`get_subtree`) without its conjuncts and coordinating conjunctions (`conj`, `cc`, `anyts.constants.PHRASE_SKIPPED_DEPS`) with their subtrees, so each of the homogeneous phrases (*lifting the sword and starting to wave it*) stands alone; the arguments are those of `get_children`.
 <!-- --8<-- [end:get_phrase] -->
 
 ## Verb form of a predicate { #verb-forms }
 
 <!-- --8<-- [start:predicate_form] -->
 ``` {.python .signature}
-predicate_form(word, *, verb_form=None)
+predicate_form(word, *, verb_form=None, messages=None)
 ```
 
 The verb form of a predicate by the forms (`VerbForm`) of its auxiliaries and copulas (`aux` and `cop` with their subtypes, `anyts.constants.AUXILIARY_DEPS`), as Universal Dependencies annotates them. A finite auxiliary makes the predicate finite wherever it stands (*had arrived*, the German *gekommen sein wird*); otherwise the first auxiliary decides (*to have gone* is an infinitive, *being chosen* a gerund), and without auxiliaries the word itself. A past participle auxiliary counts as finite, since it follows a finite one the parser may attach to another word (*had been chosen*); a present participle (*having eaten*) does not. A ClearNLP parse has no copula relation: its copula heads the clause with its own form, and its passive auxiliary `auxpass` is not read. The forms are read by the language hook `verb_form`, the feature `VerbForm` by default: a language gives the form of an auxiliary the model leaves without one, or reads a form otherwise (a Russian short participle is finite); an auxiliary with no form is skipped. A word with no verb form gives an empty string.
@@ -761,6 +781,7 @@ The verb form of a predicate by the forms (`VerbForm`) of its auxiliaries and co
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
 | `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word; the feature `VerbForm` by default |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A hook that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:predicate_form] -->
@@ -804,7 +825,7 @@ A hook that is not callable raises `SourceTypeError`.
 
 <!-- --8<-- [start:is_predicate] -->
 ``` {.python .signature}
-is_predicate(word, *, verb_form=None)
+is_predicate(word, *, verb_form=None, messages=None)
 ```
 
 Checks whether a word can be the predicate of its clause: a verb (`VERB`, an `AUX` with a verb form by the language hook `verb_form`, so the Russian conditional particle *бы* is none), a word in a finite form by the hook (a Russian short form), a word with a subject of its own (`nsubj`, `csubj` and their subtypes, `anyts.constants.SUBJECT_DEPS`) or with a copula (`cop`), so the nominal predicate of `he is tall` and of a language that drops the subject passes and a parenthetical adverb (`of course`) does not.
@@ -813,6 +834,7 @@ Checks whether a word can be the predicate of its clause: a verb (`VERB`, an `AU
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
 | `verb_form` | `Callable[[TreeWord], str]` | `None` | Verb form a language reads for a word; the feature `VerbForm` by default |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A hook that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:is_predicate] -->
@@ -821,7 +843,7 @@ A hook that is not callable raises `SourceTypeError`.
 
 <!-- --8<-- [start:is_parenthetical_parataxis] -->
 ``` {.python .signature}
-is_parenthetical_parataxis(word)
+is_parenthetical_parataxis(word, *, messages=None)
 ```
 
 Checks whether a parataxis is a parenthetical word rather than a parenthetical clause: a word of `parataxis:discourse` without a `mark` or an `nsubj` of its own (`seems`, `let us say`). A parenthetical clause with one (`as the minister said`, `as it turned out`) is a clause.
@@ -829,13 +851,14 @@ Checks whether a parataxis is a parenthetical word rather than a parenthetical c
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `word` | `TreeWord` | - | Word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:is_parenthetical_parataxis] -->
 
 ## Chains of modifiers { #calc_modifier_chains }
 
 <!-- --8<-- [start:calc_modifier_chains] -->
 ``` {.python .signature}
-calc_modifier_chains(words, is_modifier)
+calc_modifier_chains(words, is_modifier, *, messages=None)
 ```
 
 The lengths of the chains of nested modifiers, in the order of the words. A chain is two or more modifiers each hanging on the previous one, such as the complements of `the increase of the efficiency of the use of resources` (length 3); the check `is_modifier` of a language says what a modifier is (a complement with a preposition, a noun in the genitive). A chain starts at a modifier whose head is none, and its length is the number of modifiers in its longest branch. The links are those of `get_children`: punctuation is no link.
@@ -844,6 +867,7 @@ The lengths of the chains of nested modifiers, in the order of the words. A chai
 | :-------- | :--- | :------ | :---------- |
 | `words` | `list[TreeWord]` | - | Words of the tree, such as those of a sentence |
 | `is_modifier` | `Callable[[TreeWord], bool]` | - | Whether a word is a modifier of the chain |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A check that is not callable raises `SourceTypeError`.
 <!-- --8<-- [end:calc_modifier_chains] -->

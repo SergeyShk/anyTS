@@ -103,7 +103,7 @@ The metrics are properties computed on each access.
 
 <!-- --8<-- [start:calc_classic_nausea] -->
 ``` {.python .signature}
-calc_classic_nausea(text)
+calc_classic_nausea(text, *, messages=None)
 ```
 
 How much one word is pressed: the square root of the occurrences $f_1$ of the most frequent word. The value is not corrected for the length of the text, so it grows with the text; no words give 0.
@@ -115,6 +115,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_classic_nausea] -->
 
 </div>
@@ -181,7 +182,7 @@ A `top_n` that is not an integer of at least one raises `ParameterError`.
 
 <!-- --8<-- [start:calc_water] -->
 ``` {.python .signature}
-calc_water(text, *, stopwords=None, is_water_word=None, flags=None, normalize=fold_form)
+calc_water(text, *, stopwords=None, is_water_word=None, flags=None, normalize=fold_form, messages=None)
 ```
 
 The share of the words without content, in percent: the words of `stopwords` by their normalized forms or, without the list, those the `flags` or `is_water_word` accept.
@@ -197,6 +198,7 @@ $$
 | `is_water_word` | `Callable` | `None` | Whether a word is water, without the list |
 | `flags` | `list[bool]` | `None` | Whether every word is water, in place of `is_water_word` |
 | `normalize` | `Callable` | `fold_form` | Normalized form of a word |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_water] -->
 
 </div>
@@ -210,7 +212,7 @@ $$
 
 <!-- --8<-- [start:calc_spam] -->
 ``` {.python .signature}
-calc_spam(text)
+calc_spam(text, *, messages=None)
 ```
 
 The share of the repeated words in percent: every occurrence of a word after the first.
@@ -222,6 +224,7 @@ $$
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `text` | `list[str]` | - | List of words |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_spam] -->
 
 </div>
@@ -277,7 +280,7 @@ The share of the nouns whose lemma is a verbal noun (`is_verbal_noun`) among the
 
 <!-- --8<-- [start:calc_phrase_density] -->
 ``` {.python .signature}
-calc_phrase_density(text, phrases, *, expand=None, normalize=fold_form, is_match=None)
+calc_phrase_density(text, phrases, *, expand=None, normalize=fold_form, is_match=None, messages=None)
 ```
 
 The occurrences of the phrases of a list (`find_phrases`) per 100 words. The hook `expand` spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase, and an occurrence counts where `is_match` accepts it. `StyleStats` counts its compound prepositions and cliches this way, on `forms` with `expand_phrases` and `is_phrase_match`.
@@ -293,6 +296,7 @@ $$
 | `expand` | `Callable` | `None` | Variants of the phrases in the text, by the words and the phrases |
 | `normalize` | `Callable` | `fold_form` | Normalized form of a word |
 | `is_match` | `Callable` | `None` | Whether an occurrence - the words, the phrase of the list, the bounds of the occurrence - counts in its context; every one if not set |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_phrase_density] -->
 
 </div>
@@ -306,7 +310,7 @@ $$
 
 <!-- --8<-- [start:find_parentheticals] -->
 ``` {.python .signature}
-find_parentheticals(text, *, phrases=(), is_parenthetical=None, flags=None, expand=None, normalize=fold_form)
+find_parentheticals(text, *, phrases=(), is_parenthetical=None, flags=None, expand=None, normalize=fold_form, messages=None)
 ```
 
 The parenthetical expressions of a text: the phrases of the list, spelled out by `expand` as in `calc_phrase_density`, and the single words accepted by the `flags` or `is_parenthetical` outside the phrases found. The result is their bounds as slices of the words, in order. `StyleStats` counts its `parentheticals` and finds their markers this way, with its hooks.
@@ -319,11 +323,12 @@ The parenthetical expressions of a text: the phrases of the list, spelled out by
 | `flags` | `list[bool]` | `None` | Whether every word is a parenthetical expression by itself, in place of `is_parenthetical` |
 | `expand` | `Callable` | `None` | Variants of the phrases in the forms of the text with the phrase of each; the phrases as they are by default |
 | `normalize` | `Callable[[str], str]` | `fold_form` | Normalized form of a word and of a phrase |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:find_parentheticals] -->
 
 <!-- --8<-- [start:calc_parentheticals] -->
 ``` {.python .signature}
-calc_parentheticals(text, *, phrases=(), is_parenthetical=None, flags=None, expand=None, normalize=fold_form)
+calc_parentheticals(text, *, phrases=(), is_parenthetical=None, flags=None, expand=None, normalize=fold_form, messages=None)
 ```
 
 The expressions of `find_parentheticals` with the same arguments per 100 words.
@@ -340,7 +345,7 @@ The expressions of `find_parentheticals` with the same arguments per 100 words.
 
 <!-- --8<-- [start:calc_keyword_density] -->
 ``` {.python .signature}
-calc_keyword_density(text, keywords, *, normalize=fold_form)
+calc_keyword_density(text, keywords, *, normalize=fold_form, messages=None)
 ```
 
 The occurrences of every keyword per 100 words. A keyword of several words separated by spaces is a sequence of words whose occurrences may overlap. The words and the keywords are compared by their normalized forms, and the keywords of a set come in sorted order.
@@ -350,6 +355,7 @@ The occurrences of every keyword per 100 words. A keyword of several words separ
 | `text` | `list[str]` | - | List of words |
 | `keywords` | `list[str]` | - | Keywords or phrases |
 | `normalize` | `Callable[[str], str]` | `fold_form` | Normalized form of a word and of a keyword |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_keyword_density] -->
 
 </div>

@@ -594,12 +594,12 @@ def test_iter_part_sents():
 @pytest.mark.parametrize(
     ("iter_sents", "text", "message"),
     [
-        (None, "A b", r"^The sentence splitter must be callable, not NoneType$"),
+        (None, "A b", r"^The iter_sents must be callable, not NoneType$"),
         (lambda text: [], 5, r"^A text string is expected, not int$"),
-        (lambda text: 5, "A b", r"^The sentence splitter must return an iterable object$"),
-        (lambda text: [1], "A b", r"^The sentence splitter must give triples"),
-        (lambda text: [(0, 9, "x")], "A b", r"ascending integer bounds inside the string"),
-        (lambda text: [(2, 3, "b"), (0, 1, "A")], "A b", r"ascending integer bounds"),
+        (lambda text: 5, "A b", r"^The iter_sents must give ascending triples .+, not 5$"),
+        (lambda text: [1], "A b", r"^The iter_sents must give ascending triples .+, not 1$"),
+        (lambda text: [(0, 9, "x")], "A b", r"not \(0, 9, 'x'\)$"),
+        (lambda text: [(2, 3, "b"), (0, 1, "A")], "A b", r"not \(0, 1, 'A'\)$"),
     ],
 )
 def test_iter_part_sents_checks_its_arguments(iter_sents, text, message):

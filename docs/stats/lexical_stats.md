@@ -140,7 +140,7 @@ Every metric is an attribute or a property of the object, and `get_stats` gives 
 
 <!-- --8<-- [start:calc_surprisal] -->
 ``` {.python .signature}
-calc_surprisal(lemmas, freq_dict)
+calc_surprisal(lemmas, freq_dict, *, messages=None)
 ```
 
 The mean surprisal of the words by the unigram model of a frequency dictionary, in bits; a word out of the dictionary gets its lowest frequency `min_ipm`. The perplexity is 2 to its power.
@@ -153,6 +153,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `lemmas` | `list[str]` | - | Keys of the words in the dictionary |
 | `freq_dict` | `FrequencyDictionary` | - | Frequency dictionary |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 No words give `nan`; keys that are not a list of strings and a dictionary without `ipm` and `min_ipm` raise `SourceTypeError`, a lowest frequency that is not above zero `ParameterError`.
 <!-- --8<-- [end:calc_surprisal] -->
