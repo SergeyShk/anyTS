@@ -198,6 +198,12 @@ def test_name_filter(value, author):
         ("Н. Л. Толстой", "Лев Толстой"),
         ("Толстой Лев Николаевич", "Лев Толстой"),
         ("Гарсиа Лорка", "Федерико Лорка"),
+        # A word of the value is absent only where the field has no other name in its place
+        ("А. К. Толстой", "Алексей Николаевич Толстой"),
+        ("Алексей Константинович Толстой", "Алексей Николаевич Толстой"),
+        ("Federico García Lorca", "Federico Martín Lorca"),
+        ("Juan Meléndez Valdés", "Juan de Valdés y Menéndez"),
+        ("José Asunción Silva", "J. Goy de Silva"),
     ],
 )
 def test_name_filter_miss(value, author):

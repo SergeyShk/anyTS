@@ -359,8 +359,9 @@ def name_filter(
         and "Толстой Лев" are one name; an initial of the field is a capital
         letter, not a conjunction ("y", "и"). An initial after a matched initial and
         a full word between two matched words may be absent from the field, as a
-        patronymic or a second name: "Л. Н. Толстой" and "Лев Николаевич Толстой"
-        find "Лев Толстой"
+        patronymic or a second name, when every capitalized word of the field is
+        matched: "Л. Н. Толстой" and "Лев Николаевич Толстой" find "Лев Толстой",
+        "А. К. Толстой" does not find "Алексей Николаевич Толстой"
 
     Arguments:
         field (str): Name of the field of a record
@@ -420,6 +421,11 @@ def name_filter(
             if word is not None:
                 found.remove(word)
                 matched[i] = True
+        if all(matched):
+            return True
+        # A word of the value may be absent only where the field has no capitalized word left
+        if any(word in capitalized for word in found):
+            return False
         return all(_name_part_kept(short, matched, i) for i in range(len(parts)))
 
     return keep
