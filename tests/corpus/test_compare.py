@@ -212,7 +212,7 @@ def test_seed_and_confidence_checked():
     assert bootstrap_median_diff([1.0, 2.0], [3.0, 5.0], n_bootstrap=50) == bootstrap_median_diff(
         [1.0, 2.0], [3.0, 5.0], n_bootstrap=50, seed=0
     )
-    with pytest.raises(ParameterError, match=r"^The confidence must be a number"):
+    with pytest.raises(ParameterError, match=r"^The confidence must be a finite number"):
         bootstrap_median_diff([1.0, 2.0], [1.0, 3.0], confidence=None)
 
 

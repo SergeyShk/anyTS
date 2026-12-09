@@ -425,7 +425,7 @@ def test_check_params():
         ((30, 4, 0), r"^The threshold of the alliteration must lie in the interval \(0, 1\]$"),
         ((30, 4, 1.5), r"^The threshold of the alliteration"),
         ((2.5, 4, 0.001), r"^The long_sent_word_factor must be an integer, not float$"),
-        ((30, 4, "x"), r"^The alliteration_threshold must be a number, not str$"),
+        ((30, 4, "x"), r"^The alliteration_threshold must be a finite number, not str$"),
     ]:
         with pytest.raises(ParameterError, match=message):
             check_params(*args)

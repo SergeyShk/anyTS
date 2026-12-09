@@ -211,7 +211,9 @@ def test_surprisal_function():
         (-log2(50000 / 1_000_000) - log2(0.5 / 1_000_000)) / 2
     )
     assert isnan(calc_surprisal([], Dictionary()))
-    with pytest.raises(SourceTypeError, match="must have ipm and min_ipm, not dict"):
+    with pytest.raises(
+        SourceTypeError, match=r"^The frequency dictionary must be a FrequencyDictionary$"
+    ):
         calc_surprisal(["the"], {"the": 1})
     with pytest.raises(SourceTypeError):
         calc_surprisal("the", Dictionary())
@@ -277,5 +279,5 @@ def test_surprisal_needs_a_positive_floor():
 
     with pytest.raises(ParameterError, match="must be positive, not 0"):
         calc_surprisal(["the"], Zero())
-    with pytest.raises(SourceTypeError, match="list of lemmas"):
+    with pytest.raises(SourceTypeError, match=r"^The lemmas must be a list of strings, not int$"):
         calc_surprisal(5, Dictionary())

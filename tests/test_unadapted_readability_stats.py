@@ -139,7 +139,7 @@ def test_wiener_variants(variant):
 )
 def test_counts_are_checked(call):
     with pytest.raises(
-        ParameterError, match=r"^The number of .+ (cannot be negative|must be an integer)"
+        ParameterError, match=r"^The n_\w+ (cannot be negative|must be an integer)"
     ):
         call()
 

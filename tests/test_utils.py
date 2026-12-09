@@ -396,7 +396,9 @@ def test_shannon_entropy():
 
 @pytest.mark.parametrize("count", [-1, math.nan, math.inf])
 def test_shannon_entropy_of_bad_counts(count):
-    with pytest.raises(SourceError, match=r"^The counts must be finite and not negative, not "):
+    with pytest.raises(
+        SourceError, match=r"^The frequencies must be finite and not negative, not "
+    ):
         shannon_entropy({"a": count, "b": 2})
 
 
@@ -422,7 +424,7 @@ def test_check_sequence_requires_a_length():
 
 
 def test_find_phrases_checks_the_normalization():
-    with pytest.raises(SourceTypeError, match=r"^The normalization must be callable, not int$"):
+    with pytest.raises(SourceTypeError, match=r"^The normalize must be callable, not int$"):
         find_phrases(["in", "fact"], ["in fact"], normalize=42)
 
 

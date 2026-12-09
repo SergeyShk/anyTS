@@ -198,30 +198,36 @@ def test_calc_repetition(sents, expected):
     [calc_overlap, calc_proportional_overlap, calc_overlaps, count_given, calc_repetition],
 )
 def test_sentences_checked(func):
-    with pytest.raises(SourceTypeError, match=r"^A list of sentences is expected, not a string$"):
+    with pytest.raises(SourceTypeError, match=r"^The \w+ must be a list, not str$"):
         func("the cat sleeps")
-    with pytest.raises(SourceTypeError, match=r"not an iterator$"):
+    with pytest.raises(SourceTypeError, match=r"not list_iterator$"):
         func(iter([["a"], ["b"]]))
-    with pytest.raises(SourceTypeError, match=r"^A list of \w+ of a sentence is expected"):
+    with pytest.raises(
+        SourceTypeError, match=r"^An item of the \w+ must be a list of strings, not str$"
+    ):
         func(["the cat", "the dog"])
-    with pytest.raises(SourceTypeError, match=r"^The \w+ of a sentence must be strings, not int$"):
+    with pytest.raises(
+        SourceTypeError, match=r"^An item of the \w+ must be a list of strings, not int$"
+    ):
         func([[1, 2], [2]])
-    with pytest.raises(SourceTypeError, match=r"^A list of sentences is expected, not set$"):
+    with pytest.raises(SourceTypeError, match=r"^The \w+ must be a list, not set$"):
         func({frozenset({"a"}), frozenset({"b"})})
 
 
 @pytest.mark.parametrize("func", [count_given, calc_repetition])
 def test_ordered_sentences_checked(func):
-    with pytest.raises(SourceTypeError, match=r"of a sentence is expected, not set$"):
+    with pytest.raises(
+        SourceTypeError, match=r"^An item of the sents must be a list of strings, not set$"
+    ):
         func([{"a", "b"}, {"b"}])
 
 
 def test_dominant_checked():
-    with pytest.raises(SourceTypeError, match=r"^A list of values is expected, not a string$"):
+    with pytest.raises(SourceTypeError, match=r"^The values must be a list of strings, not str$"):
         dominant("Pres")
-    with pytest.raises(SourceTypeError, match=r"^A list of values is expected, not set$"):
+    with pytest.raises(SourceTypeError, match=r"^The values must be a list of strings, not set$"):
         dominant({"Pres", "Past"})
-    with pytest.raises(SourceTypeError, match=r"^The values must be strings, not int$"):
+    with pytest.raises(SourceTypeError, match=r"^The values must be a list of strings, not int$"):
         dominant([1, 1])
 
 

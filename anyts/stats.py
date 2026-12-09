@@ -427,26 +427,28 @@ def _check_scales(scales: object, what: str) -> None:
 
 
 def _check_scale(
-    scale: Iterable[tuple[float, Band]], what: str = "scale"
+    scale: Iterable[tuple[float, Band]],
+    what: str = "scale",
+    messages: Mapping[str, str] = MESSAGES,
 ) -> list[tuple[float, Band]]:
     """Bands of a scale, checked to be pairs of a finite lower bound and a band, bounds descending"""
     try:
         bands = [(threshold, band) for threshold, band in scale]
     except (TypeError, ValueError):
-        raise ParameterError(
-            f"The {what} must be a list of pairs of a lower bound and a band"
-        ) from None
+        raise ParameterError(messages["scale_type"].format(param=what)) from None
     if not bands:
-        raise ParameterError(f"The {what} is empty")
+        raise ParameterError(messages["empty_scale"].format(param=what))
     for threshold, _ in bands:
-        check_number(threshold, "lower bound of a band")
+        check_number(threshold, "lower bound of a band", message=messages["number_param"])
     bounds = [threshold for threshold, _ in bands]
     if any(lower >= upper for upper, lower in pairwise(bounds)):
-        raise ParameterError(f"The lower bounds of the {what} must descend, not {bounds}")
+        raise ParameterError(messages["scale_order"].format(param=what, bounds=bounds))
     return bands
 
 
-def scale_level(value: float, scale: Iterable[tuple[float, Band]]) -> Band:
+def scale_level(
+    value: float, scale: Iterable[tuple[float, Band]], *, messages: Mapping[str, str] | None = None
+) -> Band:
     """
     Getting the band of a scale for a value
 
@@ -457,6 +459,7 @@ def scale_level(value: float, scale: Iterable[tuple[float, Band]]) -> Band:
     Arguments:
         value (float): Value of a metric
         scale (list[tuple[float, Any]]): Lower bounds and their bands in descending order
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Any: Band of the scale
@@ -472,8 +475,9 @@ def scale_level(value: float, scale: Iterable[tuple[float, Band]]) -> Band:
         >>> scale_level(45, READING_EASE_LEVELS), scale_level(-40, READING_EASE_LEVELS)
         ('college', 'professional')
     """
-    check_number(value, "value")
-    bands = _check_scale(scale)
+    messages = _messages(messages)
+    check_number(value, "value", message=messages["number_param"])
+    bands = _check_scale(scale, "scale", messages)
     for threshold, band in bands:
         if value >= threshold:
             return band

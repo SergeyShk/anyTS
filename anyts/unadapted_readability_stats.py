@@ -19,7 +19,7 @@ from .readability_stats import (
     _word_letters,
 )
 from .stats import Stats
-from .utils import check_bool, check_integer, safe_divide
+from .utils import _messages, check_bool, check_integer, safe_divide
 
 if TYPE_CHECKING:
     from anyseg import Document
@@ -222,7 +222,9 @@ class UnadaptedReadabilityStats(Stats):
         return calc_wheeler_smith(self.bs.count_words_by_syllables(2), self.bs.n_sents)
 
 
-def calc_forcast(n_monosyllable_words: int, n_words: int) -> float:
+def calc_forcast(
+    n_monosyllable_words: int, n_words: int, *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the FORCAST grade
 
@@ -233,6 +235,7 @@ def calc_forcast(n_monosyllable_words: int, n_words: int) -> float:
     Arguments:
         n_monosyllable_words (int): Number of monosyllabic words
         n_words (int): Number of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Grade level, nan without words
@@ -246,12 +249,9 @@ def calc_forcast(n_monosyllable_words: int, n_words: int) -> float:
         >>> calc_forcast(100, 150)
         10.0
     """
-    _check_counts(
-        (n_monosyllable_words, "number of monosyllabic words"),
-        (n_words, "number of words"),
-    )
+    _check_counts(messages, n_monosyllable_words=n_monosyllable_words, n_words=n_words)
     if n_monosyllable_words > n_words:
-        raise ParameterError("The monosyllabic words cannot outnumber the words")
+        raise ParameterError(_messages(messages)["monosyllable_words"])
     return safe_divide(20 * n_words - 15 * n_monosyllable_words, n_words, default=nan)
 
 
@@ -261,15 +261,22 @@ def _short_words(bs: BasicStats) -> int:
     return bs.n_words - bs.count_words_by_syllables(2)
 
 
-def _check_counts(*counts: tuple[int, str]) -> None:
-    """Checking that the counts of a formula are integers, not negative"""
-    for count, what in counts:
-        check_integer(count, what)
+def _check_counts(messages: Mapping[str, str] | None, **counts: int) -> None:
+    """Checking that the counts of a formula are integers, not negative, by their parameters"""
+    messages = _messages(messages)
+    for what, count in counts.items():
+        check_integer(count, what, message=messages["integer_param"])
         if count < 0:
-            raise ParameterError(f"The {what} cannot be negative")
+            raise ParameterError(messages["negative_param"].format(param=what))
 
 
-def calc_linsear_write(n_easy_words: int, n_hard_words: int, n_sents: int) -> float:
+def calc_linsear_write(
+    n_easy_words: int,
+    n_hard_words: int,
+    n_sents: int,
+    *,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the Linsear Write grade
 
@@ -284,6 +291,7 @@ def calc_linsear_write(n_easy_words: int, n_hard_words: int, n_sents: int) -> fl
         n_easy_words (int): Number of the words of one or two syllables
         n_hard_words (int): Number of the words of three syllables or more
         n_sents (int): Number of sentences
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Grade level, nan without sentences
@@ -296,16 +304,14 @@ def calc_linsear_write(n_easy_words: int, n_hard_words: int, n_sents: int) -> fl
         >>> calc_linsear_write(80, 20, 5)
         14.0
     """
-    _check_counts(
-        (n_easy_words, "number of easy words"),
-        (n_hard_words, "number of hard words"),
-        (n_sents, "number of sentences"),
-    )
+    _check_counts(messages, n_easy_words=n_easy_words, n_hard_words=n_hard_words, n_sents=n_sents)
     score = safe_divide(n_easy_words + 3 * n_hard_words, n_sents, default=nan)
     return score / 2 if score > 20 else (score - 2) / 2
 
 
-def calc_powers_sumner_kearl(n_syllables: int, n_words: int, n_sents: int) -> float:
+def calc_powers_sumner_kearl(
+    n_syllables: int, n_words: int, n_sents: int, *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the Powers-Sumner-Kearl grade
 
@@ -317,6 +323,7 @@ def calc_powers_sumner_kearl(n_syllables: int, n_words: int, n_sents: int) -> fl
         n_syllables (int): Number of syllables
         n_words (int): Number of words
         n_sents (int): Number of sentences
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Grade level, nan without words or sentences
@@ -329,17 +336,15 @@ def calc_powers_sumner_kearl(n_syllables: int, n_words: int, n_sents: int) -> fl
         >>> round(calc_powers_sumner_kearl(130, 100, 10), 4)
         4.4901
     """
-    _check_counts(
-        (n_syllables, "number of syllables"),
-        (n_words, "number of words"),
-        (n_sents, "number of sentences"),
-    )
+    _check_counts(messages, n_syllables=n_syllables, n_words=n_words, n_sents=n_sents)
     if not n_words or not n_sents:
         return nan
     return 0.0778 * n_words / n_sents + 4.55 * n_syllables / n_words - 2.2029
 
 
-def calc_eflaw(n_mini_words: int, n_words: int, n_sents: int) -> float:
+def calc_eflaw(
+    n_mini_words: int, n_words: int, n_sents: int, *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the McAlpine EFLAW score
 
@@ -352,6 +357,7 @@ def calc_eflaw(n_mini_words: int, n_words: int, n_sents: int) -> float:
         n_mini_words (int): Number of the words of one to three letters
         n_words (int): Number of words
         n_sents (int): Number of sentences
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Score, nan without sentences
@@ -364,11 +370,7 @@ def calc_eflaw(n_mini_words: int, n_words: int, n_sents: int) -> float:
         >>> calc_eflaw(40, 100, 5)
         28.0
     """
-    _check_counts(
-        (n_mini_words, "number of mini words"),
-        (n_words, "number of words"),
-        (n_sents, "number of sentences"),
-    )
+    _check_counts(messages, n_mini_words=n_mini_words, n_words=n_words, n_sents=n_sents)
     return safe_divide(n_words + n_mini_words, n_sents, default=nan)
 
 
@@ -380,6 +382,7 @@ def calc_wiener_sachtextformel(
     n_sents: int,
     *,
     variant: int = 1,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing a Wiener Sachtextformel
@@ -401,6 +404,7 @@ def calc_wiener_sachtextformel(
         n_words (int): Number of words
         n_sents (int): Number of sentences
         variant (int): Variant of the formula, from 1 to 4
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Grade, nan without words or sentences
@@ -414,17 +418,17 @@ def calc_wiener_sachtextformel(
         >>> round(calc_wiener_sachtextformel(20, 30, 50, 100, 8), 4)
         7.341
     """
-    check_integer(variant, "variant of the Wiener Sachtextformel")
+    messages = _messages(messages)
+    check_integer(variant, "variant", message=messages["integer_param"])
     if variant not in _WIENER_COEFFICIENTS:
-        raise ParameterError(
-            f"The variant of the Wiener Sachtextformel must be from 1 to 4, not {variant}"
-        )
+        raise ParameterError(messages["wiener_variant"].format(variant=variant))
     _check_counts(
-        (n_complex, "number of complex words"),
-        (n_long_words, "number of long words"),
-        (n_monosyllable_words, "number of monosyllabic words"),
-        (n_words, "number of words"),
-        (n_sents, "number of sentences"),
+        messages,
+        n_complex=n_complex,
+        n_long_words=n_long_words,
+        n_monosyllable_words=n_monosyllable_words,
+        n_words=n_words,
+        n_sents=n_sents,
     )
     if not n_words or not n_sents:
         return nan
@@ -438,7 +442,14 @@ def calc_wiener_sachtextformel(
     )
 
 
-def calc_dickes_steiwer(n_letters: int, n_words: int, n_sents: int, n_types: int) -> float:
+def calc_dickes_steiwer(
+    n_letters: int,
+    n_words: int,
+    n_sents: int,
+    n_types: int,
+    *,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the Dickes-Steiwer index
 
@@ -455,6 +466,7 @@ def calc_dickes_steiwer(n_letters: int, n_words: int, n_sents: int, n_types: int
         n_words (int): Number of words
         n_sents (int): Number of sentences
         n_types (int): Number of the distinct words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Index, nan without words or sentences
@@ -467,12 +479,7 @@ def calc_dickes_steiwer(n_letters: int, n_words: int, n_sents: int, n_types: int
         >>> round(calc_dickes_steiwer(500, 100, 8, 60), 2)
         42.4
     """
-    _check_counts(
-        (n_letters, "number of letters"),
-        (n_words, "number of words"),
-        (n_sents, "number of sentences"),
-        (n_types, "number of distinct words"),
-    )
+    _check_counts(messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents, n_types=n_types)
     if not n_words or not n_sents:
         return nan
     return (
@@ -483,7 +490,9 @@ def calc_dickes_steiwer(n_letters: int, n_words: int, n_sents: int, n_types: int
     )
 
 
-def calc_gulpease(n_letters: int, n_words: int, n_sents: int) -> float:
+def calc_gulpease(
+    n_letters: int, n_words: int, n_sents: int, *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the Gulpease index
 
@@ -497,6 +506,7 @@ def calc_gulpease(n_letters: int, n_words: int, n_sents: int) -> float:
         n_letters (int): Number of the letters of the words
         n_words (int): Number of words
         n_sents (int): Number of sentences
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Index, nan without words
@@ -509,15 +519,13 @@ def calc_gulpease(n_letters: int, n_words: int, n_sents: int) -> float:
         >>> calc_gulpease(500, 100, 8)
         63.0
     """
-    _check_counts(
-        (n_letters, "number of letters"),
-        (n_words, "number of words"),
-        (n_sents, "number of sentences"),
-    )
+    _check_counts(messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents)
     return safe_divide(89 * n_words + 300 * n_sents - 10 * n_letters, n_words, default=nan)
 
 
-def calc_fucks(n_syllables: int, n_sents: int) -> float:
+def calc_fucks(
+    n_syllables: int, n_sents: int, *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the Fucks index
 
@@ -529,6 +537,7 @@ def calc_fucks(n_syllables: int, n_sents: int) -> float:
     Arguments:
         n_syllables (int): Number of syllables
         n_sents (int): Number of sentences
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Index, nan without sentences
@@ -541,14 +550,13 @@ def calc_fucks(n_syllables: int, n_sents: int) -> float:
         >>> calc_fucks(150, 10)
         15.0
     """
-    _check_counts(
-        (n_syllables, "number of syllables"),
-        (n_sents, "number of sentences"),
-    )
+    _check_counts(messages, n_syllables=n_syllables, n_sents=n_sents)
     return safe_divide(n_syllables, n_sents, default=nan)
 
 
-def calc_strain_index(n_syllables: int, n_sents: int) -> float:
+def calc_strain_index(
+    n_syllables: int, n_sents: int, *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the Strain index
 
@@ -560,6 +568,7 @@ def calc_strain_index(n_syllables: int, n_sents: int) -> float:
     Arguments:
         n_syllables (int): Number of syllables
         n_sents (int): Number of sentences
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Index, nan without sentences
@@ -572,14 +581,17 @@ def calc_strain_index(n_syllables: int, n_sents: int) -> float:
         >>> calc_strain_index(150, 10)
         4.5
     """
-    _check_counts(
-        (n_syllables, "number of syllables"),
-        (n_sents, "number of sentences"),
-    )
+    _check_counts(messages, n_syllables=n_syllables, n_sents=n_sents)
     return safe_divide(3 * n_syllables, 10 * n_sents, default=nan)
 
 
-def calc_elf(n_syllables: int, n_syllabic_words: int, n_sents: int) -> float:
+def calc_elf(
+    n_syllables: int,
+    n_syllabic_words: int,
+    n_sents: int,
+    *,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the easy listening formula (ELF)
 
@@ -592,6 +604,7 @@ def calc_elf(n_syllables: int, n_syllabic_words: int, n_sents: int) -> float:
         n_syllables (int): Number of syllables
         n_syllabic_words (int): Number of the words of one syllable or more
         n_sents (int): Number of sentences
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Score, nan without sentences
@@ -605,14 +618,14 @@ def calc_elf(n_syllables: int, n_syllabic_words: int, n_sents: int) -> float:
         5.0
     """
     _check_counts(
-        (n_syllables, "number of syllables"),
-        (n_syllabic_words, "number of words with syllables"),
-        (n_sents, "number of sentences"),
+        messages, n_syllables=n_syllables, n_syllabic_words=n_syllabic_words, n_sents=n_sents
     )
     return safe_divide(n_syllables - n_syllabic_words, n_sents, default=nan)
 
 
-def calc_wheeler_smith(n_polysyllable_words: int, n_sents: int) -> float:
+def calc_wheeler_smith(
+    n_polysyllable_words: int, n_sents: int, *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the Wheeler-Smith index
 
@@ -624,6 +637,7 @@ def calc_wheeler_smith(n_polysyllable_words: int, n_sents: int) -> float:
     Arguments:
         n_polysyllable_words (int): Number of the words of two syllables or more
         n_sents (int): Number of sentences
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Index, nan without sentences
@@ -636,8 +650,5 @@ def calc_wheeler_smith(n_polysyllable_words: int, n_sents: int) -> float:
         >>> calc_wheeler_smith(40, 10)
         40.0
     """
-    _check_counts(
-        (n_polysyllable_words, "number of polysyllabic words"),
-        (n_sents, "number of sentences"),
-    )
+    _check_counts(messages, n_polysyllable_words=n_polysyllable_words, n_sents=n_sents)
     return safe_divide(10 * n_polysyllable_words, n_sents, default=nan)

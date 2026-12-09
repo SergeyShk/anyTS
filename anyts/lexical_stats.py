@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, Protocol
 from .constants import CONTENT_UD_POS, FREQUENCY_BANDS, LEXICAL_STATS_DESC
 from .exceptions import ParameterError, SourceError, SourceTypeError
 from .stats import Stats
-from .utils import check_words, has_words, is_number, safe_divide, safe_mean
+from .utils import _messages, check_words, has_words, is_number, safe_divide, safe_mean
 
 if TYPE_CHECKING:
     from anyseg import Document
@@ -351,7 +351,12 @@ class LexicalStats(Stats):
         }
 
 
-def calc_surprisal(lemmas: Sequence[str], freq_dict: FrequencyDictionary) -> float:
+def calc_surprisal(
+    lemmas: Sequence[str],
+    freq_dict: FrequencyDictionary,
+    *,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the mean surprisal of the words by the unigram model of a frequency dictionary
 
@@ -363,6 +368,7 @@ def calc_surprisal(lemmas: Sequence[str], freq_dict: FrequencyDictionary) -> flo
     Arguments:
         lemmas (list[str]): Keys of the words in the dictionary
         freq_dict (FrequencyDictionary): Frequency dictionary with ipm and min_ipm
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Mean surprisal in bits, nan for no words
@@ -372,14 +378,11 @@ def calc_surprisal(lemmas: Sequence[str], freq_dict: FrequencyDictionary) -> flo
             no ipm and min_ipm
         ParameterError: If the lowest frequency of the dictionary is not positive
     """
-    check_words(lemmas, "lemmas")
+    messages = _messages(messages)
+    check_words(lemmas, "lemmas", message=messages["words_param"])
     if not callable(getattr(freq_dict, "ipm", None)) or not hasattr(freq_dict, "min_ipm"):
-        raise SourceTypeError(
-            f"The frequency dictionary must have ipm and min_ipm, not {type(freq_dict).__name__}"
-        )
+        raise SourceTypeError(messages["freq_dict_type"].format(expected="FrequencyDictionary"))
     floor = freq_dict.min_ipm
     if not floor > 0:
-        raise ParameterError(
-            f"The lowest frequency of the dictionary must be positive, not {floor}"
-        )
+        raise ParameterError(messages["min_ipm"].format(value=floor))
     return safe_mean([-log2(max(freq_dict.ipm(lemma), floor) / 1_000_000) for lemma in lemmas])

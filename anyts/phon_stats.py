@@ -492,7 +492,11 @@ def count_hiatus(
 
 
 def calc_repetition_index(
-    words: Sequence[Collection[str]], window_len: int, *, features: Collection[str] | None = None
+    words: Sequence[Collection[str]],
+    window_len: int,
+    *,
+    features: Collection[str] | None = None,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing the repetition index
@@ -509,6 +513,7 @@ def calc_repetition_index(
             letters or the sounds of its transcription
         window_len (int): Window in words
         features (Collection[str]|None): Features to count, all of them by default
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan for a text shorter than the window or
@@ -526,16 +531,20 @@ def calc_repetition_index(
         >>> calc_repetition_index(words, 2, features={"s"})
         2.0
     """
-    check_sequence(words)
-    keys = words if all(map(isinstance, words, repeat(str))) else list(map(_word_key, words))
+    messages = _messages(messages)
+    check_sequence(words, message=messages["list_param"])
+    if all(map(isinstance, words, repeat(str))):
+        keys: Sequence[Collection[str]] = words
+    else:
+        keys = [_word_key(word, messages) for word in words]
     unique = list(dict.fromkeys(keys))
     for word in unique:
         if not isinstance(word, str):
-            check_words(word, "features of a word", ordered=False)
+            check_words(word, "words", ordered=False, message=messages["item_words"])
     if features is not None:
-        check_words(features, "features", ordered=False)
+        check_words(features, "features", ordered=False, message=messages["words_param"])
         features = frozenset(features)
-    check_params(window_len)
+    check_params(window_len, messages=messages)
     n_words = len(words)
     if n_words < window_len:
         return nan
@@ -557,12 +566,12 @@ def calc_repetition_index(
     return safe_divide(observed, expected, default=nan)
 
 
-def _word_key(word: Collection[str]) -> Collection[str]:
+def _word_key(word: Collection[str], messages: Mapping[str, str]) -> Collection[str]:
     """A word itself, or the tuple of its features when it cannot be a key of a dict"""
     try:
         hash(word)
     except TypeError:
-        check_words(word, "features of a word", ordered=False)
+        check_words(word, "words", ordered=False, message=messages["item_words"])
         return tuple(word)
     return word
 

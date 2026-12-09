@@ -34,7 +34,7 @@ Puts a collection of words in a fixed order, as a tuple: a list keeps its order,
 
 <!-- --8<-- [start:find_phrases] -->
 ``` {.python .signature}
-find_phrases(words, phrases, *, normalize=fold_form)
+find_phrases(words, phrases, *, normalize=fold_form, messages=None)
 ```
 
 Finds phrases in a sequence of words and gives their bounds as slices of the words, in order. The words and the phrases are compared by their normalized forms, `fold_form` by default; at every position the longest phrase is taken, the phrases found do not overlap, and empty phrases are skipped.
@@ -44,6 +44,7 @@ Finds phrases in a sequence of words and gives their bounds as slices of the wor
 | `words` | `list[str]` | - | Words of the text |
 | `phrases` | `list[str]` | - | Phrases, words separated by spaces |
 | `normalize` | `Callable` | `fold_form` | Normalized form of a word and of a phrase |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Words that are not a list of strings, phrases that are not a collection of strings and a `normalize` that cannot be called raise `SourceTypeError`.
 <!-- --8<-- [end:find_phrases] -->
@@ -66,7 +67,7 @@ Words that are not a list of strings, phrases that are not a collection of strin
 
 <!-- --8<-- [start:count_words_by_spans] -->
 ``` {.python .signature}
-count_words_by_spans(starts, spans)
+count_words_by_spans(starts, spans, *, messages=None)
 ```
 
 Counts the words in every span of a text - a sentence, say - by the positions of the first characters of the words and the bounds of the spans, both in order. A word belongs to the span of its first character, and a span without words is skipped.
@@ -75,6 +76,7 @@ Counts the words in every span of a text - a sentence, say - by the positions of
 | :-------- | :--- | :------ | :---------- |
 | `starts` | `list[int]` | - | Positions of the first characters of the words |
 | `spans` | `list[tuple[int, int]]` | - | Spans: the start and the position after the end |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 Positions or spans that are not a sequence raise `SourceTypeError`.
 <!-- --8<-- [end:count_words_by_spans] -->

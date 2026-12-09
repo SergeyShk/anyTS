@@ -65,7 +65,7 @@ The arithmetic mean of numbers, `default` for no numbers; the numbers may come f
 
 <!-- --8<-- [start:shannon_entropy] -->
 ``` {.python .signature}
-shannon_entropy(counts)
+shannon_entropy(counts, *, messages=None)
 ```
 
 The Shannon entropy in bits of a distribution given by the count of every value, such as a `Counter`, with $p_i$ the share of a value:
@@ -79,8 +79,9 @@ One value gives 0, no counts or only zero ones `nan`; a zero count is left out, 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `counts` | `dict[object, int]` | - | Count of every value |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
-A negative, `nan` or infinite count raises `SourceError`.
+Counts that are not a mapping raise `SourceTypeError`, and a negative, `nan` or infinite count `SourceError`.
 <!-- --8<-- [end:shannon_entropy] -->
 
 === "Code"

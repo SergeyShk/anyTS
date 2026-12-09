@@ -50,7 +50,7 @@ def _checks_words(func: Function) -> Function:
 
     @wraps(func)
     def checked(text: Any, *args: Any, **kwargs: Any) -> Any:
-        check_words(text)
+        check_words(text, "text", message=_messages(kwargs.get("messages"))["words_param"])
         return func(_sliceable(text), *args, **kwargs)
 
     checked.__unchecked__ = func  # type: ignore[attr-defined]
@@ -500,7 +500,9 @@ def _unchecked(func: Function) -> Function:
 
 
 @_checks_words
-def calc_frequency_spectrum(text: Sequence[str]) -> dict[int, int]:
+def calc_frequency_spectrum(
+    text: Sequence[str], *, messages: Mapping[str, str] | None = None
+) -> dict[int, int]:
     """
     Computing the frequency spectrum
 
@@ -509,6 +511,7 @@ def calc_frequency_spectrum(text: Sequence[str]) -> dict[int, int]:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         dict[int, int]: Number of lexemes by frequency
@@ -520,7 +523,7 @@ def calc_frequency_spectrum(text: Sequence[str]) -> dict[int, int]:
 
 
 @_checks_words
-def calc_ttr(text: Sequence[str]) -> float:
+def calc_ttr(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the Type-Token Ratio (TTR)
 
@@ -530,6 +533,7 @@ def calc_ttr(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric
@@ -543,7 +547,7 @@ def calc_ttr(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_rttr(text: Sequence[str]) -> float:
+def calc_rttr(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the Root Type-Token Ratio (RTTR)
 
@@ -552,6 +556,7 @@ def calc_rttr(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric
@@ -565,7 +570,7 @@ def calc_rttr(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_cttr(text: Sequence[str]) -> float:
+def calc_cttr(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the Corrected Type-Token Ratio (CTTR)
 
@@ -574,6 +579,7 @@ def calc_cttr(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric
@@ -587,7 +593,7 @@ def calc_cttr(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_httr(text: Sequence[str]) -> float:
+def calc_httr(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the Herdan Type-Token Ratio (HTTR)
 
@@ -597,6 +603,7 @@ def calc_httr(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric, 0 for an empty text
@@ -612,7 +619,12 @@ def calc_httr(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_sttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float:
+def calc_sttr(
+    text: Sequence[str],
+    *,
+    base: float = DIVERSITY_LOG_BASE,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the Summer Type-Token Ratio (STTR)
 
@@ -623,6 +635,7 @@ def calc_sttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float
     Arguments:
         text (list[str]): List of words
         base (float): Logarithm base
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric, 0 for an empty text, nan for a text of one
@@ -632,7 +645,7 @@ def calc_sttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float
         ParameterError: If the logarithm base is not greater than 1
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    _check_log_base(base)
+    _check_log_base(base, _messages(messages))
     n_words = len(text)
     if not n_words:
         return 0
@@ -643,7 +656,12 @@ def calc_sttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float
 
 
 @_checks_words
-def calc_mttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float:
+def calc_mttr(
+    text: Sequence[str],
+    *,
+    base: float = DIVERSITY_LOG_BASE,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the Maas Type-Token Ratio (MTTR)
 
@@ -654,6 +672,7 @@ def calc_mttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float
     Arguments:
         text (list[str]): List of words
         base (float): Logarithm base
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric, 0 for an empty text
@@ -662,7 +681,7 @@ def calc_mttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float
         ParameterError: If the logarithm base is not greater than 1
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    _check_log_base(base)
+    _check_log_base(base, _messages(messages))
     n_words = len(text)
     if not n_words:
         return 0
@@ -672,7 +691,12 @@ def calc_mttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float
 
 
 @_checks_words
-def calc_dttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float:
+def calc_dttr(
+    text: Sequence[str],
+    *,
+    base: float = DIVERSITY_LOG_BASE,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the Dugast Type-Token Ratio (DTTR)
 
@@ -684,6 +708,7 @@ def calc_dttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float
     Arguments:
         text (list[str]): List of words
         base (float): Logarithm base
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric, 0 for an empty text, inf for a text without
@@ -693,7 +718,7 @@ def calc_dttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float
         ParameterError: If the logarithm base is not greater than 1
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    _check_log_base(base)
+    _check_log_base(base, _messages(messages))
     n_words = len(text)
     if not n_words:
         return 0
@@ -703,7 +728,12 @@ def calc_dttr(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float
 
 
 @_checks_words
-def calc_mattr(text: Sequence[str], *, window_len: int = MATTR_WINDOW_LEN) -> float:
+def calc_mattr(
+    text: Sequence[str],
+    *,
+    window_len: int = MATTR_WINDOW_LEN,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the Moving Average Type-Token Ratio (MATTR)
 
@@ -714,6 +744,7 @@ def calc_mattr(text: Sequence[str], *, window_len: int = MATTR_WINDOW_LEN) -> fl
     Arguments:
         text (list[str]): List of words
         window_len (int): Window size
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric
@@ -722,9 +753,10 @@ def calc_mattr(text: Sequence[str], *, window_len: int = MATTR_WINDOW_LEN) -> fl
         ParameterError: If the window size is less than one
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    check_integer(window_len, "window size")
+    messages = _messages(messages)
+    check_integer(window_len, "window_len", message=messages["integer_param"])
     if window_len < 1:
-        raise ParameterError("The window size must be greater than 0")
+        raise ParameterError(messages["window_len"])
     n_words = len(text)
     if n_words < (window_len + 1):
         return _unchecked(calc_ttr)(text)
@@ -741,7 +773,12 @@ def calc_mattr(text: Sequence[str], *, window_len: int = MATTR_WINDOW_LEN) -> fl
 
 
 @_checks_words
-def calc_msttr(text: Sequence[str], *, segment_len: int = MATTR_WINDOW_LEN) -> float:
+def calc_msttr(
+    text: Sequence[str],
+    *,
+    segment_len: int = MATTR_WINDOW_LEN,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the Mean Segmental Type-Token Ratio (MSTTR)
 
@@ -753,6 +790,7 @@ def calc_msttr(text: Sequence[str], *, segment_len: int = MATTR_WINDOW_LEN) -> f
     Arguments:
         text (list[str]): List of words
         segment_len (int): Segment size
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric
@@ -761,9 +799,10 @@ def calc_msttr(text: Sequence[str], *, segment_len: int = MATTR_WINDOW_LEN) -> f
         ParameterError: If the segment size is less than one
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    check_integer(segment_len, "segment size")
+    messages = _messages(messages)
+    check_integer(segment_len, "segment_len", message=messages["integer_param"])
     if segment_len < 1:
-        raise ParameterError("The segment size must be greater than 0")
+        raise ParameterError(messages["positive_param"].format(param="segment_len"))
     n_words = len(text)
     if n_words < (segment_len + 1):
         return _unchecked(calc_ttr)(text)
@@ -775,7 +814,11 @@ def calc_msttr(text: Sequence[str], *, segment_len: int = MATTR_WINDOW_LEN) -> f
 
 @_checks_words
 def calc_mtld(
-    text: Sequence[str], *, min_len: int = MTLD_MIN_LEN, threshold: float = MTLD_TTR_THRESHOLD
+    text: Sequence[str],
+    *,
+    min_len: int = MTLD_MIN_LEN,
+    threshold: float = MTLD_TTR_THRESHOLD,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing the Measure of Textual Lexical Diversity (MTLD)
@@ -793,6 +836,7 @@ def calc_mtld(
         text (list[str]): List of words
         min_len (int): Minimum factor length
         threshold (float): TTR threshold for completing a factor
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric
@@ -802,7 +846,7 @@ def calc_mtld(
             or the minimum factor length is negative
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    _check_mtld_params(threshold, min_len)
+    _check_mtld_params(threshold, min_len, _messages(messages))
     n_words = len(text)
     forward = safe_divide(n_words, _count_mtld_factors(text, threshold, min_len), default=inf)
     backward = safe_divide(
@@ -836,6 +880,7 @@ def calc_mamtld(
     min_len: int = MTLD_MIN_LEN,
     threshold: float = MTLD_TTR_THRESHOLD,
     step: int = 1,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing the Moving Average Measure of Textual Lexical Diversity (MA-MTLD)
@@ -854,6 +899,7 @@ def calc_mamtld(
         min_len (int): Minimum factor length
         threshold (float): TTR threshold for completing a factor
         step (int): Distance between the starts of the factors
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric, nan if no factor completes
@@ -864,10 +910,11 @@ def calc_mamtld(
             greater than 0
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    _check_mtld_params(threshold, min_len)
-    check_integer(step, "step of the factors")
+    messages = _messages(messages)
+    _check_mtld_params(threshold, min_len, messages)
+    check_integer(step, "step", message=messages["integer_param"])
     if step < 1:
-        raise ParameterError(f"The step of the factors must be greater than 0, not {step}")
+        raise ParameterError(messages["positive_param"].format(param="step"))
     lengths = _mtld_factor_lengths(text, threshold, min_len, wrap=False, step=step)
     lengths += _mtld_factor_lengths(text[::-1], threshold, min_len, wrap=False, step=step)
     return safe_divide(sum(lengths), len(lengths), default=nan)
@@ -960,7 +1007,11 @@ def _max_types(threshold: float, max_len: int) -> np.ndarray:
 
 @_checks_words
 def calc_mtldw(
-    text: Sequence[str], *, min_len: int = MTLD_MIN_LEN, threshold: float = MTLD_TTR_THRESHOLD
+    text: Sequence[str],
+    *,
+    min_len: int = MTLD_MIN_LEN,
+    threshold: float = MTLD_TTR_THRESHOLD,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing MTLD with a moving window and text wrap (MTLD-W)
@@ -975,6 +1026,7 @@ def calc_mtldw(
         text (list[str]): List of words
         min_len (int): Minimum factor length
         threshold (float): TTR threshold for completing a factor
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric, nan if no factor completes
@@ -984,13 +1036,18 @@ def calc_mtldw(
             or the minimum factor length is negative
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    _check_mtld_params(threshold, min_len)
+    _check_mtld_params(threshold, min_len, _messages(messages))
     lengths = _mtld_factor_lengths(text, threshold, min_len, wrap=True)
     return safe_divide(sum(lengths), len(lengths), default=nan)
 
 
 @_checks_words
-def calc_hdd(text: Sequence[str], *, sample_size: int = HDD_SAMPLE_SIZE) -> float:
+def calc_hdd(
+    text: Sequence[str],
+    *,
+    sample_size: int = HDD_SAMPLE_SIZE,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the Hypergeometric Distribution D (HD-D)
 
@@ -1002,6 +1059,7 @@ def calc_hdd(text: Sequence[str], *, sample_size: int = HDD_SAMPLE_SIZE) -> floa
     Arguments:
         text (list[str]): List of words
         sample_size (int): Sample size in words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the metric, nan for texts shorter than 50 words or the sample size
@@ -1010,9 +1068,10 @@ def calc_hdd(text: Sequence[str], *, sample_size: int = HDD_SAMPLE_SIZE) -> floa
         ParameterError: If the sample size is less than one
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    check_integer(sample_size, "HD-D sample size")
+    messages = _messages(messages)
+    check_integer(sample_size, "sample_size", message=messages["integer_param"])
     if sample_size < 1:
-        raise ParameterError("The HD-D sample size must be greater than 0")
+        raise ParameterError(messages["hdd_sample_size"])
     n_words = len(text)
     if n_words < 50 or n_words < sample_size:
         return nan
@@ -1031,7 +1090,7 @@ def calc_hdd(text: Sequence[str], *, sample_size: int = HDD_SAMPLE_SIZE) -> floa
 
 
 @_checks_words
-def calc_simpson_index(text: Sequence[str]) -> float:
+def calc_simpson_index(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing Simpson's index (D)
 
@@ -1044,6 +1103,7 @@ def calc_simpson_index(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan for texts shorter than two words
@@ -1059,7 +1119,9 @@ def calc_simpson_index(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_inverse_simpson_index(text: Sequence[str]) -> float:
+def calc_inverse_simpson_index(
+    text: Sequence[str], *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the inverse Simpson's index (1/D)
 
@@ -1073,6 +1135,7 @@ def calc_inverse_simpson_index(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan for texts shorter than two words
@@ -1084,7 +1147,9 @@ def calc_inverse_simpson_index(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_gini_simpson_index(text: Sequence[str]) -> float:
+def calc_gini_simpson_index(
+    text: Sequence[str], *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the Gini-Simpson index (1-D)
 
@@ -1097,6 +1162,7 @@ def calc_gini_simpson_index(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan for texts shorter than two words
@@ -1108,7 +1174,7 @@ def calc_gini_simpson_index(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_hapax_index(text: Sequence[str]) -> float:
+def calc_hapax_index(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the hapax index (Honoré's R)
 
@@ -1122,6 +1188,7 @@ def calc_hapax_index(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan for texts shorter than two words
@@ -1140,7 +1207,7 @@ def calc_hapax_index(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_yule_k(text: Sequence[str]) -> float:
+def calc_yule_k(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing Yule's characteristic (Yule's K)
 
@@ -1154,6 +1221,7 @@ def calc_yule_k(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the characteristic, nan for texts shorter than two words
@@ -1170,7 +1238,7 @@ def calc_yule_k(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_yule_i(text: Sequence[str]) -> float:
+def calc_yule_i(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the inverse Yule's characteristic (Yule's I)
 
@@ -1181,6 +1249,7 @@ def calc_yule_i(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the characteristic, nan for texts shorter than two words
@@ -1197,7 +1266,7 @@ def calc_yule_i(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_herdan_vm(text: Sequence[str]) -> float:
+def calc_herdan_vm(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing Herdan's measure (Herdan's Vm)
 
@@ -1208,6 +1277,7 @@ def calc_herdan_vm(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the measure, nan for texts shorter than two words
@@ -1225,7 +1295,7 @@ def calc_herdan_vm(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_sichel_s(text: Sequence[str]) -> float:
+def calc_sichel_s(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing Sichel's measure (Sichel's S)
 
@@ -1235,6 +1305,7 @@ def calc_sichel_s(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the measure
@@ -1247,7 +1318,7 @@ def calc_sichel_s(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_michea_m(text: Sequence[str]) -> float:
+def calc_michea_m(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing Michéa's measure (Michéa's M)
 
@@ -1257,6 +1328,7 @@ def calc_michea_m(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the measure
@@ -1269,7 +1341,9 @@ def calc_michea_m(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_brunet_w(text: Sequence[str], *, a: float = BRUNET_W_EXPONENT) -> float:
+def calc_brunet_w(
+    text: Sequence[str], *, a: float = BRUNET_W_EXPONENT, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing Brunet's measure (Brunet's W)
 
@@ -1280,6 +1354,7 @@ def calc_brunet_w(text: Sequence[str], *, a: float = BRUNET_W_EXPONENT) -> float
     Arguments:
         text (list[str]): List of words
         a (float): Exponent
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the measure
@@ -1288,7 +1363,7 @@ def calc_brunet_w(text: Sequence[str], *, a: float = BRUNET_W_EXPONENT) -> float
         SourceTypeError: If the words are not a list of strings (check_words)
         ParameterError: If the exponent is not a finite number
     """
-    check_number(a, "exponent")
+    check_number(a, "a", message=_messages(messages)["number_param"])
     n_words = len(text)
     n_lexemes = len(set(text))
     if not n_words:
@@ -1297,7 +1372,12 @@ def calc_brunet_w(text: Sequence[str], *, a: float = BRUNET_W_EXPONENT) -> float
 
 
 @_checks_words
-def calc_dugast_k(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> float:
+def calc_dugast_k(
+    text: Sequence[str],
+    *,
+    base: float = DIVERSITY_LOG_BASE,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing Dugast's measure (Dugast's k)
 
@@ -1308,6 +1388,7 @@ def calc_dugast_k(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> f
     Arguments:
         text (list[str]): List of words
         base (float): Logarithm base
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the measure, nan for texts no longer than the logarithm
@@ -1317,7 +1398,7 @@ def calc_dugast_k(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> f
         ParameterError: If the logarithm base is not greater than 1
         SourceTypeError: If the words are not a list of strings (check_words)
     """
-    _check_log_base(base)
+    _check_log_base(base, _messages(messages))
     n_words = len(text)
     n_lexemes = len(set(text))
     if not n_words or log(n_words, base) <= 1:
@@ -1326,7 +1407,7 @@ def calc_dugast_k(text: Sequence[str], *, base: float = DIVERSITY_LOG_BASE) -> f
 
 
 @_checks_words
-def calc_baayen_p(text: Sequence[str]) -> float:
+def calc_baayen_p(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing Baayen's measure (Baayen's P)
 
@@ -1337,6 +1418,7 @@ def calc_baayen_p(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the measure
@@ -1349,7 +1431,7 @@ def calc_baayen_p(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_orlov_z(text: Sequence[str]) -> float:
+def calc_orlov_z(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing Orlov's Z
 
@@ -1369,6 +1451,7 @@ def calc_orlov_z(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the measure in words; nan when V lies at or below the minimum
@@ -1414,7 +1497,7 @@ def _orlov_vocabulary(u: float, n_words: int, share: float) -> float:
 
 
 @_checks_words
-def calc_hapax_ratio(text: Sequence[str]) -> float:
+def calc_hapax_ratio(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the hapax ratio
 
@@ -1423,6 +1506,7 @@ def calc_hapax_ratio(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the ratio
@@ -1435,7 +1519,7 @@ def calc_hapax_ratio(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_alpha2(text: Sequence[str]) -> float:
+def calc_alpha2(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the α₂ exponent
 
@@ -1445,6 +1529,7 @@ def calc_alpha2(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the exponent, nan if the text has no hapaxes
@@ -1460,7 +1545,7 @@ def calc_alpha2(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_entropy(text: Sequence[str]) -> float:
+def calc_entropy(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the Shannon entropy
 
@@ -1473,6 +1558,7 @@ def calc_entropy(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the entropy
@@ -1484,7 +1570,7 @@ def calc_entropy(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_evenness(text: Sequence[str]) -> float:
+def calc_evenness(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing evenness
 
@@ -1494,6 +1580,7 @@ def calc_evenness(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the evenness, nan for texts of a single lexeme
@@ -1508,7 +1595,7 @@ def calc_evenness(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_perplexity(text: Sequence[str]) -> float:
+def calc_perplexity(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing perplexity
 
@@ -1518,6 +1605,7 @@ def calc_perplexity(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the perplexity
@@ -1529,7 +1617,7 @@ def calc_perplexity(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_zipf_alpha(text: Sequence[str]) -> float:
+def calc_zipf_alpha(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the slope of Zipf's law
 
@@ -1543,6 +1631,7 @@ def calc_zipf_alpha(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the exponent, nan for texts of a single lexeme
@@ -1575,7 +1664,9 @@ class ZipfMandelbrot(NamedTuple):
     r2: float
 
 
-def fit_zipf_mandelbrot(text: Sequence[str] | Mapping[str, int]) -> ZipfMandelbrot:
+def fit_zipf_mandelbrot(
+    text: Sequence[str] | Mapping[str, int], *, messages: Mapping[str, str] | None = None
+) -> ZipfMandelbrot:
     """
     Fitting the Zipf-Mandelbrot law to the frequency distribution
 
@@ -1590,6 +1681,7 @@ def fit_zipf_mandelbrot(text: Sequence[str] | Mapping[str, int]) -> ZipfMandelbr
 
     Arguments:
         text (list[str]|Counter): List of words or frequency counter
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         ZipfMandelbrot: Parameters of the law, nan for texts of fewer than three lexemes,
@@ -1599,10 +1691,11 @@ def fit_zipf_mandelbrot(text: Sequence[str] | Mapping[str, int]) -> ZipfMandelbr
         SourceTypeError: If the words are not a list of strings (check_words)
             or the counter fails check_counts
     """
+    messages = _messages(messages)
     if isinstance(text, Mapping):
-        check_counts(text)
+        check_counts(text, messages=messages)
     else:
-        check_words(text)
+        check_words(text, "text", message=messages["words_param"])
     frequencies = np.array(
         sorted((count for count in Counter(text).values() if count > 0), reverse=True),
         dtype=float,
@@ -1654,7 +1747,7 @@ class HeapsFit(NamedTuple):
 
 
 @_checks_words
-def fit_heaps(text: Sequence[str]) -> HeapsFit:
+def fit_heaps(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> HeapsFit:
     """
     Fitting Heaps' law to the vocabulary growth curve
 
@@ -1668,6 +1761,7 @@ def fit_heaps(text: Sequence[str]) -> HeapsFit:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         HeapsFit: Parameters of the law, nan for texts shorter than two words
@@ -1688,12 +1782,15 @@ def fit_heaps(text: Sequence[str]) -> HeapsFit:
 
 
 @_checks_words
-def vocabulary_growth(text: Sequence[str]) -> list[int]:
+def vocabulary_growth(
+    text: Sequence[str], *, messages: Mapping[str, str] | None = None
+) -> list[int]:
     """
     Computing the vocabulary growth curve
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         list[int]: Vocabulary size after every word of the text
@@ -1710,7 +1807,7 @@ def vocabulary_growth(text: Sequence[str]) -> list[int]:
 
 
 @_checks_words
-def calc_heaps_beta(text: Sequence[str]) -> float:
+def calc_heaps_beta(text: Sequence[str], *, messages: Mapping[str, str] | None = None) -> float:
     """
     Computing the exponent of Heaps' law
 
@@ -1724,6 +1821,7 @@ def calc_heaps_beta(text: Sequence[str]) -> float:
 
     Arguments:
         text (list[str]): List of words
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the exponent, nan for texts shorter than two words
@@ -1735,7 +1833,12 @@ def calc_heaps_beta(text: Sequence[str]) -> float:
 
 
 @_checks_words
-def calc_burstiness(text: Sequence[str], *, min_freq: int = BURSTINESS_MIN_FREQ) -> float:
+def calc_burstiness(
+    text: Sequence[str],
+    *,
+    min_freq: int = BURSTINESS_MIN_FREQ,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the burstiness of the lexemes
 
@@ -1756,6 +1859,7 @@ def calc_burstiness(text: Sequence[str], *, min_freq: int = BURSTINESS_MIN_FREQ)
     Arguments:
         text (list[str]): List of words
         min_freq (int): Smallest number of occurrences of a lexeme measured
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Mean burstiness, nan without a lexeme of min_freq occurrences
@@ -1770,11 +1874,10 @@ def calc_burstiness(text: Sequence[str], *, min_freq: int = BURSTINESS_MIN_FREQ)
         >>> calc_burstiness("a x a x a x a x a x".split()), round(calc_burstiness("a a a a a x x x x x".split()), 3)
         (-1.0, 0.184)
     """
-    check_integer(min_freq, "smallest number of occurrences")
+    messages = _messages(messages)
+    check_integer(min_freq, "min_freq", message=messages["integer_param"])
     if min_freq < 2:
-        raise ParameterError(
-            f"The smallest number of occurrences must be at least 2, not {min_freq}"
-        )
+        raise ParameterError(messages["burstiness_min_freq"].format(value=min_freq))
     n_words = len(text)
     positions: dict[str, list[int]] = {}
     for position, word in enumerate(text):

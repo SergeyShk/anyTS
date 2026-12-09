@@ -222,7 +222,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_smog_index(n_complex, n_sents, *, a=1.043, b=30, c=3.1291)
+calc_smog_index(n_complex, n_sents, *, a=1.043, b=30, c=3.1291, messages=None)
 ```
 
 <!-- --8<-- [start:calc_smog_index] -->
@@ -242,6 +242,7 @@ A number of words or sentences that is not a non-negative integer raises `Parame
 | `a` | `float` | `1.043` | Coefficient a, at the square root |
 | `b` | `float` | `30` | Coefficient b, the number of sentences of the sample |
 | `c` | `float` | `3.1291` | Coefficient c, the constant |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 </div>
 
@@ -359,7 +360,7 @@ $$
 
 <!-- --8<-- [start:calc_mu_index] -->
 ``` {.python .signature}
-calc_mu_index(c_letters)
+calc_mu_index(c_letters, *, messages=None)
 ```
 
 The mean number of letters per word divided by its sample variance, times 100; there are no coefficients to fit. Words without letters (numbers) are left out; with fewer than two words or without variability the index is undefined (`nan`).
@@ -373,6 +374,7 @@ where $x_i$ is the number of letters of a word and $n$ the number of words.
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `c_letters` | `dict[int, int]` | - | Distribution of words by number of letters |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A `c_letters` that is not a mapping raises `SourceTypeError`.
 <!-- --8<-- [end:calc_mu_index] -->
@@ -392,7 +394,7 @@ The `consensus_grade` attribute is the median of the values of the grade formula
 
 <!-- --8<-- [start:calc_consensus_grade] -->
 ``` {.python .signature}
-calc_consensus_grade(grades, *, flesch_reading_ease=None, to_grade=flesch_reading_ease_to_grade)
+calc_consensus_grade(grades, *, flesch_reading_ease=None, to_grade=flesch_reading_ease_to_grade, messages=None)
 ```
 
 The median of the values of the grade formulas rounded half up, together with the reading ease in years of schooling by `to_grade`, not rounded - so a band of 8.5 votes for 8.5.
@@ -406,12 +408,13 @@ $$
 | `grades` | `list[float]` | - | Values of the grade formulas |
 | `flesch_reading_ease` | `float` | `None` | Value of the reading ease |
 | `to_grade` | `Callable` | `flesch_reading_ease_to_grade` | Conversion of the reading ease into years of schooling |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 No values at all, a grade or a reading ease that is not a finite number raise `ParameterError`; grades that are not a list and a `to_grade` that is not callable raise `SourceTypeError`.
 <!-- --8<-- [end:calc_consensus_grade] -->
 
 ``` {.python .signature}
-flesch_reading_ease_to_grade(flesch_reading_ease, *, grades=((90, 5), (80, 6), (70, 7), (60, 8.5), (50, 10), (40, 11), (30, 12)), below=13)
+flesch_reading_ease_to_grade(flesch_reading_ease, *, grades=((90, 5), (80, 6), (70, 7), (60, 8.5), (50, 10), (40, 11), (30, 12)), below=13, messages=None)
 ```
 
 <!-- --8<-- [start:flesch_reading_ease_to_grade] -->
@@ -425,6 +428,7 @@ The default bands are those of `text_standard` of [textstat](https://github.com/
 | `flesch_reading_ease` | `float` | - | Value of the reading ease |
 | `grades` | `list[tuple[float, float]]` | `READING_EASE_GRADES` | Lower bounds and their grades in descending order of the bounds |
 | `below` | `float` | `13` | Grade below the last bound |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 </div>
 
@@ -527,7 +531,7 @@ By default RIX is read by its scale of bands; `grade_scales` keeps its grades as
 ### School stage and age { #grade_to_age }
 
 ``` {.python .signature}
-grade_to_age(grade, *, levels=((1, 5, 'elementary school, grades 1-5', '6-11 years'), (6, 8, 'middle school, grades 6-8', '11-14 years'), (9, 12, 'high school, grades 9-12', '14-18 years'), (13, 16, 'college', '18-22 years')), above=('graduate school', 'over 22 years'))
+grade_to_age(grade, *, levels=((1, 5, 'elementary school, grades 1-5', '6-11 years'), (6, 8, 'middle school, grades 6-8', '11-14 years'), (9, 12, 'high school, grades 9-12', '14-18 years'), (13, 16, 'college', '18-22 years')), above=('graduate school', 'over 22 years'), messages=None)
 ```
 
 <!-- --8<-- [start:grade_to_age] -->
@@ -549,12 +553,13 @@ The default stages are those of the United States (`anyts.constants.GRADE_AGE_LE
 | `grade` | `float` | - | Value of a grade formula |
 | `levels` | `list[tuple[int, int, str, str]]` | `GRADE_AGE_LEVELS` | Stages as the first and the last year, the stage and the age, in ascending order |
 | `above` | `tuple[str, str]` | `POSTGRADUATE_LEVEL` | Stage and age above the last stage |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 ### Band of a scale { #scale_level }
 
 <!-- --8<-- [start:scale_level] -->
 ``` {.python .signature}
-scale_level(value, scale)
+scale_level(value, scale, *, messages=None)
 ```
 
 The band of a scale for a value: the scale is given as the lower bounds of its bands in descending order, the value falls into the first band whose bound it reaches, and the lowest band is open below.
@@ -563,6 +568,7 @@ The band of a scale for a value: the scale is given as the lower bounds of its b
 | :-------- | :--- | :------ | :---------- |
 | `value` | `float` | - | Value of a metric |
 | `scale` | `list[tuple[float, Any]]` | - | Lower bounds and their bands in descending order |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A value that is not a finite number and a scale that is empty, not a list of pairs of a finite lower bound and a band or with bounds that do not descend raise `ParameterError`.
 <!-- --8<-- [end:scale_level] -->

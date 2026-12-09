@@ -29,6 +29,7 @@ from .utils import (
     BLANK_LINE,
     LINE_BREAK,
     _is_mark_gap,
+    _messages,
     check_bool,
     check_integer,
     check_messages,
@@ -1160,7 +1161,12 @@ def _forward_overlap(sets: Sequence[Collection[str]], span: int) -> float:
     return safe_divide(shared, total, default=nan)
 
 
-def calc_overlap(sets: Sequence[Collection[str]], *, adjacent: bool = True) -> float:
+def calc_overlap(
+    sets: Sequence[Collection[str]],
+    *,
+    adjacent: bool = True,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the share of pairs of sentences with a shared element
 
@@ -1173,6 +1179,7 @@ def calc_overlap(sets: Sequence[Collection[str]], *, adjacent: bool = True) -> f
     Arguments:
         sets (list[set[str]]): Elements of every sentence
         adjacent (bool): Count the adjacent pairs only, otherwise all the pairs
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Share of the pairs with a shared element, nan for a text shorter
@@ -1182,7 +1189,7 @@ def calc_overlap(sets: Sequence[Collection[str]], *, adjacent: bool = True) -> f
         SourceTypeError: If the sentences are a string or an iterator, or a sentence
             is not a list of strings (check_words)
     """
-    _check_sents(sets, "elements of a sentence", ordered=False)
+    _check_sents(sets, "sets", messages, ordered=False)
     frozen = [frozenset(elements) for elements in sets]
     n_sents = len(frozen)
     if n_sents < 2:
@@ -1194,11 +1201,17 @@ def calc_overlap(sets: Sequence[Collection[str]], *, adjacent: bool = True) -> f
     return _count_sharing_pairs(frozen) / (n_sents * (n_sents - 1) // 2)
 
 
-def _check_sents(sents: Iterable[Iterable[object]], what: str, ordered: bool = True) -> None:
+def _check_sents(
+    sents: Iterable[Iterable[object]],
+    what: str,
+    messages: Mapping[str, str] | None,
+    ordered: bool = True,
+) -> None:
     """Checking a list of sentences given as collections of their elements"""
-    check_sequence(sents, "sentences")
+    messages = _messages(messages)
+    check_sequence(sents, what, message=messages["list_param"])
     for sent in sents:
-        check_words(sent, what, ordered=ordered)
+        check_words(sent, what, ordered=ordered, message=messages["item_words"])
 
 
 def _count_sharing_pairs(sets: Sequence[frozenset[str]], block_size: int = 4096) -> int:
@@ -1228,7 +1241,12 @@ def _count_sharing_pairs(sets: Sequence[frozenset[str]], block_size: int = 4096)
     return total
 
 
-def calc_proportional_overlap(sets: Sequence[Collection[str]], *, adjacent: bool = True) -> float:
+def calc_proportional_overlap(
+    sets: Sequence[Collection[str]],
+    *,
+    adjacent: bool = True,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the mean share of shared elements in pairs of sentences
 
@@ -1240,6 +1258,7 @@ def calc_proportional_overlap(sets: Sequence[Collection[str]], *, adjacent: bool
     Arguments:
         sets (list[set[str]]): Elements of every sentence
         adjacent (bool): Count the adjacent pairs only, otherwise all the pairs
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Mean share of shared elements, nan for a text shorter than two sentences
@@ -1248,7 +1267,7 @@ def calc_proportional_overlap(sets: Sequence[Collection[str]], *, adjacent: bool
         SourceTypeError: If the sentences are a string or an iterator, or a sentence
             is not a list of strings (check_words)
     """
-    _check_sents(sets, "elements of a sentence", ordered=False)
+    _check_sents(sets, "sets", messages, ordered=False)
     frozen = [frozenset(elements) for elements in sets]
     n_sents = len(frozen)
     if n_sents < 2:
@@ -1305,7 +1324,9 @@ def dice(first: frozenset[str], second: frozenset[str]) -> float:
     return safe_divide(2 * len(first & second), len(first) + len(second))
 
 
-def calc_forward_overlap(sets: Sequence[Collection[str]], *, span: int = 1) -> float:
+def calc_forward_overlap(
+    sets: Sequence[Collection[str]], *, span: int = 1, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the share of the elements of a segment repeated in the next ones
 
@@ -1323,6 +1344,7 @@ def calc_forward_overlap(sets: Sequence[Collection[str]], *, span: int = 1) -> f
     Arguments:
         sets (list[set[str]]): Elements of every segment
         span (int): Number of the next segments a segment is compared with
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Share of the elements, nan for no more segments than span or for
@@ -1338,14 +1360,20 @@ def calc_forward_overlap(sets: Sequence[Collection[str]], *, span: int = 1) -> f
         >>> calc_forward_overlap([{"cat", "mat"}, {"dog"}, {"cat"}], span=2)
         0.5
     """
-    _check_sents(sets, "elements of a segment", ordered=False)
-    check_integer(span, "span")
+    _check_sents(sets, "sets", messages, ordered=False)
+    messages = _messages(messages)
+    check_integer(span, "span", message=messages["integer_param"])
     if span < 1:
-        raise ParameterError(f"The span must be greater than 0, not {span}")
+        raise ParameterError(messages["positive_param"].format(param="span"))
     return _forward_overlap(sets, span)
 
 
-def calc_overlaps(sets: Sequence[Collection[str]], *, proportional: bool = True) -> Overlap:
+def calc_overlaps(
+    sets: Sequence[Collection[str]],
+    *,
+    proportional: bool = True,
+    messages: Mapping[str, str] | None = None,
+) -> Overlap:
     """
     Computing the binary and the proportional overlap over adjacent and all pairs
 
@@ -1356,6 +1384,7 @@ def calc_overlaps(sets: Sequence[Collection[str]], *, proportional: bool = True)
         sets (list[set[str]]): Elements of every sentence
         proportional (bool): Compute the proportional overlap as well; without it
             prop_adjacent and prop_all are nan
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         Overlap: Shares of the pairs with a shared element and the mean Dice
@@ -1365,7 +1394,7 @@ def calc_overlaps(sets: Sequence[Collection[str]], *, proportional: bool = True)
         SourceTypeError: If the sentences are a string or an iterator, or a sentence
             is not a list of strings (check_words)
     """
-    _check_sents(sets, "elements of a sentence", ordered=False)
+    _check_sents(sets, "sets", messages, ordered=False)
     frozen = [frozenset(elements) for elements in sets]
     n_sents = len(frozen)
     if n_sents < 2:
@@ -1382,7 +1411,9 @@ def calc_overlaps(sets: Sequence[Collection[str]], *, proportional: bool = True)
     )
 
 
-def count_given(sents: Sequence[Sequence[str]]) -> int:
+def count_given(
+    sents: Sequence[Sequence[str]], *, messages: Mapping[str, str] | None = None
+) -> int:
     """
     Counting the given elements - the ones used before in the text
 
@@ -1392,6 +1423,7 @@ def count_given(sents: Sequence[Sequence[str]]) -> int:
 
     Arguments:
         sents (list[list[str]]): Lemmas of every sentence in the order of the text
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         int: Number of given elements
@@ -1400,7 +1432,7 @@ def count_given(sents: Sequence[Sequence[str]]) -> int:
         SourceTypeError: If the sentences are a string or an iterator, or a sentence
             is not a list of strings (check_words)
     """
-    _check_sents(sents, "lemmas of a sentence")
+    _check_sents(sents, "sents", messages)
     seen: set[str] = set()
     given = 0
     for sent in sents:
@@ -1411,7 +1443,7 @@ def count_given(sents: Sequence[Sequence[str]]) -> int:
     return given
 
 
-def dominant(values: Sequence[str]) -> str | None:
+def dominant(values: Sequence[str], *, messages: Mapping[str, str] | None = None) -> str | None:
     """
     Getting the dominant value
 
@@ -1420,6 +1452,7 @@ def dominant(values: Sequence[str]) -> str | None:
 
     Arguments:
         values (list[str]): Values
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         str|None: Dominant value, None for an empty list
@@ -1427,13 +1460,15 @@ def dominant(values: Sequence[str]) -> str | None:
     Raises:
         SourceTypeError: If the values are not a list of strings (check_words)
     """
-    check_words(values, "values")
+    check_words(values, "values", message=_messages(messages)["words_param"])
     if not len(values):
         return None
     return Counter(values).most_common(1)[0][0]
 
 
-def calc_repetition(sents: Sequence[Sequence[str]]) -> float:
+def calc_repetition(
+    sents: Sequence[Sequence[str]], *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the share of adjacent pairs of sentences with the same dominant value
 
@@ -1445,6 +1480,7 @@ def calc_repetition(sents: Sequence[Sequence[str]]) -> float:
 
     Arguments:
         sents (list[list[str]]): Values of the feature of the verbs of every sentence
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Share of the cohesive pairs, nan without a single pair with the feature
@@ -1453,7 +1489,7 @@ def calc_repetition(sents: Sequence[Sequence[str]]) -> float:
         SourceTypeError: If the sentences are a string or an iterator, or a sentence
             is not a list of strings (check_words)
     """
-    _check_sents(sents, "values of a sentence")
+    _check_sents(sents, "sents", messages)
     pairs = [
         (first, second)
         for first, second in pairwise(dominant(sent) for sent in sents)

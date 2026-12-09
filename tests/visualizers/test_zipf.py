@@ -52,7 +52,7 @@ def test_zipf_checks_before_plotting():
         zipf(Counter(a=3, b=1), show_theory=True, alpha=0)
     assert zipf(Counter(a=3, b=1), alpha=0).get_lines()
     plt.close("all")
-    with pytest.raises(ParameterError, match=r"^The size must be a number, not str$"):
+    with pytest.raises(ParameterError, match=r"^The size must be a finite number, not str$"):
         zipf_theory("10", 5)
     assert plt.get_fignums() == []
 

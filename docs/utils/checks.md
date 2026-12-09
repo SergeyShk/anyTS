@@ -1,6 +1,6 @@
 # Input checks
 
-Input checks shared by the functions and classes of the core; their messages are in English, and a class passes its own `message` where a library translates the error.
+Input checks shared by the functions and classes of the core; their messages are in English, and a class or a function passes the one of its `messages` where a library translates the error.
 
 ## Sequences { #check_sequence }
 
@@ -79,7 +79,7 @@ A value that fails `check_sequence` or holds an item that is not a string raises
 
 <!-- --8<-- [start:check_word] -->
 ``` {.python .signature}
-check_word(value, what='word')
+check_word(value, what='word', *, message=None)
 ```
 
 Checks that an argument of a function of a single word, such as the syllables of a language, is a word, a string.
@@ -88,6 +88,7 @@ Checks that an argument of a function of a single word, such as the syllables of
 | :-------- | :--- | :------ | :---------- |
 | `value` | `object` | - | Value to check |
 | `what` | `str` | `"word"` | What is expected, for the message of the error |
+| `message` | `str` | `None` | Message of the error with the fields `{type}`, the type of the value, and `{param}`, the `what`, in place of the English one |
 
 A value that is not a string raises `SourceTypeError`.
 <!-- --8<-- [end:check_word] -->

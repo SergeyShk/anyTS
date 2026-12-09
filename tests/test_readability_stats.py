@@ -357,7 +357,7 @@ def test_reading_ease_grades(rs):
     for value in (120, 90, 89.9, 45, 30, 29.9, 0, -50):
         assert rs.reading_ease_to_grade(value) == flesch_reading_ease_to_grade(value)
     with pytest.raises(
-        ParameterError, match=r"^The flesch_reading_ease must be a number, not nan"
+        ParameterError, match=r"^The flesch_reading_ease must be a finite number, not nan"
     ):
         rs.reading_ease_to_grade(float("nan"))
 
@@ -581,9 +581,9 @@ def test_formulas():
 @pytest.mark.parametrize(
     ("n_complex", "n_sents", "message"),
     [
-        (-1, 1, "number of polysyllabic words cannot be negative"),
-        (1, -1, "number of sentences cannot be negative"),
-        (1.5, 1, "number of polysyllabic words must be an integer"),
+        (-1, 1, "^The n_complex cannot be negative$"),
+        (1, -1, "^The n_sents cannot be negative$"),
+        (1.5, 1, "^The n_complex must be an integer, not float$"),
     ],
 )
 def test_smog_index_counts(n_complex, n_sents, message):
@@ -632,7 +632,7 @@ def test_calc_consensus_grade():
     )
     with pytest.raises(ParameterError, match=r"^The list of grade formulas is empty$"):
         calc_consensus_grade([])
-    with pytest.raises(SourceTypeError, match=r"^to_grade must be callable, not str$"):
+    with pytest.raises(SourceTypeError, match=r"^The to_grade must be callable, not str$"):
         calc_consensus_grade([1.0], flesch_reading_ease=50.0, to_grade="classic")
 
 
@@ -674,7 +674,7 @@ def test_grades_must_be_finite_numbers(grade):
 
 
 def test_reading_speed_must_be_finite():
-    with pytest.raises(ParameterError, match=r"^The wpm must be a number, not inf$"):
+    with pytest.raises(ParameterError, match=r"^The wpm must be a finite number, not inf$"):
         calc_reading_time(100, wpm=float("inf"))
 
 
@@ -709,18 +709,18 @@ def test_formulas_with_a_zero_they_do_not_divide_by():
 def test_undefined_reading_ease():
     reading_ease = calc_flesch_reading_ease(10, 5, 0)
     with pytest.raises(
-        ParameterError, match=r"^The reading ease must be a finite number, not nan$"
+        ParameterError, match=r"^The flesch_reading_ease must be a finite number, not nan$"
     ):
         flesch_reading_ease_to_grade(reading_ease)
     with pytest.raises(
-        ParameterError, match=r"^The reading ease must be a finite number, not nan$"
+        ParameterError, match=r"^The flesch_reading_ease must be a finite number, not nan$"
     ):
         calc_consensus_grade([8.0], flesch_reading_ease=reading_ease)
 
 
 def test_calc_mu_index_of_no_mapping():
     with pytest.raises(
-        SourceTypeError, match=r"^A mapping of word lengths to counts is expected, not NoneType$"
+        SourceTypeError, match=r"^A mapping of frequencies is expected, not NoneType$"
     ):
         calc_mu_index(None)
 
@@ -731,7 +731,7 @@ def test_calc_mu_index_of_no_mapping():
         ({"preset_level_scales": {"original": ((60, "easy"), (0, "hard"))}}, r"must be a mapping"),
         (
             {"reading_ease_grades": ((90, "five"),)},
-            r"^The grade of a band must be a number, not str$",
+            r"^The grade of a band must be a finite number, not str$",
         ),
         ({"preset_reading_ease_grades": {"original": ((0, 5), (90, 6))}}, r"must descend"),
         ({"grade_scales": {"rix": ((1, 2, 3),)}}, r"must be a list of pairs"),
@@ -754,9 +754,21 @@ def test_scales_of_readability_checked_at_class_definition(attributes, message):
     [
         (lambda: flesch_reading_ease_to_grade(65.0, grades=[1, 2]), ParameterError, r"pairs"),
         (lambda: flesch_reading_ease_to_grade(65.0, grades="abc"), ParameterError, r"pairs"),
-        (lambda: flesch_reading_ease_to_grade(10.0, below="x"), ParameterError, r"grade below"),
-        (lambda: grade_to_age(5.0, levels=[(1, 5)]), ParameterError, r"^The school stages must"),
-        (lambda: calc_consensus_grade(42), SourceTypeError, r"^The grades must be a list"),
+        (
+            lambda: flesch_reading_ease_to_grade(10.0, below="x"),
+            ParameterError,
+            r"^The below must be a finite number",
+        ),
+        (
+            lambda: grade_to_age(5.0, levels=[(1, 5)]),
+            ParameterError,
+            r"^The levels must be a list",
+        ),
+        (
+            lambda: calc_consensus_grade(42),
+            SourceTypeError,
+            r"^The grades must be a flat list of numbers$",
+        ),
         (lambda: calc_reading_time(-100), ParameterError, r"cannot be negative$"),
         (lambda: calc_reading_time("300"), ParameterError, r"must be an integer, not str$"),
     ],

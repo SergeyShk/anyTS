@@ -100,7 +100,7 @@ A path that is neither a string nor a `Path` raises `SourceTypeError`.
 
 <!-- --8<-- [start:other_versions] -->
 ``` {.python .signature}
-other_versions(data_dir, name, version, filename)
+other_versions(data_dir, name, version, filename, *, messages=None)
 ```
 
 Returns the names of the directories `<name>_v<N>` of the data directory that hold the file of the dataset, `N` a number other than `version`, in the order of the versions: a library names them in its message when the dataset of its version is not found. A directory without the file or with a suffix that is not a number is left out, and a missing data directory gives an empty list.
@@ -111,6 +111,7 @@ Returns the names of the directories `<name>_v<N>` of the data directory that ho
 | `name` | `str` | - | Name of the dataset |
 | `version` | `int` | - | Version of the dataset that the library reads |
 | `filename` | `str` | - | Name of the file of the dataset in its directory |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 A directory that is neither a string nor a `Path` raises `SourceTypeError`.
 <!-- --8<-- [end:other_versions] -->
@@ -185,7 +186,7 @@ name_filter(field, value, *, fold=fold_diacritics, messages=None)
 ```
 
 <!-- --8<-- [start:name_filter] -->
-Returns the predicate that keeps the records whose field names the person `value`: the field holds it as a substring, as with `substring_filter`, or every word of `value` is a word of the field of its own in any order, an initial or an abbreviation with a dot (`Вяч.`) matching a capitalized word that starts with it, and at least one word of `value` that is not an initial is a word of the field. An initial of the field is a capital letter, so the conjunctions `y` and `и` are not initials. So `Лев Толстой`, `Л. Толстой` and `Толстой Лев` find one another, while `Лев Толстой` does not find `Алексей Толстой`, `Р. Рождественский` does not find `Всеволод Рождественский`, `Lope de Vega` does not find `Antonio López de Vega`, and `Маршак` does not find `М. Пришвин`. The errors are those of `substring_filter`.
+Returns the predicate that keeps the records whose field names the person `value`: the field holds it as a substring, as with `substring_filter`, or every word of `value` is a word of the field of its own in any order, an initial or an abbreviation with a dot (`Вяч.`) matching a capitalized word that starts with it, and at least one word of `value` that is not an initial is a word of the field. A word of `value` may be absent from the field when it is an initial after a matched initial or a full word between two matched words, as a patronymic or a second name, and every capitalized word of the field is matched. An initial of the field is a capital letter, so the conjunctions `y` and `и` are not initials. So `Лев Толстой`, `Л. Толстой`, `Толстой Лев`, `Л. Н. Толстой` and `Лев Николаевич Толстой` find one another, and `Federico García Lorca` finds `Federico Lorca`, while `Г. Иванов` does not find `Вячеслав Иванов`, `А. К. Толстой` does not find `Алексей Николаевич Толстой`, `Лев Толстой` does not find `Алексей Толстой`, `Р. Рождественский` does not find `Всеволод Рождественский`, `Lope de Vega` does not find `Antonio López de Vega`, and `Маршак` does not find `М. Пришвин`. The errors are those of `substring_filter`.
 <!-- --8<-- [end:name_filter] -->
 
 | Parameter | Type | Default | Description |
