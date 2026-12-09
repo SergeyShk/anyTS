@@ -259,6 +259,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "not_grade_formula": "The metric {stat} is not a grade formula. Grade formulas: {grade_stats}",
         "no_scale": "The metric {stat} has no scale of bands",
         "document_type": "A Document of anySeg is expected, not {type}: make it with to_document",
+        "tree_document_type": "A Document of anySeg is expected, not {type}",
         "part_bounds": (
             "The part must lie within the text of {size} characters, its start before its end, "
             "not {start} and {end}"

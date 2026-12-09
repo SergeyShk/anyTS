@@ -47,7 +47,7 @@ from anyts.datasets import (
     to_path,
 )
 from anyts.diversity_stats import DiversityStats, calc_ttr, calc_windowed, check_params
-from anyts.document import document_part, to_document
+from anyts.document import document_part, get_tree, to_document
 from anyts.exceptions import (
     DataFileError,
     DownloadError,
@@ -789,6 +789,7 @@ CASES = [
         SourceTypeError,
         lambda: document_part(TEXT, 0, 2, messages=OWN),
     ),
+    ("tree_document_type", SourceTypeError, lambda: get_tree(TEXT, messages=OWN)),
     (
         "part_no_sentences",
         SourceError,

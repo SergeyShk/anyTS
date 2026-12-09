@@ -251,7 +251,7 @@ def test_tree():
     assert clone.head.form == "pueblo" and clone.tree.sentences[1][1].children[0].form == "Se"
     empty = pickle.loads(pickle.dumps(get_tree(to_document(""))))
     assert empty.words == empty.sentences == ()
-    with pytest.raises(SourceTypeError, match=r"^A Document of anySeg is expected, not str: make"):
+    with pytest.raises(SourceTypeError, match=r"^A Document of anySeg is expected, not str$"):
         get_tree("Vino del pueblo")
 
 

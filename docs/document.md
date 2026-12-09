@@ -138,7 +138,7 @@ Checks whether a value is a `Document` object of anySeg without importing anySeg
 
 <!-- --8<-- [start:get_tree] -->
 ``` {.python .signature}
-get_tree(document)
+get_tree(document, *, messages=None)
 ```
 
 Returns the dependency tree of a document: its words of Universal Dependencies with the columns `lemma`, `upos`, `xpos`, `feats`, `head` and `deprel`, linked by their heads within their sentences. A word without a head heads its sentence. The syntactic statistics and their language hooks read the words of this tree. The tree of the document a command or a report counts, of a text `HighlightedText` highlights and of a part `by_parts` counts is built once and shared by the classes and the layers that read it, and it is not to be changed. The tree of a text highlighted alone and of a part is broken after them - its words lose `head`, `children` and `tree` - so a hook keeps no word of it; a report keeps the tree of its text until its page is made.
@@ -148,6 +148,7 @@ The words of a tree refer to each other and to the tree, so an unused tree waits
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `document` | `Document` | - | Document of anySeg |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 The result is a `Tree` named tuple: `text`, `words` - the words of the document, punctuation marks included - and `sentences` - the words of every sentence. Its method `word_at(position, end=None)` gives the word whose token covers a position of the text, or with `end` the first one whose token overlaps the span; the first word of a multiword token, or `None` where no word stands, as at whitespace.
 <!-- --8<-- [end:get_tree] -->
