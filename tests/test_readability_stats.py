@@ -357,7 +357,7 @@ def test_reading_ease_grades(rs):
     for value in (120, 90, 89.9, 45, 30, 29.9, 0, -50):
         assert rs.reading_ease_to_grade(value) == flesch_reading_ease_to_grade(value)
     with pytest.raises(
-        ParameterError, match=r"^The flesch_reading_ease must be a number, not nan"
+        ParameterError, match=r"^The flesch_reading_ease must be a finite number, not nan"
     ):
         rs.reading_ease_to_grade(float("nan"))
 
@@ -465,7 +465,7 @@ def test_describe_undefined():
     rs = WithMu("The cat sat.")
     assert isnan(rs.mu_index)
     assert rs.describe("mu_index") is None
-    with pytest.raises(ParameterError, match=r"^The value must be a number, not nan$"):
+    with pytest.raises(ParameterError, match=r"^The value must be a finite number, not nan$"):
         rs.describe_level("mu_index")
     with pytest.raises(ParameterError, match=r"^The metric lix has no scale of bands$"):
         rs.describe_level("lix")
@@ -498,7 +498,7 @@ def test_scale_level_bounds():
     ]
     assert scale_level(30, LIX_LEVELS) == "easy texts, fiction, newspaper articles"
     assert scale_level(29.9, iter(LIX_LEVELS)) == "very easy texts, children's books"
-    with pytest.raises(ParameterError, match=r"^The value must be a number, not nan$"):
+    with pytest.raises(ParameterError, match=r"^The value must be a finite number, not nan$"):
         scale_level(float("nan"), LIX_LEVELS)
     with pytest.raises(ParameterError, match=r"^The scale is empty$"):
         scale_level(1, ())
@@ -674,7 +674,7 @@ def test_grades_must_be_finite_numbers(grade):
 
 
 def test_reading_speed_must_be_finite():
-    with pytest.raises(ParameterError, match=r"^The wpm must be a number, not inf$"):
+    with pytest.raises(ParameterError, match=r"^The wpm must be a finite number, not inf$"):
         calc_reading_time(100, wpm=float("inf"))
 
 
@@ -709,11 +709,11 @@ def test_formulas_with_a_zero_they_do_not_divide_by():
 def test_undefined_reading_ease():
     reading_ease = calc_flesch_reading_ease(10, 5, 0)
     with pytest.raises(
-        ParameterError, match=r"^The flesch_reading_ease must be a number, not nan$"
+        ParameterError, match=r"^The flesch_reading_ease must be a finite number, not nan$"
     ):
         flesch_reading_ease_to_grade(reading_ease)
     with pytest.raises(
-        ParameterError, match=r"^The flesch_reading_ease must be a number, not nan$"
+        ParameterError, match=r"^The flesch_reading_ease must be a finite number, not nan$"
     ):
         calc_consensus_grade([8.0], flesch_reading_ease=reading_ease)
 
@@ -731,7 +731,7 @@ def test_calc_mu_index_of_no_mapping():
         ({"preset_level_scales": {"original": ((60, "easy"), (0, "hard"))}}, r"must be a mapping"),
         (
             {"reading_ease_grades": ((90, "five"),)},
-            r"^The grade of a band must be a number, not str$",
+            r"^The grade of a band must be a finite number, not str$",
         ),
         ({"preset_reading_ease_grades": {"original": ((0, 5), (90, 6))}}, r"must descend"),
         ({"grade_scales": {"rix": ((1, 2, 3),)}}, r"must be a list of pairs"),
@@ -757,7 +757,7 @@ def test_scales_of_readability_checked_at_class_definition(attributes, message):
         (
             lambda: flesch_reading_ease_to_grade(10.0, below="x"),
             ParameterError,
-            r"^The below must be a number",
+            r"^The below must be a finite number",
         ),
         (
             lambda: grade_to_age(5.0, levels=[(1, 5)]),

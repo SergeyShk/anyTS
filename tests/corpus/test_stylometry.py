@@ -191,7 +191,7 @@ def test_delta_errors():
         delta_profiles(corpus, corpus, variant=["burrows"])
     with pytest.raises(SourceTypeError):
         frequency_table({"A": set(corpus["A"])})
-    with pytest.raises(ParameterError, match=r"must be a number, not str$"):
+    with pytest.raises(ParameterError, match=r"must be a finite number, not str$"):
         frequency_table(corpus, culling="0.5")
     texts_list = list(corpus.values())
     for call in (

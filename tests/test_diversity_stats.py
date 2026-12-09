@@ -673,7 +673,7 @@ def test_brunet_w(ds):
         == calc_brunet_w(riddle, a=1)
         == calc_brunet_w(riddle, a=1.0)
     )
-    with pytest.raises(ParameterError, match=r"^The a must be a number, not str$"):
+    with pytest.raises(ParameterError, match=r"^The a must be a finite number, not str$"):
         calc_brunet_w(riddle, a="x")
 
 
@@ -809,7 +809,7 @@ def test_windowed_errors(ds):
         calc_windowed(riddle, calc_ttr, window_len=5.0)
     with pytest.raises(ParameterError, match=r"^The step must be an integer, not float$"):
         calc_windowed(riddle, calc_ttr, step=2.0)
-    with pytest.raises(ParameterError, match=r"^The confidence must be a number, not str$"):
+    with pytest.raises(ParameterError, match=r"^The confidence must be a finite number, not str$"):
         calc_windowed(riddle, calc_ttr, window_len=3, confidence="0.95")
     with pytest.raises(SourceTypeError, match=r"^The metric must be a function, not str$"):
         calc_windowed(riddle, "ttr")

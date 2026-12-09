@@ -234,7 +234,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "source_type": "The data source cannot be of type {type}",
         "bool_param": "The {param} must be a bool, not {type}",
         "integer_param": "The {param} must be an integer, not {type}",
-        "number_param": "The {param} must be a number, not {type}",
+        "number_param": "The {param} must be a finite number, not {type}",
         "words_param": "The {param} must be a list of strings, not {type}",
         "list_param": "The {param} must be a list, not {type}",
         "item_list": "An item of the {param} must be a list, not {type}",
