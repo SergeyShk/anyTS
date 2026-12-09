@@ -208,6 +208,18 @@ def test_phrase_match_in_context():
     assert EnglishStyle(text, cliches=LightStyle.cliches_list).cliches == pytest.approx(300 / 13)
 
 
+def test_parenthetical_phrase_match_in_context():
+    """A parenthetical phrase counts where is_phrase_match accepts it, a single word always"""
+
+    class FirstStyle(EnglishStyle):
+        def is_phrase_match(self, text, phrase, start, end):
+            return phrase not in self.parentheticals_list or start == 0
+
+    style = FirstStyle("In fact it was however in fact true, of course")
+    assert style.markers()["parentheticals"] == ("in fact", "however")
+    assert style.parentheticals == pytest.approx(200 / 10)
+
+
 def test_metrics_of_a_subclass(style):
     words = style.words
     assert len(words) == 25 and words[0] == "in"
@@ -421,8 +433,14 @@ def test_parentheticals_of_the_module(style):
         (forms.index("of"), forms.index("of") + 2)
     ]
     assert find_parentheticals(["In", "fact"], phrases=["in fact"], normalize=str) == []
+    words = ["in", "fact", "it", "is", "in", "fact", "true"]
+    first = lambda text, phrase, start, end: start == 0  # noqa: E731
+    assert find_parentheticals(words, phrases=["in fact"], is_match=first) == [(0, 2)]
+    assert calc_parentheticals(words, phrases=["in fact"], is_match=first) == pytest.approx(
+        100 / 7
+    )
     assert calc_parentheticals(forms) == 0.0
-    for hook in ("is_parenthetical", "expand"):
+    for hook in ("is_parenthetical", "expand", "is_match"):
         with pytest.raises(SourceTypeError):
             find_parentheticals(forms, **{hook: "no"})
 

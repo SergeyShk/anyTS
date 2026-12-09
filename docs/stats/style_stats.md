@@ -310,10 +310,10 @@ $$
 
 <!-- --8<-- [start:find_parentheticals] -->
 ``` {.python .signature}
-find_parentheticals(text, *, phrases=(), is_parenthetical=None, flags=None, expand=None, normalize=fold_form, messages=None)
+find_parentheticals(text, *, phrases=(), is_parenthetical=None, flags=None, expand=None, normalize=fold_form, is_match=None, messages=None)
 ```
 
-The parenthetical expressions of a text: the phrases of the list, spelled out by `expand` as in `calc_phrase_density`, and the single words accepted by the `flags` or `is_parenthetical` outside the phrases found. The result is their bounds as slices of the words, in order. `StyleStats` counts its `parentheticals` and finds their markers this way, with its hooks.
+The parenthetical expressions of a text: the phrases of the list, spelled out by `expand` and accepted by `is_match` as in `calc_phrase_density`, and the single words accepted by the `flags` or `is_parenthetical` outside the phrases found. The result is their bounds as slices of the words, in order. `StyleStats` counts its `parentheticals` and finds their markers this way, with its hooks.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
@@ -323,12 +323,13 @@ The parenthetical expressions of a text: the phrases of the list, spelled out by
 | `flags` | `list[bool]` | `None` | Whether every word is a parenthetical expression by itself, in place of `is_parenthetical` |
 | `expand` | `Callable` | `None` | Variants of the phrases in the forms of the text with the phrase of each; the phrases as they are by default |
 | `normalize` | `Callable[[str], str]` | `fold_form` | Normalized form of a word and of a phrase |
+| `is_match` | `Callable` | `None` | Whether an occurrence of a phrase counts in its context, as in `calc_phrase_density`; every one if not set |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:find_parentheticals] -->
 
 <!-- --8<-- [start:calc_parentheticals] -->
 ``` {.python .signature}
-calc_parentheticals(text, *, phrases=(), is_parenthetical=None, flags=None, expand=None, normalize=fold_form, messages=None)
+calc_parentheticals(text, *, phrases=(), is_parenthetical=None, flags=None, expand=None, normalize=fold_form, is_match=None, messages=None)
 ```
 
 The expressions of `find_parentheticals` with the same arguments per 100 words.
@@ -406,7 +407,7 @@ A language library subclasses `StyleStats`; by default the hooks know no languag
 | `is_water_word(word)` | method | Whether a word is water, when `stopwords` is not given; `is_stopword` by default |
 | `is_parenthetical(word)` | method | Whether a word is a parenthetical expression by itself, outside the phrases of `parentheticals_list` |
 | `expand_phrases(text, phrases)` | method | Variants of the phrases in the forms of a text (the forms of a verb, contractions), each with its phrase |
-| `is_phrase_match(text, phrase, start, end)` | method | Whether an occurrence of a compound preposition or a cliche, the words `text[start:end]`, counts in its context; every one by default |
+| `is_phrase_match(text, phrase, start, end)` | method | Whether an occurrence of a compound preposition, a parenthetical phrase or a cliche, the words `text[start:end]`, counts in its context, such as the punctuation around it; every one by default |
 | `nouns()` | method | Word forms of the nouns with their lemmas; none by default, so the share of the verbal nouns is `nan` |
 | `is_verbal_noun(lemma)` | method | Whether the lemma of a noun is a verbal noun |
 | `level_scales` | class attribute | Norms of the services by metric for `describe` |

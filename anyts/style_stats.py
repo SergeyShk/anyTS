@@ -307,9 +307,9 @@ class StyleStats(Stats):
         Checking whether an occurrence of a phrase counts in its context
 
         Description:
-            Every occurrence of a compound preposition or a cliche counts by default;
-            a library rejects one by the words around it, as a cliche only before
-            a genitive
+            Every occurrence of a compound preposition, a parenthetical phrase or a cliche
+            counts by default; a library rejects one by its context, as a cliche only
+            before a genitive or a parenthetical phrase only set off by punctuation
 
         Arguments:
             text (list[str]): List of words
@@ -405,14 +405,7 @@ class StyleStats(Stats):
 
     @property
     def parentheticals(self) -> float:
-        return calc_parentheticals(
-            self.forms,
-            phrases=self.parentheticals_list,
-            is_parenthetical=self.is_parenthetical,
-            flags=self._flags.parenthetical,
-            expand=self.expand_phrases,
-            normalize=self.normalize,
-        )
+        return safe_divide(len(self._parenthetical_spans()), len(self.forms)) * 100
 
     @property
     def cliches(self) -> float:
@@ -426,6 +419,18 @@ class StyleStats(Stats):
         """Bounds of the phrases in the forms, with their variants, that is_phrase_match accepts"""
         variants = self.expand_phrases(self.forms, phrases)
         return _matched_phrases(self.forms, variants, self.normalize, self.is_phrase_match)
+
+    def _parenthetical_spans(self) -> list[tuple[int, int]]:
+        """Bounds of the parenthetical expressions in the forms (find_parentheticals)"""
+        return find_parentheticals(
+            self.forms,
+            phrases=self.parentheticals_list,
+            is_parenthetical=self.is_parenthetical,
+            flags=self._flags.parenthetical,
+            expand=self.expand_phrases,
+            normalize=self.normalize,
+            is_match=self.is_phrase_match,
+        )
 
     def keyword_density(self, *keywords: str) -> dict[str, float]:
         """
@@ -471,8 +476,8 @@ class StyleStats(Stats):
         Description:
             The words and phrases counted by verbal_nouns, compound_prepositions,
             parentheticals and cliches, in the order of the text as the forms
-            write them; a phrase is found with the variants of expand_phrases, a compound
-            preposition or a cliche only where is_phrase_match accepts it
+            write them; a phrase is found with the variants of expand_phrases and only
+            where is_phrase_match accepts it
 
         Returns:
             dict[str, tuple[str, ...]]: Name of the metric - the words and phrases found
@@ -480,14 +485,7 @@ class StyleStats(Stats):
         forms = self.forms
         found = {
             "compound_prepositions": self._phrase_spans(self.compound_prepositions_list),
-            "parentheticals": find_parentheticals(
-                forms,
-                phrases=self.parentheticals_list,
-                is_parenthetical=self.is_parenthetical,
-                flags=self._flags.parenthetical,
-                expand=self.expand_phrases,
-                normalize=self.normalize,
-            ),
+            "parentheticals": self._parenthetical_spans(),
             "cliches": self._phrase_spans(self.cliches_list),
         }
         verbal = tuple(form for form, lemma in self.nouns() if self.is_verbal_noun(lemma))
@@ -868,14 +866,26 @@ def calc_phrase_density(
     check_words(phrases, "phrases", ordered=False, message=messages["words_param"])
     if expand is not None:
         check_callable(expand, "expand", message=messages["callable_param"])
+    spans = _phrase_bounds(text, phrases, expand, normalize, is_match, messages)
+    return safe_divide(len(spans), len(text)) * 100
+
+
+def _phrase_bounds(
+    text: Sequence[str],
+    phrases: Collection[str],
+    expand: Expander | None,
+    normalize: Callable[[str], str],
+    is_match: Callable[[Sequence[str], str, int, int], bool] | None,
+    messages: Mapping[str, str],
+) -> list[tuple[int, int]]:
+    """Bounds of the phrases in the words, with the variants of expand, that is_match accepts"""
     if is_match is None:
         variants: Collection[str] = expand(text, phrases) if expand is not None else phrases
-        spans = find_phrases(text, variants, normalize=normalize, messages=messages)
-        return safe_divide(len(spans), len(text)) * 100
+        return find_phrases(text, variants, normalize=normalize, messages=messages)
     check_callable(normalize, "normalize", message=messages["callable_param"])
     check_callable(is_match, "is_match", message=messages["callable_param"])
     pairs = expand(text, phrases) if expand is not None else {p: p for p in in_order(phrases)}
-    return safe_divide(len(_matched_phrases(text, pairs, normalize, is_match)), len(text)) * 100
+    return _matched_phrases(text, pairs, normalize, is_match)
 
 
 def _matched_phrases(
@@ -901,6 +911,7 @@ def find_parentheticals(
     flags: Sequence[bool] | None = None,
     expand: Expander | None = None,
     normalize: Callable[[str], str] = fold_form,
+    is_match: Callable[[Sequence[str], str, int, int], bool] | None = None,
     messages: Mapping[str, str] | None = None,
 ) -> list[tuple[int, int]]:
     """
@@ -908,8 +919,8 @@ def find_parentheticals(
 
     Description:
         The phrases of the list (spelled out by expand, as in
-        calc_phrase_density) and the single words accepted by the flags or
-        is_parenthetical outside the phrases found
+        calc_phrase_density) that is_match accepts and the single words accepted
+        by the flags or is_parenthetical outside the phrases found
 
     Arguments:
         text (list[str]): List of words
@@ -922,6 +933,8 @@ def find_parentheticals(
             phrase of each; the phrases as they are by default
         normalize (callable): Normalized form of a word and of a phrase, the lower
             case by default
+        is_match (callable): Whether an occurrence of a phrase counts in its context,
+            as in calc_phrase_density; every one if not set
         messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
@@ -929,8 +942,8 @@ def find_parentheticals(
 
     Raises:
         SourceTypeError: If the words or the phrases are not a list of strings, the flags
-            are not a list of booleans, or is_parenthetical, expand or normalize is not
-            callable
+            are not a list of booleans, or is_parenthetical, expand, normalize or is_match
+            is not callable
         ParameterError: If the flags are not one per word
 
     Example:
@@ -950,8 +963,7 @@ def find_parentheticals(
             check_callable(hook, what, message=messages["callable_param"])
     if flags is not None:
         _check_flags(flags, len(text), messages)
-    variants = expand(text, phrases) if expand is not None else phrases
-    spans = find_phrases(text, variants, normalize=normalize, messages=messages)
+    spans = _phrase_bounds(text, phrases, expand, normalize, is_match, messages)
     if flags is None:
         if is_parenthetical is None:
             return spans
@@ -973,6 +985,7 @@ def calc_parentheticals(
     flags: Sequence[bool] | None = None,
     expand: Expander | None = None,
     normalize: Callable[[str], str] = fold_form,
+    is_match: Callable[[Sequence[str], str, int, int], bool] | None = None,
     messages: Mapping[str, str] | None = None,
 ) -> float:
     """
@@ -992,6 +1005,8 @@ def calc_parentheticals(
             phrase of each; the phrases as they are by default
         normalize (callable): Normalized form of a word and of a phrase, the lower
             case by default
+        is_match (callable): Whether an occurrence of a phrase counts in its context,
+            as in calc_phrase_density; every one if not set
         messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
@@ -999,8 +1014,8 @@ def calc_parentheticals(
 
     Raises:
         SourceTypeError: If the words or the phrases are not a list of strings, the flags
-            are not a list of booleans, or is_parenthetical, expand or normalize is not
-            callable
+            are not a list of booleans, or is_parenthetical, expand, normalize or is_match
+            is not callable
         ParameterError: If the flags are not one per word
     """
     spans = find_parentheticals(
@@ -1010,6 +1025,7 @@ def calc_parentheticals(
         flags=flags,
         expand=expand,
         normalize=normalize,
+        is_match=is_match,
         messages=messages,
     )
     return safe_divide(len(spans), len(text)) * 100
