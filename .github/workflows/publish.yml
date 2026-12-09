@@ -33,6 +33,31 @@ jobs:
         run: |
           uv tool run twine check dist/*
           ls -l dist
+      - name: Check that the release depends on no dev versions
+        if: github.event_name == 'release'
+        run: |
+          if unzip -p dist/*.whl '*.dist-info/METADATA' | grep '^Requires-Dist: .*\.dev'; then
+            echo "The release depends on dev versions, which PyPI does not have"
+            exit 1
+          fi
+      # A dependency in a dev version is only on TestPyPI: only it is taken from there, without its dependencies
+      - name: Fetch the dev versions of the dependencies
+        run: |
+          mkdir deps
+          unzip -p dist/*.whl '*.dist-info/METADATA' |
+            sed -n 's/^Requires-Dist: \([^ ;]*\.dev[^ ;]*\).*/\1/p' |
+            while read -r spec; do
+              uv tool run pip download --quiet --no-deps --dest deps \
+                --index-url https://test.pypi.org/simple/ "$spec"
+            done
+          ls deps
+      - name: Check wheel install
+        run: >-
+          uv run --isolated --no-project --find-links deps --with dist/*.whl python -c
+          "from anyts import WordsExtractor; from anyts.diversity_stats import DiversityStats;
+          from anyts.document import get_tree, to_document;
+          DiversityStats(WordsExtractor().extract('The cat sleeps. The dog barks.')).to_dataframe();
+          get_tree(to_document('The cat sleeps.'))"
       - name: Publish distribution (test)
         if: github.event_name == 'push'
         run: uv publish --index testpypi --trusted-publishing always
