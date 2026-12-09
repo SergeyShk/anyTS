@@ -2890,6 +2890,21 @@ def test_finite_complement_of_a_periphrasis():
     assert (stats.n_clauses, stats.n_verb_phrases) == (2, 2)
 
 
+@pytest.mark.parametrize(("dep", "clauses"), [("acl:relcl", 2), ("acl", 1)])
+def test_infinitive_relative_clause(dep, clauses):
+    # Busca un sitio donde dormir: an infinitive relative clause is a clause, unlike an acl
+    doc = document(
+        ["Busca", "un", "sitio", "donde", "dormir", "."],
+        [0, 3, 1, 5, 3, 1],
+        ["root", "det", "obj", "advmod", dep, "punct"],
+        upos=["VERB", "DET", "NOUN", "ADV", "VERB", "PUNCT"],
+        feats=["VerbForm=Fin", "", "", "", "VerbForm=Inf", ""],
+    )
+    dormir = tree(doc)[4]
+    assert is_clause_head(dormir) is is_infinitive_clause_head(dormir) is (clauses == 2)
+    assert SyntaxStats(doc).n_clauses == clauses
+
+
 def test_short_forms_of_a_parataxis_and_an_adverbial_clause():
     # Не могу: высок очень; пришёл, хоть и болен: a short form is a predicate by the hook
     words = tree(

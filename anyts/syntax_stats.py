@@ -1599,24 +1599,23 @@ def is_clause_head(
     Checking whether a word heads a clause
 
     Description:
-        The head of the sentence, or a word with a relation of CLAUSE_DEPS
-        (ccomp, advcl, acl, csubj, parataxis and their subtypes) whose
-        predicate (predicate_form) is not a participle, a converb or a gerund
-        (counted apart), nor an infinitive under acl (the wish to leave), nor a
-        word under acl or advcl, a relative clause (acl:relcl) aside, that is no
-        predicate (is_predicate): an attribute (events worthy of the revolution) or
-        a comparison (scattered like peas); under
-        xcomp, a finite predicate, unless it makes one predicate with its head by
-        is_infinitive_periphrasis (the Russian давай пойдём), or an infinitive clause
-        (is_infinitive_clause: wants to leave). A parataxis and a conjunct of a clause head count only
-        as predicates (is_predicate), so a parenthetical adverb is no clause, and
-        neither is a parenthetical verb (is_parenthetical_parataxis: seems), nor an
-        infinitive conjunct or an infinitive subject (csubj) by the check
-        is_infinitive_periphrasis, since a model may attach the infinitive of a
-        periphrasis to its verb as conj and to a modal word as csubj. A
-        conjunct past such an infinitive is one only when a predicate on the
-        way that is no infinitive has a subject of its own (he must leave and
-        she stayed); a loop of conjuncts is none
+        The head of the sentence, or a word with a relation of CLAUSE_DEPS (ccomp,
+        advcl, acl, csubj, parataxis and their subtypes) whose predicate
+        (predicate_form) is not a participle, a converb or a gerund (counted apart),
+        nor a word under acl or advcl, a relative clause (acl:relcl) aside, that is
+        an infinitive under acl (the wish to leave) or no predicate (is_predicate):
+        an attribute (events worthy of the revolution) or a comparison (scattered
+        like peas); under xcomp, a finite predicate, unless it makes one predicate
+        with its head by is_infinitive_periphrasis (the Russian давай пойдём), or an
+        infinitive clause (is_infinitive_clause: wants to leave). A parataxis and a
+        conjunct of a clause head count only as predicates (is_predicate), so a
+        parenthetical adverb is no clause, and neither is a parenthetical verb
+        (is_parenthetical_parataxis: seems), nor an infinitive conjunct or an
+        infinitive subject (csubj) by the check is_infinitive_periphrasis, since a
+        model may attach the infinitive of a periphrasis to its verb as conj and to
+        a modal word as csubj. A conjunct past such an infinitive is one only when a
+        predicate on the way that is no infinitive has a subject of its own (he must
+        leave and she stayed); a loop of conjuncts is none
 
     Arguments:
         word (TreeWord): Word of the tree
@@ -1713,7 +1712,7 @@ def _climb_to_clause(
                 and not _is_predicate(word, verb_form=verb_form)
             ):
                 return False, False
-            return not (dep == "acl" and form == "Inf"), False
+            return not (dep == "acl" and form == "Inf" and word.deprel != "acl:relcl"), False
         if form == "Inf" and is_infinitive_periphrasis and is_infinitive_periphrasis(word):
             # Past the infinitive of a periphrasis, a part of the predicate of its head, goes only a
             # chain with a predicate of a subject of its own (he must leave and she stayed)
