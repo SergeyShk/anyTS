@@ -1837,6 +1837,37 @@ def test_finite_conjunct_of_a_periphrasis_under_xcomp():
         assert stats.n_subordinate_clauses == 0
 
 
+def test_conjunct_sharing_the_copula_of_a_periphrasis():
+    """A finite conjunct without a copula of its own takes the infinitive copula of the
+    periphrasis it hangs on and belongs to its predicate; one with its own copula is a clause"""
+
+    class Modal(SyntaxStats):
+        def is_infinitive_periphrasis(self, word):
+            return word.head is not None and word.head.form.lower() == "must"
+
+    inf, fin = "VerbForm=Inf", "VerbForm=Fin"
+    # he must be calm and content (может быть спокоен и доволен) / he must be calm and is content
+    for words, heads, deps, morphs, clauses in (
+        (
+            ["he", "must", "be", "calm", "and", "content"],
+            [1, 1, 3, 1, 5, 3],
+            ["nsubj", "ROOT", "cop", "xcomp", "cc", "conj"],
+            ["", fin, inf, "", "", fin],
+            1,
+        ),
+        (
+            ["he", "must", "be", "calm", "and", "is", "content"],
+            [1, 1, 3, 1, 6, 6, 3],
+            ["nsubj", "ROOT", "cop", "xcomp", "cc", "cop", "conj"],
+            ["", fin, inf, "", "", fin, fin],
+            2,
+        ),
+    ):
+        pos = ["PRON", "VERB", "AUX", "ADJ", "CCONJ", *["AUX"] * (len(words) - 6), "ADJ"]
+        stats = Modal(parse(words, heads, deps, morphs, pos=pos))
+        assert (stats.n_clauses, stats.n_t_units) == (clauses, 1)
+
+
 def test_subtypes_of_the_relations_of_valency_and_chains():
     """A subtype counts as its base relation in the valency and in the coordination chains"""
     source = document(

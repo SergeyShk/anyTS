@@ -64,9 +64,9 @@ _AGREEMENT_FEATURES = ("Person", "Number", "Gender")
 class _Climbs:
     """Memo of the climbs up the chains of a tree, for the words of one document and the same
     hooks: the answers of _climb_to_clause by the index of a word, whether a conjunct below has
-    a predication of its own and whether one is finite, those of _clause_relation by the index
-    of a word, whether the clause inherits a mark and whether it is past the first word, and
-    the words the complements of _completed_word lead to"""
+    a predication of its own and whether one is finite on its own, those of _clause_relation by
+    the index of a word, whether the clause inherits a mark and whether it is past the first
+    word, and the words the complements of _completed_word lead to"""
 
     __slots__ = ("clause_heads", "completions", "relations")
 
@@ -478,9 +478,8 @@ class SyntaxStats(Stats):
         if _predicate_form(word, verb_form=self.verb_form) not in NONFINITE_CLAUSE_FORMS:
             return False
         first = firsts[word.index]
-        return _base_dep(first if first is not None else word) in ("acl", "amod") and not any(
-            _base_dep(child) in AUXILIARY_DEPS for child in word.children
-        )
+        dep = _base_dep(first if first is not None else word)
+        return dep in ("acl", "amod") and not _has_auxiliary(word)
 
     @property
     def n_t_units(self) -> int:
@@ -894,6 +893,11 @@ def _shares_subject(word: TreeWord) -> bool:
     head = _chain_parent(word)
     own, other = _agreement(word), _agreement(head) if head is not None else {}
     return all(own[feature] == other[feature] for feature in own.keys() & other.keys())
+
+
+def _has_auxiliary(word: TreeWord) -> bool:
+    """Whether a word has an auxiliary or a copula of its own"""
+    return any(_base_dep(child) in AUXILIARY_DEPS for child in word.children)
 
 
 def _agreement(word: TreeWord) -> dict[str, str]:
@@ -1589,7 +1593,7 @@ def is_participle_clause(
         check_callable(verb_form, "verb_form", message=_messages(messages)["callable_param"])
     if (verb_form or _verb_form)(word) != "Part" or _is_root(word):
         return False
-    if any(_base_dep(child) in AUXILIARY_DEPS for child in word.children):
+    if _has_auxiliary(word):
         return False
     return any(
         _base_dep(child) not in VALENCY_IGNORED_DEPS | NOMINAL_FUNCTION_DEPS
@@ -1660,7 +1664,8 @@ def is_clause_head(
         predicate on the way that is no infinitive has a subject of its own (he must
         leave and she stayed), and a finite conjunct of the infinitive of a
         periphrasis under xcomp is a conjunct of its verb (acababa de confesar y se
-        disponía); a loop of conjuncts is none
+        disponía), unless it takes the copula of the infinitive (может быть спокоен
+        и доволен); a loop of conjuncts is none
 
     Arguments:
         word (TreeWord): Word of the tree
@@ -1776,7 +1781,8 @@ def _climb_to_clause(
         elif not _is_predicate(word, verb_form=verb_form):
             return False, False
         own = own or (form != "Inf" and not _shares_subject(word))
-        finite = finite or form == "Fin"
+        # Without one of its own it shares the copula of its head (может быть спокоен и доволен)
+        finite = finite or (form == "Fin" and (_has_auxiliary(word) or not _has_auxiliary(head)))
         seen.add(word.index)
         word = head
     return False, _is_word(word)
