@@ -210,6 +210,21 @@ def test_name_filter_miss(value, author):
     assert not name_filter("author", value)({"author": author})
 
 
+@pytest.mark.parametrize(
+    "value, author",
+    [
+        ("Л. Н. Толстой", "Лев Толстой"),
+        ("Лев Николаевич Толстой", "Лев Толстой"),
+        ("J. M. Villegas", "Juan de Villegas"),
+        ("Francisco Rodríguez Zapata", "Francisco Zapata"),
+    ],
+)
+def test_name_filter_skip_middle(value, author):
+    # Without skip_middle every word of the value is a word of the field
+    assert name_filter("author", value)({"author": author})
+    assert not name_filter("author", value, skip_middle=False)({"author": author})
+
+
 def test_name_filter_checks():
     # Without the words of a name the substring decides
     assert name_filter("author", "...")({"author": "Tolstoy..."})

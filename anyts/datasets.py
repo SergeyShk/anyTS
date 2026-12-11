@@ -345,6 +345,7 @@ def name_filter(
     value: str,
     *,
     fold: Callable[[str], str] = fold_diacritics,
+    skip_middle: bool = True,
     messages: Mapping[str, str] | None = None,
 ) -> Filter:
     """
@@ -357,16 +358,18 @@ def name_filter(
         matching a capitalized word that starts with it, and a word of the value
         that is not an initial is a word of the field: "Лев Толстой", "Л. Толстой"
         and "Толстой Лев" are one name; an initial of the field is a capital
-        letter, not a conjunction ("y", "и"). An initial after a matched initial and
-        a full word between two matched words may be absent from the field, as a
-        patronymic or a second name, when every capitalized word of the field is
-        matched: "Л. Н. Толстой" and "Лев Николаевич Толстой" find "Лев Толстой",
-        "А. К. Толстой" does not find "Алексей Николаевич Толстой"
+        letter, not a conjunction ("y", "и"). With skip_middle, an initial after a
+        matched initial and a full word between two matched words may be absent from
+        the field, as a patronymic or a second name, when every capitalized word of
+        the field is matched: "Л. Н. Толстой" and "Лев Николаевич Толстой" find
+        "Лев Толстой", "А. К. Толстой" does not find "Алексей Николаевич Толстой"
 
     Arguments:
         field (str): Name of the field of a record
         value (str): Name or a part of it
         fold (callable): Folding of a string before the comparison
+        skip_middle (bool): Let a patronymic or a second name of the value be absent
+            from the field
         messages (dict[str, str]): Messages of the errors by key, in place of those of
             the library
 
@@ -424,7 +427,7 @@ def name_filter(
         if all(matched):
             return True
         # A word of the value may be absent only where the field has no capitalized word left
-        if any(word in capitalized for word in found):
+        if not skip_middle or any(word in capitalized for word in found):
             return False
         return all(_name_part_kept(short, matched, i) for i in range(len(parts)))
 

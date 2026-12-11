@@ -53,7 +53,7 @@ wheels = [
 
 [[package]]
 name = "anyts"
-version = "1.0.0.dev17"
+version = "1.0.0.dev18"
 source = { editable = "." }
 dependencies = [
     { name = "anyseg" },
