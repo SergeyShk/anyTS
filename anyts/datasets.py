@@ -400,8 +400,8 @@ def name_filter(
     whole = re.compile(rf"(?:(?<!\w)|(?!\w)){needle}(?:(?!\w)|(?<!\w))")
     parts = [(word, bool(dot)) for word, dot in _NAME_PART.findall(fold(value))]
     short = [len(word) == 1 or dotted for word, dotted in parts]
-    # The full words take theirs first: the initial of "Р. Рождественский" is not the surname
-    order = sorted(range(len(parts)), key=lambda i: (short[i], -len(parts[i][0])))
+    # Full words first and in order: "Р." is no surname, "Михайлович" takes no initial of "Михаил"
+    order = sorted(range(len(parts)), key=lambda i: (short[i], i))
 
     def keep(record: dict[str, Any]) -> bool:
         if not isinstance(text := record[field], str):
