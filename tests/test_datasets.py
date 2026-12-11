@@ -117,21 +117,31 @@ def test_substring_filter_miss():
     assert predicate({"country": "España"})
     assert not predicate({"country": "Argentina"})
     # Characters of regular expressions are plain characters
-    assert not substring_filter("title", ".")({"title": "Azul"})
-    assert substring_filter("title", ".")({"title": "Azul..."})
+    assert not substring_filter("title", "l+")({"title": "Azul"})
+    assert substring_filter("title", "l+")({"title": "Azul+"})
+
+
+@pytest.mark.parametrize(
+    "value, title",
+    [
+        ("De tal palo tal astilla", "De tal palo, tal astilla"),
+        ("¿quién sabe?", "Quién sabe"),
+        ("Нивы сжаты рощи голы", "«Нивы сжаты, рощи голы…»"),
+        ("социал-демократ", "Вопросы социал\u2010демократии"),
+        ("социал демократ", "Вопросы социал-демократии"),
+        ("социал\u2011демократ", "Вопросы социал-демократии"),
+    ],
+)
+def test_substring_filter_punctuation(value, title):
+    # Punctuation is a space with any folding
+    for fold in (fold_diacritics, str.casefold):
+        assert substring_filter("title", value, fold=fold)({"title": title})
 
 
 def test_substring_filter_fold():
     exact = substring_filter("author", "Galdós", fold=str)
     assert exact({"author": "Benito Pérez Galdós"})
     assert not exact({"author": "Benito Perez Galdos"})
-    # The hyphens of typeset titles are the hyphen-minus with any folding
-    for fold in (fold_diacritics, str):
-        for hyphen in ("\u2010", "\u2011"):
-            title = {"title": f"Вопросы социал{hyphen}демократия"}
-            assert substring_filter("title", "социал-демократия", fold=fold)(title)
-            typed = {"title": "Вопросы социал-демократия"}
-            assert substring_filter("title", f"социал{hyphen}демократия", fold=fold)(typed)
 
 
 def test_substring_filter_not_a_string():
@@ -171,6 +181,7 @@ NAME_FORMS = [
         ("Михалков С.В.", "Сергей Михалков"),
         ("Лев Николаевич Толстой", "Лев Толстой"),
         ("Федерико Гарсиа Лорка", "Федерико Лорка"),
+        ("Михаил Михайлович Пришвин", "М. Пришвин"),
     ],
 )
 def test_name_filter(value, author):
@@ -211,6 +222,7 @@ def test_name_filter(value, author):
         ("Г. Иванов", "Вячеслав Иванов"),
         ("Н. Л. Толстой", "Лев Толстой"),
         ("Толстой Лев Николаевич", "Лев Толстой"),
+        ("Пришвин Михаил Михайлович", "М. Пришвин"),
         ("Гарсиа Лорка", "Федерико Лорка"),
         # A word of the value is absent only where the field has no other name in its place
         ("А. К. Толстой", "Алексей Николаевич Толстой"),

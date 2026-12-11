@@ -283,7 +283,7 @@ def fold_diacritics(value: str) -> str:
     return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
-# The hyphen U+2010 and the non-breaking hyphen U+2011 of typeset titles are the hyphen-minus
+# The hyphen U+2010 and the non-breaking hyphen U+2011 of a typeset name are the hyphen-minus
 _HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-"})
 
 
@@ -299,8 +299,9 @@ def substring_filter(
 
     Description:
         The substring and the field are compared after the folding, by default
-        regardless of case and diacritics, with the hyphens U+2010 and U+2011
-        read as the hyphen-minus; the substring is plain text, not a regular
+        regardless of case and diacritics; with any folding, every punctuation mark
+        is a space and the runs of spaces one, so "De tal palo tal astilla" finds
+        "De tal palo, tal astilla"; the substring is plain text, not a regular
         expression, and a field that is not a string does not match
 
     Arguments:
@@ -322,9 +323,14 @@ def substring_filter(
         >>> substring_filter("author", "galdos")({"author": "Benito Pérez Galdós"})
         True
     """
-    needle = _folded_value(field, value, fold, messages)
-    return lambda record: (
-        isinstance(text := record[field], str) and needle in fold(text.translate(_HYPHENS))
+    needle = _words(_folded_value(field, value, fold, messages))
+    return lambda record: isinstance(text := record[field], str) and needle in _words(fold(text))
+
+
+def _words(text: str) -> str:
+    """Text with every punctuation mark a space and the runs of spaces one"""
+    return " ".join(
+        "".join(" " if unicodedata.category(char)[0] == "P" else char for char in text).split()
     )
 
 
@@ -359,8 +365,8 @@ def name_filter(
     Filter of the records by the name of a person in a field
 
     Description:
-        A record is kept when its field holds the value as whole words, folded as
-        with substring_filter, or when every word of the value is a word of the
+        A record is kept when its field holds the value as whole words, folded by
+        fold, or when every word of the value is a word of the
         field of its own in any order, an initial or an abbreviation with a dot
         ("Вяч.") matching a capitalized word that starts with it, and a word of the
         value that is not an initial is a word of the field: "Лев Толстой",
@@ -400,8 +406,8 @@ def name_filter(
     whole = re.compile(rf"(?:(?<!\w)|(?!\w)){needle}(?:(?!\w)|(?<!\w))")
     parts = [(word, bool(dot)) for word, dot in _NAME_PART.findall(fold(value))]
     short = [len(word) == 1 or dotted for word, dotted in parts]
-    # The full words take theirs first: the initial of "Р. Рождественский" is not the surname
-    order = sorted(range(len(parts)), key=lambda i: (short[i], -len(parts[i][0])))
+    # Full words first and in order: "Р." is no surname, "Михайлович" takes no initial of "Михаил"
+    order = sorted(range(len(parts)), key=lambda i: (short[i], i))
 
     def keep(record: dict[str, Any]) -> bool:
         if not isinstance(text := record[field], str):
