@@ -283,7 +283,7 @@ def fold_diacritics(value: str) -> str:
     return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
-# The hyphen U+2010 and the non-breaking hyphen U+2011 of typeset titles are the hyphen-minus
+# The hyphen U+2010 and the non-breaking hyphen U+2011 of a typeset name are the hyphen-minus
 _HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-"})
 
 
@@ -299,10 +299,10 @@ def substring_filter(
 
     Description:
         The substring and the field are compared after the folding, by default
-        regardless of case and diacritics, with every punctuation mark a space and
-        the runs of spaces one, so "De tal palo tal astilla" finds "De tal palo,
-        tal astilla"; the substring is plain text, not a regular expression, and a
-        field that is not a string does not match
+        regardless of case and diacritics; with any folding, every punctuation mark
+        is a space and the runs of spaces one, so "De tal palo tal astilla" finds
+        "De tal palo, tal astilla"; the substring is plain text, not a regular
+        expression, and a field that is not a string does not match
 
     Arguments:
         field (str): Name of the field of a record

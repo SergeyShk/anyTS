@@ -171,7 +171,7 @@ substring_filter(field, value, *, fold=fold_diacritics, messages=None)
 ```
 
 <!-- --8<-- [start:substring_filter] -->
-Returns the predicate that keeps the records whose field holds the substring `value`. Both are folded by `fold`, so the differences of case and diacritics a language ignores do not count, and every punctuation mark is a space, the runs of spaces one: `De tal palo tal astilla` finds `De tal palo, tal astilla`. The substring is plain text, not a regular expression; a field that is not a string does not match. A value that is not a string raises `ParameterError`, and a `fold` that cannot be called `SourceTypeError`.
+Returns the predicate that keeps the records whose field holds the substring `value`. Both are folded by `fold`, so the differences of case and diacritics a language ignores do not count; with any `fold`, every punctuation mark is a space and the runs of spaces one: `De tal palo tal astilla` finds `De tal palo, tal astilla`. The substring is plain text, not a regular expression; a field that is not a string does not match. A value that is not a string raises `ParameterError`, and a `fold` that cannot be called `SourceTypeError`.
 <!-- --8<-- [end:substring_filter] -->
 
 | Parameter | Type | Default | Description |
