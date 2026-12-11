@@ -1781,8 +1781,12 @@ def _climb_to_clause(
         elif not _is_predicate(word, verb_form=verb_form):
             return False, False
         own = own or (form != "Inf" and not _shares_subject(word))
-        # Without one of its own it shares the copula of its head (может быть спокоен и доволен)
-        finite = finite or (form == "Fin" and (_has_auxiliary(word) or not _has_auxiliary(head)))
+        # A form other than a verb without a copula of its own shares that of its head (может быть
+        # спокоен и доволен)
+        finite = finite or (
+            form == "Fin"
+            and (_is_finite_verb(word) or _has_auxiliary(word) or not _has_auxiliary(head))
+        )
         seen.add(word.index)
         word = head
     return False, _is_word(word)

@@ -246,6 +246,8 @@ def test_name_filter_whole_name(value, author):
 
 def test_name_filter_checks():
     assert not name_filter("author", "...")({"author": "Tolstoy"})
+    # An empty value keeps every name, as with substring_filter
+    assert all(name_filter("author", "")({"author": a}) for a in ("Лев Толстой", "Л. Толстой"))
     assert not name_filter("author", "Galdós", fold=str)({"author": "B. Perez Galdos"})
     with pytest.raises(ParameterError, match=r"^The author must be a string, not int$"):
         name_filter("author", 5)

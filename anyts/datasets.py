@@ -395,8 +395,9 @@ def name_filter(
         >>> name_filter("author", "B. Pérez Galdós")({"author": "Benito Pérez Galdós"})
         True
     """
-    # "José Martí" is no part of "José Martínez"
-    whole = re.compile(rf"(?<!\w){re.escape(_folded_value(field, value, fold, messages))}(?!\w)")
+    # "José Martí" is no part of "José Martínez"; an edge without a letter needs no word border
+    needle = re.escape(_folded_value(field, value, fold, messages))
+    whole = re.compile(rf"(?:(?<!\w)|(?!\w)){needle}(?:(?!\w)|(?<!\w))")
     parts = [(word, bool(dot)) for word, dot in _NAME_PART.findall(fold(value))]
     short = [len(word) == 1 or dotted for word, dotted in parts]
     # The full words take theirs first: the initial of "Р. Рождественский" is not the surname

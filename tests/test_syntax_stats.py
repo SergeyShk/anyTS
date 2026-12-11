@@ -1838,21 +1838,24 @@ def test_finite_conjunct_of_a_periphrasis_under_xcomp():
 
 
 def test_conjunct_sharing_the_copula_of_a_periphrasis():
-    """A finite conjunct without a copula of its own takes the infinitive copula of the
-    periphrasis it hangs on and belongs to its predicate; one with its own copula is a clause"""
+    """A finite conjunct other than a verb without a copula of its own takes the infinitive
+    copula of the periphrasis it hangs on and belongs to its predicate; one with its own copula
+    and a finite verb are clauses"""
 
     class Modal(SyntaxStats):
         def is_infinitive_periphrasis(self, word):
             return word.head is not None and word.head.form.lower() == "must"
 
-    inf, fin = "VerbForm=Inf", "VerbForm=Fin"
-    # he must be calm and content (может быть спокоен и доволен) / he must be calm and is content
-    for words, heads, deps, morphs, clauses in (
+    inf, fin, part = "VerbForm=Inf", "VerbForm=Fin", "VerbForm=Part"
+    # he must be calm and content (может быть спокоен и доволен) / he must be calm and is
+    # content / he must be chosen and resigned (acababa de ser elegido y renunció)
+    for words, heads, deps, morphs, pos, clauses in (
         (
             ["he", "must", "be", "calm", "and", "content"],
             [1, 1, 3, 1, 5, 3],
             ["nsubj", "ROOT", "cop", "xcomp", "cc", "conj"],
             ["", fin, inf, "", "", fin],
+            ["PRON", "VERB", "AUX", "ADJ", "CCONJ", "ADJ"],
             1,
         ),
         (
@@ -1860,10 +1863,18 @@ def test_conjunct_sharing_the_copula_of_a_periphrasis():
             [1, 1, 3, 1, 6, 6, 3],
             ["nsubj", "ROOT", "cop", "xcomp", "cc", "cop", "conj"],
             ["", fin, inf, "", "", fin, fin],
+            ["PRON", "VERB", "AUX", "ADJ", "CCONJ", "AUX", "ADJ"],
+            2,
+        ),
+        (
+            ["he", "must", "be", "chosen", "and", "resigned"],
+            [1, 1, 3, 1, 5, 3],
+            ["nsubj", "ROOT", "aux:pass", "xcomp", "cc", "conj"],
+            ["", fin, inf, part, "", fin],
+            ["PRON", "VERB", "AUX", "VERB", "CCONJ", "VERB"],
             2,
         ),
     ):
-        pos = ["PRON", "VERB", "AUX", "ADJ", "CCONJ", *["AUX"] * (len(words) - 6), "ADJ"]
         stats = Modal(parse(words, heads, deps, morphs, pos=pos))
         assert (stats.n_clauses, stats.n_t_units) == (clauses, 1)
 
