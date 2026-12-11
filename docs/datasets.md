@@ -182,11 +182,11 @@ Returns the predicate that keeps the records whose field holds the substring `va
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 ``` {.python .signature}
-name_filter(field, value, *, fold=fold_diacritics, messages=None)
+name_filter(field, value, *, fold=fold_diacritics, skip_middle=True, messages=None)
 ```
 
 <!-- --8<-- [start:name_filter] -->
-Returns the predicate that keeps the records whose field names the person `value`: the field holds it as a substring, as with `substring_filter`, or every word of `value` is a word of the field of its own in any order, an initial or an abbreviation with a dot (`Вяч.`) matching a capitalized word that starts with it, and at least one word of `value` that is not an initial is a word of the field. A word of `value` may be absent from the field when it is an initial after a matched initial or a full word between two matched words, as a patronymic or a second name, and every capitalized word of the field is matched. An initial of the field is a capital letter, so the conjunctions `y` and `и` are not initials. So `Лев Толстой`, `Л. Толстой`, `Толстой Лев`, `Л. Н. Толстой` and `Лев Николаевич Толстой` find one another, and `Federico García Lorca` finds `Federico Lorca`, while `Г. Иванов` does not find `Вячеслав Иванов`, `А. К. Толстой` does not find `Алексей Николаевич Толстой`, `Лев Толстой` does not find `Алексей Толстой`, `Р. Рождественский` does not find `Всеволод Рождественский`, `Lope de Vega` does not find `Antonio López de Vega`, and `Маршак` does not find `М. Пришвин`. The errors are those of `substring_filter`.
+Returns the predicate that keeps the records whose field names the person `value`: the field holds it as a substring, as with `substring_filter`, or every word of `value` is a word of the field of its own in any order, an initial or an abbreviation with a dot (`Вяч.`) matching a capitalized word that starts with it, and at least one word of `value` that is not an initial is a word of the field. With `skip_middle`, a word of `value` may be absent from the field when it is an initial after a matched initial or a full word between two matched words, as a patronymic or a second name, and every capitalized word of the field is matched. An initial of the field is a capital letter, so the conjunctions `y` and `и` are not initials. So `Лев Толстой`, `Л. Толстой`, `Толстой Лев`, `Л. Н. Толстой` and `Лев Николаевич Толстой` find one another, and `Federico García Lorca` finds `Federico Lorca`, while `Г. Иванов` does not find `Вячеслав Иванов`, `А. К. Толстой` does not find `Алексей Николаевич Толстой`, `Лев Толстой` does not find `Алексей Толстой`, `Р. Рождественский` does not find `Всеволод Рождественский`, `Lope de Vega` does not find `Antonio López de Vega`, and `Маршак` does not find `М. Пришвин`. The errors are those of `substring_filter`.
 <!-- --8<-- [end:name_filter] -->
 
 | Parameter | Type | Default | Description |
@@ -194,6 +194,7 @@ Returns the predicate that keeps the records whose field names the person `value
 | `field` | `str` | - | Name of the field of a record |
 | `value` | `str` | - | Name or a part of it |
 | `fold` | `Callable` | `fold_diacritics` | Folding of a string before the comparison |
+| `skip_middle` | `bool` | `True` | Let a patronymic or a second name of `value` be absent from the field |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 <!-- --8<-- [start:fold_diacritics] -->

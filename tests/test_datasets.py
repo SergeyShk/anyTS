@@ -145,19 +145,25 @@ def test_substring_filter_type():
         substring_filter("author", 5)
 
 
+# Forms of a name with every word of the value in the field
+NAME_FORMS = [
+    ("Лев Толстой", "Л. Толстой"),
+    ("Л. Толстой", "Лев Толстой"),
+    ("Толстой Лев", "Лев Николаевич Толстой"),
+    ("л.н. толстой", "Лев Николаевич Толстой"),
+    ("B. Pérez Galdós", "Benito Pérez Galdós"),
+    ("Соколов Микитов", "И. Соколов-Микитов"),
+    ("толст", "Лев Толстой"),
+    ("Santiago Ramón y Cajal", "Ramón y Cajal, Santiago"),
+    ("Вяч. Иванов", "Вячеслав Иванов"),
+    ("Чаплина", "Г. Скребицкий и В. Чаплина"),
+]
+
+
 @pytest.mark.parametrize(
     "value, author",
     [
-        ("Лев Толстой", "Л. Толстой"),
-        ("Л. Толстой", "Лев Толстой"),
-        ("Толстой Лев", "Лев Николаевич Толстой"),
-        ("л.н. толстой", "Лев Николаевич Толстой"),
-        ("B. Pérez Galdós", "Benito Pérez Galdós"),
-        ("Соколов Микитов", "И. Соколов-Микитов"),
-        ("толст", "Лев Толстой"),
-        ("Santiago Ramón y Cajal", "Ramón y Cajal, Santiago"),
-        ("Вяч. Иванов", "Вячеслав Иванов"),
-        ("Чаплина", "Г. Скребицкий и В. Чаплина"),
+        *NAME_FORMS,
         # The patronymic or a second name the field lacks: an initial after a matched one,
         # a full word between two matched ones
         ("Л. Н. Толстой", "Лев Толстой"),
@@ -208,6 +214,26 @@ def test_name_filter(value, author):
 )
 def test_name_filter_miss(value, author):
     assert not name_filter("author", value)({"author": author})
+
+
+@pytest.mark.parametrize(
+    "value, author",
+    [
+        ("Л. Н. Толстой", "Лев Толстой"),
+        ("Лев Николаевич Толстой", "Лев Толстой"),
+        ("J. M. Villegas", "Juan de Villegas"),
+        ("Francisco Rodríguez Zapata", "Francisco Zapata"),
+    ],
+)
+def test_name_filter_skip_middle(value, author):
+    # Without skip_middle every word of the value is a word of the field
+    assert name_filter("author", value)({"author": author})
+    assert not name_filter("author", value, skip_middle=False)({"author": author})
+
+
+@pytest.mark.parametrize("value, author", NAME_FORMS)
+def test_name_filter_whole_name(value, author):
+    assert name_filter("author", value, skip_middle=False)({"author": author})
 
 
 def test_name_filter_checks():
