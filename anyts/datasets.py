@@ -322,16 +322,23 @@ def substring_filter(
         >>> substring_filter("author", "galdos")({"author": "Benito Pérez Galdós"})
         True
     """
+    needle = _folded_value(field, value, fold, messages)
+    return lambda record: (
+        isinstance(text := record[field], str) and needle in fold(text.translate(_HYPHENS))
+    )
+
+
+def _folded_value(
+    field: str, value: str, fold: Callable[[str], str], messages: Mapping[str, str] | None
+) -> str:
+    """Value of a filter folded for the comparison, with the checks of the value and the folding"""
     messages = _messages(messages)
     if not isinstance(value, str):
         raise ParameterError(
             messages["filter_value"].format(field=field, type=type(value).__name__)
         )
     check_callable(fold, "fold", message=messages["callable_param"])
-    needle = fold(value.translate(_HYPHENS))
-    return lambda record: (
-        isinstance(text := record[field], str) and needle in fold(text.translate(_HYPHENS))
-    )
+    return fold(value.translate(_HYPHENS))
 
 
 # Words of a name: the runs of letters between spaces, dots, commas and hyphens
@@ -352,17 +359,20 @@ def name_filter(
     Filter of the records by the name of a person in a field
 
     Description:
-        A record is kept when its field holds the substring, as with
-        substring_filter, or when every word of the value is a word of the field
-        of its own in any order, an initial or an abbreviation with a dot ("Вяч.")
-        matching a capitalized word that starts with it, and a word of the value
-        that is not an initial is a word of the field: "Лев Толстой", "Л. Толстой"
-        and "Толстой Лев" are one name; an initial of the field is a capital
-        letter, not a conjunction ("y", "и"). With skip_middle, an initial after a
-        matched initial and a full word between two matched words may be absent from
-        the field, as a patronymic or a second name, when every capitalized word of
-        the field is matched: "Л. Н. Толстой" and "Лев Николаевич Толстой" find
-        "Лев Толстой", "А. К. Толстой" does not find "Алексей Николаевич Толстой"
+        A record is kept when its field holds the value as whole words, folded as
+        with substring_filter, or when every word of the value is a word of the
+        field of its own in any order, an initial or an abbreviation with a dot
+        ("Вяч.") matching a capitalized word that starts with it, and a word of the
+        value that is not an initial is a word of the field: "Лев Толстой",
+        "Л. Толстой" and "Толстой Лев" are one name; an initial of the field is a
+        capital letter, not a conjunction ("y", "и"), and stands for a word of the
+        value only when no capitalized word of the field longer than a letter is
+        left unmatched ("Pedro Bermúdez" does not find "Pedro B. Palacios"). With
+        skip_middle, an initial after a matched initial and a full word between two
+        matched words may be absent from the field, as a patronymic or a second
+        name, when every capitalized word of the field is matched: "Л. Н. Толстой"
+        and "Лев Николаевич Толстой" find "Лев Толстой", "А. К. Толстой" does not
+        find "Алексей Николаевич Толстой"
 
     Arguments:
         field (str): Name of the field of a record
@@ -385,17 +395,19 @@ def name_filter(
         >>> name_filter("author", "B. Pérez Galdós")({"author": "Benito Pérez Galdós"})
         True
     """
-    substring = substring_filter(field, value, fold=fold, messages=messages)
+    # "José Martí" is no part of "José Martínez"; an edge without a letter needs no word border
+    needle = re.escape(_folded_value(field, value, fold, messages))
+    whole = re.compile(rf"(?:(?<!\w)|(?!\w)){needle}(?:(?!\w)|(?<!\w))")
     parts = [(word, bool(dot)) for word, dot in _NAME_PART.findall(fold(value))]
     short = [len(word) == 1 or dotted for word, dotted in parts]
     # The full words take theirs first: the initial of "Р. Рождественский" is not the surname
     order = sorted(range(len(parts)), key=lambda i: (short[i], -len(parts[i][0])))
 
     def keep(record: dict[str, Any]) -> bool:
-        if substring(record):
-            return True
-        if not parts or not isinstance(text := record[field], str):
+        if not isinstance(text := record[field], str):
             return False
+        if whole.search(fold(text.translate(_HYPHENS))):
+            return True
         found = _NAME_WORD.findall(fold(text))
         # An initial stands for a word: a surname alone does not find every initial on its letter
         if not any(len(part) > 1 and not dotted and part in found for part, dotted in parts):
@@ -403,6 +415,7 @@ def name_filter(
         # A short form stands for a name, not for a particle ("de", "y", "и")
         capitalized = {fold(word) for word in _NAME_WORD.findall(text) if word[0].isupper()}
         matched = [False] * len(parts)
+        on_initial = False
         for i in order:
             part, dotted = parts[i]
             word = next(
@@ -413,17 +426,23 @@ def name_filter(
                     or (short[i] and word in capitalized and word.startswith(part))
                 ),
                 None,
-            ) or next(
-                (
-                    word
-                    for word in found
-                    if len(word) == 1 and word in capitalized and part.startswith(word)
-                ),
-                None,
             )
+            if word is None:
+                word = next(
+                    (
+                        word
+                        for word in found
+                        if len(word) == 1 and word in capitalized and part.startswith(word)
+                    ),
+                    None,
+                )
+                on_initial = on_initial or word is not None
             if word is not None:
                 found.remove(word)
                 matched[i] = True
+        # With a full word of the field left, its initial is a middle name of another person
+        if on_initial and any(len(word) > 1 and word in capitalized for word in found):
+            return False
         if all(matched):
             return True
         # A word of the value may be absent only where the field has no capitalized word left

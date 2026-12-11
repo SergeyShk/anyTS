@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -21,6 +22,18 @@ ROOT = Path(__file__).parents[1]
 def test_version():
     assert re.fullmatch(r"\d+\.\d+\.\d+(\.dev\d+)?", anyts.__version__)
     assert anyts.__version__ != "0.0.0"
+
+
+def test_release_requirements():
+    """A release depends on released versions only and takes nothing from TestPyPI"""
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    project = pyproject["project"]
+    if ".dev" in project["version"]:
+        pytest.skip("a dev version may depend on dev versions")
+    extras = project["optional-dependencies"].values()
+    requirements = [*project["dependencies"], *(spec for extra in extras for spec in extra)]
+    assert [spec for spec in requirements if ".dev" in spec] == []
+    assert "sources" not in pyproject["tool"]["uv"]
 
 
 def test_metadata():
