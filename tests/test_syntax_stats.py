@@ -1838,9 +1838,9 @@ def test_finite_conjunct_of_a_periphrasis_under_xcomp():
 
 
 def test_conjunct_sharing_the_copula_of_a_periphrasis():
-    """A finite conjunct other than a verb without a copula of its own takes the infinitive
-    copula of the periphrasis it hangs on and belongs to its predicate; one with its own copula
-    and a finite verb are clauses"""
+    """A finite conjunct without a copula of its own, unless it is a finite verb, takes the
+    infinitive copula of the periphrasis it hangs on and belongs to its predicate; one with its
+    own copula and a finite verb are clauses"""
 
     class Modal(SyntaxStats):
         def is_infinitive_periphrasis(self, word):
