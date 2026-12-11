@@ -299,9 +299,10 @@ def substring_filter(
 
     Description:
         The substring and the field are compared after the folding, by default
-        regardless of case and diacritics, with the hyphens U+2010 and U+2011
-        read as the hyphen-minus; the substring is plain text, not a regular
-        expression, and a field that is not a string does not match
+        regardless of case and diacritics, with every punctuation mark a space and
+        the runs of spaces one, so "De tal palo tal astilla" finds "De tal palo,
+        tal astilla"; the substring is plain text, not a regular expression, and a
+        field that is not a string does not match
 
     Arguments:
         field (str): Name of the field of a record
@@ -322,9 +323,14 @@ def substring_filter(
         >>> substring_filter("author", "galdos")({"author": "Benito Pérez Galdós"})
         True
     """
-    needle = _folded_value(field, value, fold, messages)
-    return lambda record: (
-        isinstance(text := record[field], str) and needle in fold(text.translate(_HYPHENS))
+    needle = _words(_folded_value(field, value, fold, messages))
+    return lambda record: isinstance(text := record[field], str) and needle in _words(fold(text))
+
+
+def _words(text: str) -> str:
+    """Text with every punctuation mark a space and the runs of spaces one"""
+    return " ".join(
+        "".join(" " if unicodedata.category(char)[0] == "P" else char for char in text).split()
     )
 
 
@@ -359,8 +365,8 @@ def name_filter(
     Filter of the records by the name of a person in a field
 
     Description:
-        A record is kept when its field holds the value as whole words, folded as
-        with substring_filter, or when every word of the value is a word of the
+        A record is kept when its field holds the value as whole words, folded by
+        fold, or when every word of the value is a word of the
         field of its own in any order, an initial or an abbreviation with a dot
         ("Вяч.") matching a capitalized word that starts with it, and a word of the
         value that is not an initial is a word of the field: "Лев Толстой",
