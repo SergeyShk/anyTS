@@ -1796,6 +1796,47 @@ def test_finite_conjunct_with_a_subject_on_a_periphrasis():
     assert (stats.n_clauses, stats.n_t_units) == (1, 1)
 
 
+def test_finite_conjunct_of_a_periphrasis_under_xcomp():
+    """A finite conjunct that hangs on the infinitive of a periphrasis under xcomp is a clause
+    coordinated to the verb of the periphrasis; an infinitive conjunct belongs to the predicate"""
+
+    class Modal(SyntaxStats):
+        def is_infinitive_periphrasis(self, word):
+            return word.head is not None and word.head.form.lower() == "must"
+
+    inf, fin = "VerbForm=Inf", "VerbForm=Fin"
+    # he must leave and stays / he must leave and she stayed / he must leave and stay
+    for words, heads, deps, morphs, units in (
+        (
+            ["he", "must", "leave", "and", "stays"],
+            [1, 1, 1, 4, 2],
+            ["nsubj", "ROOT", "xcomp", "cc", "conj"],
+            ["", fin, inf, "", fin],
+            (2, 1),
+        ),
+        (
+            ["he", "must", "leave", "and", "she", "stayed"],
+            [1, 1, 1, 5, 5, 2],
+            ["nsubj", "ROOT", "xcomp", "cc", "nsubj", "conj"],
+            ["", fin, inf, "", "", fin],
+            (2, 2),
+        ),
+        (
+            ["he", "must", "leave", "and", "stay"],
+            [1, 1, 1, 4, 2],
+            ["nsubj", "ROOT", "xcomp", "cc", "conj"],
+            ["", fin, inf, "", inf],
+            (1, 1),
+        ),
+    ):
+        doc = parse(words, heads, deps, morphs, pos=["VERB"] * len(words))
+        stats = Modal(doc)
+        assert stats.is_clause_head(tree(doc)[-1]) is (units[0] == 2)
+        assert not stats.is_clause_head(tree(doc)[2])
+        assert (stats.n_clauses, stats.n_t_units) == units
+        assert stats.n_subordinate_clauses == 0
+
+
 def test_subtypes_of_the_relations_of_valency_and_chains():
     """A subtype counts as its base relation in the valency and in the coordination chains"""
     source = document(

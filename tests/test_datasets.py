@@ -153,7 +153,7 @@ NAME_FORMS = [
     ("л.н. толстой", "Лев Николаевич Толстой"),
     ("B. Pérez Galdós", "Benito Pérez Galdós"),
     ("Соколов Микитов", "И. Соколов-Микитов"),
-    ("толст", "Лев Толстой"),
+    ("Лев Толстой", "Толстой Л. Н."),
     ("Santiago Ramón y Cajal", "Ramón y Cajal, Santiago"),
     ("Вяч. Иванов", "Вячеслав Иванов"),
     ("Чаплина", "Г. Скребицкий и В. Чаплина"),
@@ -184,6 +184,14 @@ def test_name_filter(value, author):
         ("А. Толстой", "Лев Толстой"),
         ("Лев Толстой", "Толстой"),
         ("Л. Толстой", None),
+        # The value is whole words of the field
+        ("толст", "Лев Толстой"),
+        ("José Martí", "José Martínez Monroy"),
+        ("Casal", "Enrique Rivas Casala"),
+        ("Casal", "Jorge Casals y Llorente"),
+        # An initial of the field with a full word of the field left is another name
+        ("Pedro Bermúdez", "Pedro B. «Almafuerte» Palacios"),
+        ("Juan de Arguijo", "Juan A. de Torre"),
         # A surname alone is no initial of another one
         ("Скребицкий", "С. Маршак"),
         ("Л. Н.", "Лев Николаевич Толстой"),
@@ -237,8 +245,6 @@ def test_name_filter_whole_name(value, author):
 
 
 def test_name_filter_checks():
-    # Without the words of a name the substring decides
-    assert name_filter("author", "...")({"author": "Tolstoy..."})
     assert not name_filter("author", "...")({"author": "Tolstoy"})
     assert not name_filter("author", "Galdós", fold=str)({"author": "B. Perez Galdos"})
     with pytest.raises(ParameterError, match=r"^The author must be a string, not int$"):

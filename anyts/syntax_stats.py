@@ -63,15 +63,15 @@ _AGREEMENT_FEATURES = ("Person", "Number", "Gender")
 
 class _Climbs:
     """Memo of the climbs up the chains of a tree, for the words of one document and the same
-    hooks: the answers of _climb_to_clause by the index of a word and whether a conjunct below
-    has a predication of its own, those of _clause_relation by the index of a word, whether
-    the clause inherits a mark and whether it is past the first word, and the words the
-    complements of _completed_word lead to"""
+    hooks: the answers of _climb_to_clause by the index of a word, whether a conjunct below has
+    a predication of its own and whether one is finite, those of _clause_relation by the index
+    of a word, whether the clause inherits a mark and whether it is past the first word, and
+    the words the complements of _completed_word lead to"""
 
     __slots__ = ("clause_heads", "completions", "relations")
 
     def __init__(self) -> None:
-        self.clause_heads: dict[tuple[int, bool], bool] = {}
+        self.clause_heads: dict[tuple[int, bool, bool], bool] = {}
         self.relations: dict[tuple[int, bool, bool], tuple[TreeWord, str]] = {}
         self.completions: dict[int, TreeWord] = {}
 
@@ -1658,7 +1658,9 @@ def is_clause_head(
         model may attach the infinitive of a periphrasis to its verb as conj and to
         a modal word as csubj. A conjunct past such an infinitive is one only when a
         predicate on the way that is no infinitive has a subject of its own (he must
-        leave and she stayed); a loop of conjuncts is none
+        leave and she stayed), and a finite conjunct of the infinitive of a
+        periphrasis under xcomp is a conjunct of its verb (acababa de confesar y se
+        disponía); a loop of conjuncts is none
 
     Arguments:
         word (TreeWord): Word of the tree
@@ -1688,7 +1690,7 @@ def _is_clause_head(
     climbs: _Climbs | None = None,
 ) -> bool:
     """is_clause_head with checked hooks and the memo of the climbs of a document"""
-    steps: list[tuple[int, bool]] = []
+    steps: list[tuple[int, bool, bool]] = []
     answer, looped = _climb_to_clause(word, is_infinitive_periphrasis, verb_form, climbs, steps)
     if climbs is not None and not looped:
         climbs.clause_heads.update(dict.fromkeys(steps, answer))
@@ -1700,15 +1702,15 @@ def _climb_to_clause(
     is_infinitive_periphrasis: Callable[[TreeWord], bool] | None,
     verb_form: Callable[[TreeWord], str] | None,
     climbs: _Climbs | None,
-    steps: list[tuple[int, bool]],
+    steps: list[tuple[int, bool, bool]],
 ) -> tuple[bool, bool]:
     """Whether a word heads a clause, climbing the chains of conjuncts and infinitive complements
     to the word that is none, with the steps it passes and whether it ran into a loop of a broken
     parse"""
-    own = False
+    own = finite = False
     seen = set()
     while _is_word(word) and word.index not in seen:
-        step = (word.index, own)
+        step = (word.index, own, finite)
         if climbs is not None and step in climbs.clause_heads:
             return climbs.clause_heads[step], False
         steps.append(step)
@@ -1726,6 +1728,16 @@ def _climb_to_clause(
                     return not (
                         is_infinitive_periphrasis and is_infinitive_periphrasis(word)
                     ), False
+                if (
+                    finite
+                    and form == "Inf"
+                    and is_infinitive_periphrasis
+                    and is_infinitive_periphrasis(word)
+                ):
+                    # Its finite conjunct is one of its verb (acababa de confesar y se disponía)
+                    seen.add(word.index)
+                    word = head
+                    continue
                 completed = (
                     _completed_word(
                         word,
@@ -1764,6 +1776,7 @@ def _climb_to_clause(
         elif not _is_predicate(word, verb_form=verb_form):
             return False, False
         own = own or (form != "Inf" and not _shares_subject(word))
+        finite = finite or form == "Fin"
         seen.add(word.index)
         word = head
     return False, _is_word(word)
