@@ -51,10 +51,12 @@ jobs:
                 --index-url https://test.pypi.org/simple/ "$spec"
             done
           ls deps
+      # -P keeps the checkout off sys.path, so the import takes the wheel and not ./anyts
       - name: Check wheel install
         run: >-
-          uv run --isolated --no-project --find-links deps --with dist/*.whl python -c
-          "from anyts import WordsExtractor; from anyts.diversity_stats import DiversityStats;
+          uv run --isolated --no-project --find-links deps --with dist/*.whl python -P -c
+          "import anyts; assert 'site-packages' in anyts.__file__, anyts.__file__;
+          from anyts import WordsExtractor; from anyts.diversity_stats import DiversityStats;
           from anyts.document import get_tree, to_document;
           DiversityStats(WordsExtractor().extract('The cat sleeps. The dog barks.')).to_dataframe();
           get_tree(to_document('The cat sleeps.'))"
