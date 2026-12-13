@@ -234,3 +234,7 @@ Lengths that are not a list of integers raise `SourceTypeError`, a negative leng
     ```
     {'sents_mean': 5.25, 'sents_std': 2.754, 'sents_cv': 0.525, 'sents_autocorr': -0.794}
     ```
+
+## For library developers { #hooks }
+
+A function of the features of the windows names a feature by its source and statistic, as `diversity_ttr` or `morph_pos_NOUN`, and leaves out `anyts.corpus.WINDOW_UNSTABLE_DIVERSITY`, the diversity measures a window makes unstable (`orlov_z`, `mamtld`, `mtldw`), and `anyts.corpus.REDUNDANT_FEATURES`, the features with the same ranks as another or constant on a window: the reading time, the Simpson indices, CTTR, DTTR, the perplexity, Michéa's M and the shares of `PUNCT` and `SYM`. A library adds the values of its own features of one value or of two, one of which gives the other.

@@ -4,14 +4,22 @@ From 1.0 anyTS follows [semantic versioning](https://semver.org/): what a versio
 
 ## API for users
 
-The statistics, the corpus measures, the plots, the document model, the exceptions, the command line and the report: what a script or a notebook calls. A minor or a patch version does not break:
+The statistics, the corpus measures, the extractors, the plots and the highlighting, the document model, the datasets, the exceptions, the command line and the report: what a script or a notebook calls. The document model is the functions of `anyts.document` and the `Document` of anySeg, whose Python API changes only by addition. A minor or a patch version does not break:
 
 - the public names: a name documented here without a leading underscore, defined in its module or re-exported as `X as X`;
 - the parameters: the data are passed by position and the options by name, so a new option comes with a default;
-- the keys of the statistics and of the labels of the plots;
+- the values of the options that name something: a measure, a preset, a variant, a kind of parts;
+- the keys of the statistics, the columns of the tables and the keys and fields of the labels of the plots;
+- the records of the command in JSON and its columns in CSV;
 - the class of the exception a call raises.
 
 The fields of a result (`Keyword`, `ZetaScore`, `Highlight`) are added at the end; unpacking a result by position is not covered. The numbers of a statistic may change in a minor version, with a better segmentation, a corrected rule or a new version of a dependency; the release notes say which. The supported Python versions and the bounds of the dependencies change only in a minor version.
+
+Not covered: the names of the data parameters; the texts of the descriptions, of the bands, of the messages and of the help; the table format of the command; the HTML of the report but the documented classes of the highlighting; the order of the records of a dataset; the type annotations; an exception for input that gave a meaningless number. The constants are read-only: changing one is not supported.
+
+## Deprecation
+
+A public name or option of the API for users that is renamed or removed in 1.x keeps working until 2.0 with a `DeprecationWarning`, and the release notes name what replaces it.
 
 ## API for language libraries
 

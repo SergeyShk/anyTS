@@ -6,6 +6,8 @@ if TYPE_CHECKING:
     from .collocations import Collocation, collocations
     from .compare import (
         COMPARISON_COLUMNS,
+        REDUNDANT_FEATURES,
+        WINDOW_UNSTABLE_DIVERSITY,
         bootstrap_median_diff,
         calc_cliff_delta,
         calc_cohen_d,
@@ -40,6 +42,8 @@ _MODULES = {
     "Dispersion": "dispersion",
     "FrequencyReference": "keyness",
     "Keyword": "keyness",
+    "REDUNDANT_FEATURES": "compare",
+    "WINDOW_UNSTABLE_DIVERSITY": "compare",
     "ZetaScore": "stylometry",
     "bootstrap_median_diff": "compare",
     "calc_cliff_delta": "compare",
@@ -70,6 +74,8 @@ _MODULES = {
 
 __all__ = [
     "COMPARISON_COLUMNS",
+    "REDUNDANT_FEATURES",
+    "WINDOW_UNSTABLE_DIVERSITY",
     "Collocation",
     "Concordance",
     "Dispersion",
