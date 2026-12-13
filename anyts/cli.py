@@ -821,9 +821,8 @@ def _table(results: Sequence[tuple[str, Mapping[str, Any]]], part: str) -> DataF
                 columns=["start", "end"],
             ),
         )
-    if not columns:
-        return DataFrame()
-    table = concat(columns, axis=1)
+    # In the order given: a text a class could not count comes later in the frames
+    table = concat(columns, axis=1).sort_index()
     sources = [source for source, _ in results]
     table.index = (
         MultiIndex.from_tuples(

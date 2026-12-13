@@ -301,6 +301,11 @@ def test_a_statistic_that_fails_when_read(capsys, tmp_path):
     data = by_source(out)
     assert set(data[str(plain)]) == {"basic"} and set(data[str(wordy)]) == {"basic", "lazy"}
     assert err == f"library: {plain}, lazy: No long words\n"
+    # The rows of CSV keep the order given, the text the first class could not count included
+    argv = ["stats", "-s", "lazy,basic", "-f", "csv", str(wordy), str(plain), str(wordy)]
+    assert Library().run(argv) == 1
+    table = pd.read_csv(StringIO(capsys.readouterr().out), index_col="source")
+    assert list(table.index) == [str(wordy), str(plain), str(wordy)]
     code = Library().run(["stats", "-s", "lazy", "-p", "sentences", "-f", "json", str(wordy)])
     records = by_source(capsys.readouterr().out)[str(wordy)]["lazy"]
     assert code == 0

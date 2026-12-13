@@ -46,7 +46,7 @@ COMPARISON_COLUMNS = (
     "n_texts_b",
 )
 # Orlov's Z, and MA-MTLD and MTLD-W with few completed factors, are unstable on a window
-WINDOW_UNSTABLE_DIVERSITY = frozenset({"orlov_z", "mamtld", "mtldw"})
+WINDOW_UNSTABLE_DIVERSITY = frozenset({"diversity_orlov_z", "diversity_mamtld", "diversity_mtldw"})
 # The same ranks as another feature, or constant on a window
 REDUNDANT_FEATURES = frozenset(
     {

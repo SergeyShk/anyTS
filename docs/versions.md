@@ -19,11 +19,11 @@ Not covered: the names of the data parameters; the texts of the descriptions, of
 
 ## Deprecation
 
-A public name or option of the API for users that is renamed or removed in 1.x keeps working until 2.0 with a `DeprecationWarning`, and the release notes name what replaces it.
+A public name or option of the API for users that is renamed or removed in 1.x keeps working until 2.0 with a `FutureWarning`, and the release notes name what replaces it.
 
 ## API for language libraries
 
-The hooks of the classes, the utilities (`anyts.utils`), the helpers of the datasets, of the highlighting and of the tree, and the keys of the messages and of the texts of the command line and the report are made for language libraries. They may change in a minor version, with a note in the release notes, and a library pins the core to its minor version (`anyts>=1.2,<1.3`). Within that, the core keeps them compatible where it can:
+The hooks of the classes, the utilities (`anyts.utils`), the helpers of the datasets, of the highlighting and of the tree, the sets of the features of the windows (`REDUNDANT_FEATURES`, `WINDOW_UNSTABLE_DIVERSITY`), and the keys of the messages and of the texts of the command line and the report are made for language libraries. They may change in a minor version, with a note in the release notes, and a library pins the core to its minor version (`anyts>=1.2,<1.3`). Within that, the core keeps them compatible where it can:
 
 - the core calls a hook by position only, so a library names its arguments as it likes; a hook gets no new argument, and new context comes through a new hook with a default or a public attribute;
 - a key of the messages the core no longer reads stays accepted in the messages of a library (`RETIRED_MESSAGES`), so its translation does not fail.
