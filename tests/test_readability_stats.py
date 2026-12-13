@@ -591,6 +591,32 @@ def test_smog_index_counts(n_complex, n_sents, message):
         calc_smog_index(n_complex, n_sents)
 
 
+@pytest.mark.parametrize(
+    "formula",
+    [
+        calc_flesch_reading_ease,
+        calc_flesch_kincaid_grade,
+        calc_coleman_liau_index,
+        calc_automated_readability_index,
+        calc_gunning_fog_index,
+        calc_lix,
+    ],
+)
+def test_formula_counts(formula):
+    """A count of a formula is checked as those of SMOG, with the messages given"""
+    with pytest.raises(ParameterError, match=r"^The n_words cannot be negative$"):
+        formula(1, -1, 1)
+    with pytest.raises(ParameterError, match=r"^The n_sents must be an integer, not str$"):
+        formula(1, 1, "1")
+    with pytest.raises(ParameterError, match=r"^Negative: n_sents$"):
+        formula(1, 1, -1, messages={"negative_param": "Negative: {param}"})
+
+
+def test_rix_counts():
+    with pytest.raises(ParameterError, match=r"^The n_long_words cannot be negative$"):
+        calc_rix(-1, 1)
+
+
 def test_mu_index():
     # the worked example of the authors' manual: 18 words, mean 6.9444, sample variance 13.5844
     manual = Counter([4, 6, 5, 5, 8, 14, 11, 11, 6, 1, 4, 10, 9, 11, 7, 3, 9, 1])
