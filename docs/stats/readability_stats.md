@@ -77,7 +77,7 @@ The coefficients of the formulas are parameters of their functions, and a preset
 ## Metrics
 
 <!-- --8<-- [start:ReadabilityStats-metrics] -->
-A formula is computed by the function of its card on the counts of `bs`, with its coefficients in `coefficients`; a formula of counts gives `nan` when the number of words or of sentences it divides by is zero.
+A formula is computed by the function of its card on the counts of `bs`, with its coefficients in `coefficients`; a formula of counts gives `nan` when the number of words or of sentences it divides by is zero, and a count that is not an integer or is negative raises `ParameterError`.
 
 | Metric | Measures | Range | Higher means |
 | :----- | :------- | :---- | :----------- |
@@ -102,7 +102,7 @@ A formula is computed by the function of its card on the counts of `bs`, with it
 { .metric-meta }
 
 ``` {.python .signature}
-calc_flesch_reading_ease(n_syllables, n_words, n_sents, *, a=1.015, b=84.6, c=206.835)
+calc_flesch_reading_ease(n_syllables, n_words, n_sents, *, a=1.015, b=84.6, c=206.835, messages=None)
 ```
 
 <!-- --8<-- [start:calc_flesch_reading_ease] -->
@@ -121,6 +121,7 @@ $$
 | `a` | `float` | `1.015` | Coefficient a, at the mean sentence length |
 | `b` | `float` | `84.6` | Coefficient b, at the mean word length |
 | `c` | `float` | `206.835` | Coefficient c, the constant |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 </div>
 
@@ -132,7 +133,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_flesch_kincaid_grade(n_syllables, n_words, n_sents, *, a=0.39, b=11.8, c=15.59)
+calc_flesch_kincaid_grade(n_syllables, n_words, n_sents, *, a=0.39, b=11.8, c=15.59, messages=None)
 ```
 
 <!-- --8<-- [start:calc_flesch_kincaid_grade] -->
@@ -151,6 +152,7 @@ $$
 | `a` | `float` | `0.39` | Coefficient a, at the mean sentence length |
 | `b` | `float` | `11.8` | Coefficient b, at the mean word length |
 | `c` | `float` | `15.59` | Coefficient c, the constant |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 </div>
 
@@ -162,7 +164,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_coleman_liau_index(n_letters, n_words, n_sents, *, a=0.0588, b=0.296, c=15.8)
+calc_coleman_liau_index(n_letters, n_words, n_sents, *, a=0.0588, b=0.296, c=15.8, messages=None)
 ```
 
 <!-- --8<-- [start:calc_coleman_liau_index] -->
@@ -181,6 +183,7 @@ $$
 | `a` | `float` | `0.0588` | Coefficient a, at the letters per 100 words |
 | `b` | `float` | `0.296` | Coefficient b, at the sentences per 100 words |
 | `c` | `float` | `15.8` | Coefficient c, the constant |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 </div>
 
@@ -192,7 +195,7 @@ $$
 { .metric-meta }
 
 ``` {.python .signature}
-calc_automated_readability_index(n_letters, n_words, n_sents, *, a=4.71, b=0.5, c=21.43)
+calc_automated_readability_index(n_letters, n_words, n_sents, *, a=4.71, b=0.5, c=21.43, messages=None)
 ```
 
 <!-- --8<-- [start:calc_automated_readability_index] -->
@@ -211,6 +214,7 @@ $$
 | `a` | `float` | `4.71` | Coefficient a, at the letters per word |
 | `b` | `float` | `0.5` | Coefficient b, at the mean sentence length |
 | `c` | `float` | `21.43` | Coefficient c, the constant |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 </div>
 
@@ -231,8 +235,6 @@ The years of schooling needed to read the text, by the polysyllabic words per se
 $$
 a \cdot \sqrt{b \cdot \frac{\textrm{Number of polysyllabic words}}{\textrm{Number of sentences}}} + c
 $$
-
-A number of words or sentences that is not a non-negative integer raises `ParameterError`.
 <!-- --8<-- [end:calc_smog_index] -->
 
 | Parameter | Type | Default | Description |
@@ -254,7 +256,7 @@ A number of words or sentences that is not a non-negative integer raises `Parame
 { .metric-meta }
 
 ``` {.python .signature}
-calc_gunning_fog_index(n_complex, n_words, n_sents, *, a=0.4)
+calc_gunning_fog_index(n_complex, n_words, n_sents, *, a=0.4, messages=None)
 ```
 
 <!-- --8<-- [start:calc_gunning_fog_index] -->
@@ -271,6 +273,7 @@ $$
 | `n_words` | `int` | - | Number of words |
 | `n_sents` | `int` | - | Number of sentences |
 | `a` | `float` | `0.4` | Coefficient a |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
 </div>
 
@@ -283,7 +286,7 @@ $$
 
 <!-- --8<-- [start:calc_lix] -->
 ``` {.python .signature}
-calc_lix(n_long_words, n_words, n_sents)
+calc_lix(n_long_words, n_words, n_sents, *, messages=None)
 ```
 
 The mean sentence length plus the percentage of long words, the words of more than six letters; there are no coefficients to fit. The values read as text types:
@@ -305,6 +308,7 @@ $$
 | `n_long_words` | `int` | - | Number of long words |
 | `n_words` | `int` | - | Number of words |
 | `n_sents` | `int` | - | Number of sentences |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_lix] -->
 
 </div>
@@ -318,7 +322,7 @@ $$
 
 <!-- --8<-- [start:calc_rix] -->
 ``` {.python .signature}
-calc_rix(n_long_words, n_sents)
+calc_rix(n_long_words, n_sents, *, messages=None)
 ```
 
 The long words, of more than six letters, per sentence; there are no coefficients to fit. The values read as grades:
@@ -347,6 +351,7 @@ $$
 | :-------- | :--- | :------ | :---------- |
 | `n_long_words` | `int` | - | Number of long words |
 | `n_sents` | `int` | - | Number of sentences |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:calc_rix] -->
 
 </div>

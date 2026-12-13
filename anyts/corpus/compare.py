@@ -45,6 +45,23 @@ COMPARISON_COLUMNS = (
     "n_texts_a",
     "n_texts_b",
 )
+# Orlov's Z, and MA-MTLD and MTLD-W with few completed factors, are unstable on a window
+WINDOW_UNSTABLE_DIVERSITY = frozenset({"diversity_orlov_z", "diversity_mamtld", "diversity_mtldw"})
+# The same ranks as another feature, or constant on a window
+REDUNDANT_FEATURES = frozenset(
+    {
+        "readability_reading_time",
+        "diversity_gini_simpson_index",
+        "diversity_inverse_simpson_index",
+        "diversity_simpson_index",
+        "diversity_cttr",
+        "diversity_dttr",
+        "diversity_perplexity",
+        "diversity_michea_m",
+        "morph_pos_PUNCT",
+        "morph_pos_SYM",
+    }
+)
 
 
 def compare_features(

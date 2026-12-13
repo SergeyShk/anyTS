@@ -99,7 +99,7 @@ class Command:
         >>> path = pathlib.Path(tempfile.mkdtemp()) / "cat.txt"
         >>> _ = path.write_text("The cat sleeps.")
         >>> Stats().run(["stats", "--format", "json", str(path)])  # doctest: +ELLIPSIS
-        {"...cat.txt": {"basic": {"c_letters_3": 2, ..., "n_words": 3, ...}}}
+        [{"source": "...cat.txt", "stats": {"basic": {"c_letters_3": 2, ..., "n_words": 3, ...}}}]
         0
     """
 
@@ -314,7 +314,7 @@ class Command:
         sources = args.files or [_STDIN]
         part = (args.parts or "sentences")[:-1]
         failed = False
-        results: dict[str, dict[str, Any]] = {}
+        results: list[tuple[str, dict[str, Any]]] = []
         output = self._output(args.output)
         if output is None:
             return 1
@@ -330,7 +330,7 @@ class Command:
                     if not self._put(output, text):
                         return 1
                 else:
-                    results[source] = found
+                    results.append((source, found))
             # Without a text read, nothing replaces the output
             if (
                 args.format != "table"
@@ -422,6 +422,7 @@ class Command:
         parser.add_argument(
             "-s",
             "--stats",
+            action="append",
             metavar=texts["stats_metavar"],
             help=texts[f"{prefix}stats_option"].format(names=names)
             if self.default_stats is None
@@ -447,7 +448,11 @@ class Command:
         option = getattr(args, "stats", None)
         names = list(self.stats_classes if self.default_stats is None else self.default_stats)
         if option is not None:
-            names = [name.strip() for name in option.split(",") if name.strip()]
+            names = list(
+                dict.fromkeys(
+                    name.strip() for value in option for name in value.split(",") if name.strip()
+                )
+            )
             for name in names:
                 if name not in self.stats_classes:
                     parser.error(
@@ -744,13 +749,17 @@ def _parts(counted: Sequence[tuple[int, int, StatsRow | None]], part: str) -> Da
     return _parts_dataframe([(number, *found) for number, found in enumerate(counted)], part)
 
 
-def _formatted(results: Mapping[str, Mapping[str, Any]], fmt: str, part: str) -> str:
-    """Statistics of all the texts in JSON or CSV; part names the index of the parts"""
+def _formatted(results: Sequence[tuple[str, Mapping[str, Any]]], fmt: str, part: str) -> str:
+    """Statistics of all the texts, in the order given, in JSON or CSV; part names the index of
+    the parts"""
     if fmt == "json":
-        data = {
-            source: {name: _json_value(value, part) for name, value in found.items()}
-            for source, found in results.items()
-        }
+        data = [
+            {
+                "source": source,
+                "stats": {name: _json_value(value, part) for name, value in found.items()},
+            }
+            for source, found in results
+        ]
         return json.dumps(data, ensure_ascii=False, allow_nan=False) + "\n"
     # The line ends of CSV, \n alike in a file and on the standard output
     return str(_table(results, part).to_csv(lineterminator="\n"))
@@ -775,26 +784,27 @@ def _finite(stats: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _table(results: Mapping[str, Mapping[str, Any]], part: str) -> DataFrame:
+def _table(results: Sequence[tuple[str, Mapping[str, Any]]], part: str) -> DataFrame:
     """One table of the texts, or of their parts, with the columns of every class named by it:
     a value of a dictionary statistic a text or a part lacks is 0 across all of them, and the
     positions of the parts of a text come from any class that counted it"""
-    from pandas import DataFrame, MultiIndex, concat
+    from pandas import DataFrame, Index, MultiIndex, concat
 
     from .stats import _parts_dataframe, _stats_table
 
-    names = list(dict.fromkeys(name for found in results.values() for name in found))
+    # The texts are numbered until the end, so that a file given twice has its rows
+    names = list(dict.fromkeys(name for _, found in results for name in found))
     columns: list[DataFrame] = []
-    bounds: dict[tuple[str, int], tuple[int, int]] = {}
+    bounds: dict[tuple[int, int], tuple[int, int]] = {}
     for name in names:
-        found = {source: value[name] for source, value in results.items() if name in value}
+        found = {number: value[name] for number, (_, value) in enumerate(results) if name in value}
         if all(isinstance(value, tuple) for value in found.values()):
             frame = _stats_table(list(found.values()), list(found))
             frame.index.name = "source"
         else:
             keyed = [
-                ((source, number), *counted)
-                for source, value in found.items()
+                ((text, number), *counted)
+                for text, value in found.items()
                 for number, counted in enumerate(value)
             ]
             for key, start, end, _ in keyed:
@@ -802,7 +812,7 @@ def _table(results: Mapping[str, Mapping[str, Any]], part: str) -> DataFrame:
             frame = _parts_dataframe(keyed, ("source", part)).drop(columns=["start", "end"])
         columns.append(frame.add_prefix(f"{name}."))
     if bounds:
-        keys = sorted(bounds, key=lambda key: (list(results).index(key[0]), key[1]))
+        keys = sorted(bounds)
         columns.insert(
             0,
             DataFrame(
@@ -811,4 +821,14 @@ def _table(results: Mapping[str, Mapping[str, Any]], part: str) -> DataFrame:
                 columns=["start", "end"],
             ),
         )
-    return concat(columns, axis=1) if columns else DataFrame()
+    # In the order given: a text a class could not count comes later in the frames
+    table = concat(columns, axis=1).sort_index()
+    sources = [source for source, _ in results]
+    table.index = (
+        MultiIndex.from_tuples(
+            [(sources[number], index) for number, index in table.index], names=table.index.names
+        )
+        if isinstance(table.index, MultiIndex)
+        else Index([sources[number] for number in table.index], name="source")
+    )
+    return table

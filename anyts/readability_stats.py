@@ -678,6 +678,15 @@ def _check_levels(
     return stages
 
 
+def _check_counts(messages: Mapping[str, str] | None, **counts: int) -> None:
+    """Checking that the counts of a formula are integers, not negative, by their parameters"""
+    messages = _messages(messages)
+    for what, count in counts.items():
+        check_integer(count, what, message=messages["integer_param"])
+        if count < 0:
+            raise ParameterError(messages["negative_param"].format(param=what))
+
+
 def calc_flesch_reading_ease(
     n_syllables: int,
     n_words: int,
@@ -686,6 +695,7 @@ def calc_flesch_reading_ease(
     a: float = 1.015,
     b: float = 84.6,
     c: float = 206.835,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing the Flesch reading ease
@@ -707,10 +717,15 @@ def calc_flesch_reading_ease(
         a (float): Coefficient a, at the mean sentence length
         b (float): Coefficient b, at the mean word length
         c (float): Coefficient c, the constant
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan without words or sentences
+
+    Raises:
+        ParameterError: If a count is not an integer or is negative
     """
+    _check_counts(messages, n_syllables=n_syllables, n_words=n_words, n_sents=n_sents)
     return (
         c
         - safe_divide(a * n_words, n_sents, default=nan)
@@ -726,6 +741,7 @@ def calc_flesch_kincaid_grade(
     a: float = 0.39,
     b: float = 11.8,
     c: float = 15.59,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing the Flesch-Kincaid grade
@@ -748,10 +764,15 @@ def calc_flesch_kincaid_grade(
         a (float): Coefficient a, at the mean sentence length
         b (float): Coefficient b, at the mean word length
         c (float): Coefficient c, the constant
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the grade, nan without words or sentences
+
+    Raises:
+        ParameterError: If a count is not an integer or is negative
     """
+    _check_counts(messages, n_syllables=n_syllables, n_words=n_words, n_sents=n_sents)
     return (
         safe_divide(a * n_words, n_sents, default=nan)
         + safe_divide(b * n_syllables, n_words, default=nan)
@@ -767,6 +788,7 @@ def calc_coleman_liau_index(
     a: float = 0.0588,
     b: float = 0.296,
     c: float = 15.8,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing the Coleman-Liau index
@@ -788,10 +810,15 @@ def calc_coleman_liau_index(
         a (float): Coefficient a, at the letters per 100 words
         b (float): Coefficient b, at the sentences per 100 words
         c (float): Coefficient c, the constant
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan without words
+
+    Raises:
+        ParameterError: If a count is not an integer or is negative
     """
+    _check_counts(messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents)
     return (
         safe_divide(a * n_letters, n_words, default=nan) * 100
         - safe_divide(b * n_sents, n_words, default=nan) * 100
@@ -807,6 +834,7 @@ def calc_automated_readability_index(
     a: float = 4.71,
     b: float = 0.5,
     c: float = 21.43,
+    messages: Mapping[str, str] | None = None,
 ) -> float:
     """
     Computing the automated readability index
@@ -828,10 +856,15 @@ def calc_automated_readability_index(
         a (float): Coefficient a, at the letters per word
         b (float): Coefficient b, at the mean sentence length
         c (float): Coefficient c, the constant
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan without words or sentences
+
+    Raises:
+        ParameterError: If a count is not an integer or is negative
     """
+    _check_counts(messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents)
     return (
         safe_divide(a * n_letters, n_words, default=nan)
         + safe_divide(b * n_words, n_sents, default=nan)
@@ -874,17 +907,20 @@ def calc_smog_index(
         float: Value of the index, nan without sentences
 
     Raises:
-        ParameterError: If a number of words or sentences is not an integer or is negative
+        ParameterError: If a count is not an integer or is negative
     """
-    messages = _messages(messages)
-    for count, what in ((n_complex, "n_complex"), (n_sents, "n_sents")):
-        check_integer(count, what, message=messages["integer_param"])
-        if count < 0:
-            raise ParameterError(messages["negative_param"].format(param=what))
+    _check_counts(messages, n_complex=n_complex, n_sents=n_sents)
     return a * sqrt(safe_divide(b * n_complex, n_sents, default=nan)) + c
 
 
-def calc_gunning_fog_index(n_complex: int, n_words: int, n_sents: int, *, a: float = 0.4) -> float:
+def calc_gunning_fog_index(
+    n_complex: int,
+    n_words: int,
+    n_sents: int,
+    *,
+    a: float = 0.4,
+    messages: Mapping[str, str] | None = None,
+) -> float:
     """
     Computing the Gunning fog index
 
@@ -902,17 +938,24 @@ def calc_gunning_fog_index(n_complex: int, n_words: int, n_sents: int, *, a: flo
         n_words (int): Number of words
         n_sents (int): Number of sentences
         a (float): Coefficient a
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan without words or sentences
+
+    Raises:
+        ParameterError: If a count is not an integer or is negative
     """
+    _check_counts(messages, n_complex=n_complex, n_words=n_words, n_sents=n_sents)
     return a * (
         safe_divide(n_words, n_sents, default=nan)
         + safe_divide(100 * n_complex, n_words, default=nan)
     )
 
 
-def calc_lix(n_long_words: int, n_words: int, n_sents: int) -> float:
+def calc_lix(
+    n_long_words: int, n_words: int, n_sents: int, *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the LIX readability index
 
@@ -930,16 +973,23 @@ def calc_lix(n_long_words: int, n_words: int, n_sents: int) -> float:
         n_long_words (int): Number of long words
         n_words (int): Number of words
         n_sents (int): Number of sentences
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan without words or sentences
+
+    Raises:
+        ParameterError: If a count is not an integer or is negative
     """
+    _check_counts(messages, n_long_words=n_long_words, n_words=n_words, n_sents=n_sents)
     return safe_divide(n_words, n_sents, default=nan) + safe_divide(
         100 * n_long_words, n_words, default=nan
     )
 
 
-def calc_rix(n_long_words: int, n_sents: int) -> float:
+def calc_rix(
+    n_long_words: int, n_sents: int, *, messages: Mapping[str, str] | None = None
+) -> float:
     """
     Computing the RIX readability index
 
@@ -956,10 +1006,15 @@ def calc_rix(n_long_words: int, n_sents: int) -> float:
     Arguments:
         n_long_words (int): Number of long words
         n_sents (int): Number of sentences
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
 
     Returns:
         float: Value of the index, nan without sentences
+
+    Raises:
+        ParameterError: If a count is not an integer or is negative
     """
+    _check_counts(messages, n_long_words=n_long_words, n_sents=n_sents)
     return safe_divide(n_long_words, n_sents, default=nan)
 
 

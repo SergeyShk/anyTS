@@ -64,18 +64,37 @@ def finite(stats):
     }
 
 
+def by_source(out):
+    return {record["source"]: record["stats"] for record in json.loads(out)}
+
+
 def test_json_is_the_flat_statistics(capsys, files):
-    """JSON gives get_stats(flat=True) of every class by text, nan as null"""
+    """JSON gives a record per text with get_stats(flat=True) of every class, nan as null"""
     code, out, err = run(capsys, "-s", "basic,diversity,style", "-f", "json", *files)
     assert (code, err) == (0, "")
     data = json.loads(out)
-    assert list(data) == list(files)
+    assert [(record["source"], list(record)) for record in data] == [
+        (source, ["source", "stats"]) for source in files
+    ]
     document = to_document(FIRST)
-    assert data[files[0]]["basic"] == Vowels(document).get_stats(flat=True)
-    assert data[files[0]]["diversity"] == finite(
+    stats = data[0]["stats"]
+    assert stats["basic"] == Vowels(document).get_stats(flat=True)
+    assert stats["diversity"] == finite(
         DiversityStats(document_words(document)).get_stats(flat=True)
     )
-    assert data[files[0]]["style"] == finite(StyleStats(document).get_stats(flat=True))
+    assert stats["style"] == finite(StyleStats(document).get_stats(flat=True))
+
+
+def test_a_file_given_twice(capsys, files):
+    """Every text given has its record and its row, a repeated --stats adds its classes"""
+    code, out, _ = run(capsys, "-s", "basic", "-s", "style,basic", "-f", "json", *files, files[0])
+    assert code == 0
+    data = json.loads(out)
+    assert [record["source"] for record in data] == [*files, files[0]]
+    assert data[2] == data[0] and list(data[0]["stats"]) == ["basic", "style"]
+    _, out, _ = run(capsys, "-s", "basic", "-p", "sentences", "-f", "csv", files[1], files[1])
+    table = pd.read_csv(StringIO(out), index_col=["source", "sentence"])
+    assert table.index.tolist() == [(files[1], 0), (files[1], 0)]
 
 
 def stdin(text, encoding="utf-8"):
@@ -86,14 +105,14 @@ def test_standard_input(capsys, monkeypatch):
     monkeypatch.setattr(sys, "stdin", stdin(SECOND))
     code, out, _ = run(capsys, "-s", "basic", "-f", "json")
     assert code == 0
-    assert json.loads(out)["-"]["basic"]["n_words"] == 4
+    assert by_source(out)["-"]["basic"]["n_words"] == 4
     monkeypatch.setattr(sys, "stdin", stdin(SECOND))
     code, out, _ = run(capsys, "-s", "basic", "-f", "json", "-")
-    assert json.loads(out)["-"]["basic"]["n_words"] == 4
+    assert by_source(out)["-"]["basic"]["n_words"] == 4
     # The encoding of the option, not that of the locale
     monkeypatch.setattr(sys, "stdin", stdin("Кот спит у окна.", "cp1251"))
     code, out, _ = run(capsys, "-s", "basic", "-f", "json", "-e", "cp1251")
-    assert json.loads(out)["-"]["basic"]["n_letters"] == 12
+    assert by_source(out)["-"]["basic"]["n_letters"] == 12
 
 
 def test_csv_of_several_texts(capsys, files):
@@ -116,7 +135,7 @@ def test_parts(capsys, files):
     assert table.loc[(files[0], 1), ["start", "end", "basic.n_words"]].tolist() == [16, 35, 4]
     assert table.loc[(files[1], 0), "basic.c_letters_1"] == 0
     code, out, _ = run(capsys, "-s", "basic", "-p", "paragraphs", "-f", "json", files[0])
-    records = json.loads(out)[files[0]]["basic"]
+    records = by_source(out)[files[0]]["basic"]
     assert [(record["paragraph"], record["n_sents"]) for record in records] == [(0, 2), (1, 1)]
 
 
@@ -139,7 +158,7 @@ def test_output_file_and_encoding(capsys, tmp_path):
         capsys, "-s", "basic", "-f", "json", "-e", "cp1251", "-o", str(output), str(source)
     )
     assert (code, out) == (0, "")
-    assert json.loads(output.read_text(encoding="cp1251"))[str(source)]["basic"]["n_words"] == 2
+    assert by_source(output.read_text(encoding="cp1251"))[str(source)]["basic"]["n_words"] == 2
 
 
 def test_a_text_that_fails(capsys, files, tmp_path):
@@ -148,7 +167,9 @@ def test_a_text_that_fails(capsys, files, tmp_path):
     missing = str(tmp_path / "missing.txt")
     code, out, err = run(capsys, "-s", "basic,syntax", "-f", "json", files[1], missing)
     assert code == 1
-    assert json.loads(out) == {files[1]: {"basic": Vowels(SECOND).get_stats(flat=True)}}
+    assert json.loads(out) == [
+        {"source": files[1], "stats": {"basic": Vowels(SECOND).get_stats(flat=True)}}
+    ]
     assert err.splitlines()[0].startswith(f"proto: {files[1]}, syntax: ")
     assert err.splitlines()[1].startswith(f"proto: {missing}: ")
 
@@ -261,7 +282,7 @@ class Library(Command):
 def test_diversity_of_a_library(capsys, files):
     """A DiversityStats with its own constructor gets the document, the core one its words"""
     assert Library().run(["stats", "-s", "diversity", "-f", "json", files[0]]) == 0
-    data = json.loads(capsys.readouterr().out)
+    data = by_source(capsys.readouterr().out)
     assert (
         data[files[0]]["diversity"]["ttr"]
         == DiversityStats(document_words(to_document(FIRST))).ttr
@@ -277,11 +298,16 @@ def test_a_statistic_that_fails_when_read(capsys, tmp_path):
     code = Library().run(["stats", "-s", "basic,lazy", "-f", "json", str(plain), str(wordy)])
     out, err = capsys.readouterr()
     assert code == 1
-    data = json.loads(out)
+    data = by_source(out)
     assert set(data[str(plain)]) == {"basic"} and set(data[str(wordy)]) == {"basic", "lazy"}
     assert err == f"library: {plain}, lazy: No long words\n"
+    # The rows of CSV keep the order given, the text the first class could not count included
+    argv = ["stats", "-s", "lazy,basic", "-f", "csv", str(wordy), str(plain), str(wordy)]
+    assert Library().run(argv) == 1
+    table = pd.read_csv(StringIO(capsys.readouterr().out), index_col="source")
+    assert list(table.index) == [str(wordy), str(plain), str(wordy)]
     code = Library().run(["stats", "-s", "lazy", "-p", "sentences", "-f", "json", str(wordy)])
-    records = json.loads(capsys.readouterr().out)[str(wordy)]["lazy"]
+    records = by_source(capsys.readouterr().out)[str(wordy)]["lazy"]
     assert code == 0
     assert [record["longest"] for record in records] == [2, None]
 
@@ -301,7 +327,7 @@ def test_parts_without_stats(capsys, files):
     code, out, err = run(capsys, "-p", "sentences", "-f", "json", files[1])
     # SyntaxStats needs a parse the core does not make, DiversityStats counts no sentences
     assert code == 1 and err.startswith(f"proto: {files[1]}, syntax: ")
-    assert set(json.loads(out)[files[1]]) == {"basic", "style"}
+    assert set(by_source(out)[files[1]]) == {"basic", "style"}
 
     class Diverse(Command):
         prog = "diverse"
@@ -313,7 +339,7 @@ def test_parts_without_stats(capsys, files):
 
 def test_lines(capsys, files):
     code, out, _ = run(capsys, "-s", "basic", "-p", "lines", "-f", "json", files[0])
-    records = json.loads(out)[files[0]]["basic"]
+    records = by_source(out)[files[0]]["basic"]
     assert code == 0
     assert [(record["line"], record["n_sents"]) for record in records] == [(0, 2), (1, 1)]
     assert all(isinstance(record["n_words"], int) for record in records)
@@ -363,7 +389,7 @@ def test_no_standard_error(monkeypatch, files, tmp_path):
     output = tmp_path / "out.json"
     argv = ["stats", "-s", "basic", "-f", "json", "-o", str(output), "nope.txt", files[1]]
     assert Prototype().run(argv) == 1
-    assert list(json.loads(output.read_text(encoding="utf-8"))) == [files[1]]
+    assert list(by_source(output.read_text(encoding="utf-8"))) == [files[1]]
     assert Prototype().run(["stats", "-s", "lexical"]) == 2
 
 
@@ -398,8 +424,8 @@ def test_standard_input_reads_as_a_file(capsys, monkeypatch, tmp_path):
     _, from_file, _ = run(capsys, "-s", "basic", "-p", "paragraphs", "-f", "json", str(source))
     monkeypatch.setattr(sys, "stdin", TextIOWrapper(BytesIO(data)))
     _, from_stdin, _ = run(capsys, "-s", "basic", "-p", "paragraphs", "-f", "json")
-    assert json.loads(from_file)[str(source)] == json.loads(from_stdin)["-"]
-    assert json.loads(from_file)[str(source)]["basic"][0]["start"] == 0
+    assert by_source(from_file)[str(source)] == by_source(from_stdin)["-"]
+    assert by_source(from_file)[str(source)]["basic"][0]["start"] == 0
 
 
 class Filtered(Report):
@@ -425,9 +451,9 @@ def test_compute_counts_the_text_its_parts_and_the_report(capsys, tmp_path):
     source.write_text("In 2024 we had 15 cats. And 3 dogs.", encoding="utf-8")
     command = FilteredCommand()
     assert command.run(["stats", "-s", "basic", "-f", "json", str(source)]) == 0
-    whole = json.loads(capsys.readouterr().out)[str(source)]["basic"]["n_words"]
+    whole = by_source(capsys.readouterr().out)[str(source)]["basic"]["n_words"]
     assert command.run(["stats", "-s", "basic", "-p", "sentences", "-f", "json", str(source)]) == 0
-    parts = json.loads(capsys.readouterr().out)[str(source)]["basic"]
+    parts = by_source(capsys.readouterr().out)[str(source)]["basic"]
     assert whole == sum(record["n_words"] for record in parts) == 6
     assert command.run(["report", "-s", "basic", str(source)]) == 0
     page = capsys.readouterr().out
@@ -461,11 +487,11 @@ def test_default_stats(capsys, files):
     them that count the parts, and the report has them"""
     command = Defaults()
     assert command.run(["stats", "-f", "json", files[1]]) == 0
-    assert list(json.loads(capsys.readouterr().out)[files[1]]) == ["basic", "diversity"]
+    assert list(by_source(capsys.readouterr().out)[files[1]]) == ["basic", "diversity"]
     assert command.run(["stats", "-p", "sentences", "-f", "json", files[1]]) == 0
-    assert list(json.loads(capsys.readouterr().out)[files[1]]) == ["basic"]
+    assert list(by_source(capsys.readouterr().out)[files[1]]) == ["basic"]
     assert command.run(["stats", "-s", "style", "-f", "json", files[1]]) == 0
-    assert list(json.loads(capsys.readouterr().out)[files[1]]) == ["style"]
+    assert list(by_source(capsys.readouterr().out)[files[1]]) == ["style"]
     assert command.run(["report", files[1]]) == 0
     assert command.names == ["basic", "diversity"]
     capsys.readouterr()
@@ -557,7 +583,7 @@ class Options(Prototype):
 def test_options_and_commands_of_a_library(capsys, files):
     command = Options()
     assert command.run(["stats", "-s", "basic", "-f", "json", "--upper", files[1]]) == 0
-    assert json.loads(capsys.readouterr().out)[files[1]]["basic"]["n_words"] == 4
+    assert by_source(capsys.readouterr().out)[files[1]]["basic"]["n_words"] == 4
     assert command.run(["names"]) == 0
     assert capsys.readouterr().out == "basic, diversity, style, syntax\n"
 
@@ -720,7 +746,7 @@ def test_a_failed_command_leaves_no_new_output(capsys, tmp_path, fmt):
 def test_the_output_that_is_the_input(capsys, files):
     """The output named as the text gets the statistics of the text, read before"""
     assert run(capsys, "-s", "basic", "-f", "json", "-o", files[1], files[1])[0] == 0
-    found = json.loads(Path(files[1]).read_text(encoding="utf-8"))
+    found = by_source(Path(files[1]).read_text(encoding="utf-8"))
     assert found[files[1]]["basic"]["n_words"] == 4
 
 
@@ -750,7 +776,7 @@ def test_parts_of_a_class_that_cannot_parse_them(capsys, monkeypatch, files):
     code, out, err = run(capsys, "-s", "basic,style", "-p", "sentences", "-f", "json", files[0])
     assert code == 1
     assert "No parts here" in err
-    assert list(json.loads(out)[files[0]]) == ["style"]
+    assert list(by_source(out)[files[0]]) == ["style"]
 
 
 def test_report_checks_its_output_before_the_text(capsys, monkeypatch, files):

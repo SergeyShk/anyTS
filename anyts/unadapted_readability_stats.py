@@ -15,6 +15,7 @@ from .exceptions import ParameterError
 from .readability_stats import (
     _basic_parse,
     _check_class_attributes,
+    _check_counts,
     _read_basic_stats,
     _word_letters,
 )
@@ -259,15 +260,6 @@ def _short_words(bs: BasicStats) -> int:
     """Words of at most one syllable: a word without vowels (a preposition of one consonant)
     counts as monosyllabic"""
     return bs.n_words - bs.count_words_by_syllables(2)
-
-
-def _check_counts(messages: Mapping[str, str] | None, **counts: int) -> None:
-    """Checking that the counts of a formula are integers, not negative, by their parameters"""
-    messages = _messages(messages)
-    for what, count in counts.items():
-        check_integer(count, what, message=messages["integer_param"])
-        if count < 0:
-            raise ParameterError(messages["negative_param"].format(param=what))
 
 
 def calc_linsear_write(
