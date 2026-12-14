@@ -106,9 +106,9 @@ jobs:
       matrix:
         include:
           - library: ruTS
-            pending: true
+            pending: false
           - library: esTS
-            pending: true
+            pending: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7

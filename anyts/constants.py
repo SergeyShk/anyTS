@@ -569,9 +569,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
 )
 
 # Keys of MESSAGES the core no longer reads: the messages of a library may still hold them
-RETIRED_MESSAGES = frozenset(
-    ("hook_syllables", "removed_attribute", "removed_attribute_either", "rng_type")
-)
+RETIRED_MESSAGES: frozenset[str] = frozenset()
 
 # Plot labels by the name of the visualizer; those with fields in braces are format
 # strings, and a language library passes its own over these

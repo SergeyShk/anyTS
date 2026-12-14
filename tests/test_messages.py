@@ -1167,11 +1167,10 @@ def test_own_messages(key, error, call):
 def test_retired_keys_are_accepted():
     """The messages of a library made for an older core may hold the keys the core no longer
     reads, while another unknown key still fails"""
-    old = {**MESSAGES, **dict.fromkeys(RETIRED_MESSAGES, "Old")}
-    check_messages(old)
-    assert type("Old", (Stats,), {"messages": old}).messages is old
+    old = {**MESSAGES, "gone": "Old"}
+    check_messages(old, retired={"gone"})
     with pytest.raises(ParameterError, match=r"^Unknown messages: \['missing'\]"):
-        check_messages({**old, "missing": "Missing"})
+        check_messages({**old, "missing": "Missing"}, retired={"gone"})
     assert not RETIRED_MESSAGES & set(MESSAGES)
 
 
