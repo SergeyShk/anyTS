@@ -88,8 +88,7 @@ class SyntaxStats(Stats):
         sentence (the longest dependency, the depth, the nodes per leaf) are
         averaged over the sentences, the constructions are given per sentence.
         A language library subclasses the class and sets its hooks; the
-        defaults read Universal Dependencies and the relations it shares with
-        ClearNLP. The subclass adds the statistics of its own constructions
+        defaults read Universal Dependencies. The subclass adds the statistics of its own constructions
         from sents. The units of L2SCA, the prepositional chains and the
         similarity of sentences are computed from sents on first use.
         get_stats, to_dataframe, print_stats and describe come from Stats
@@ -1462,8 +1461,8 @@ def calc_coordination_chains(
 
     Description:
         A chain is a group of words linked by conj or a subtype of it,
-        whichever word each conjunct hangs on (the first one in Universal Dependencies, the
-        previous one in ClearNLP); a nested coordination (A and B, or C) and an
+        whichever word each conjunct hangs on (the first one, as Universal Dependencies
+        attaches it, or the previous one); a nested coordination (A and B, or C) and an
         enumeration split between several heads are one chain. Its length is
         the number of its words
 
@@ -2286,9 +2285,8 @@ def is_passive(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> 
     Checking whether a word is a passive verb form
 
     Description:
-        A verb with Voice=Pass or with a dependent of PASSIVE_DEPS: nsubj:pass,
-        csubj:pass, aux:pass of Universal Dependencies and nsubjpass,
-        csubjpass, auxpass of ClearNLP
+        A verb with Voice=Pass or with a dependent of PASSIVE_DEPS, such as
+        nsubj:pass, csubj:pass and aux:pass
 
     Arguments:
         word (TreeWord): Word of the tree
@@ -2316,8 +2314,7 @@ def has_agent(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> b
     Checking whether a word has an agent
 
     Description:
-        A dependent of AGENT_DEPS: obl:agent of Universal Dependencies and
-        agent of ClearNLP
+        A dependent of AGENT_DEPS, such as obl:agent
 
     Arguments:
         word (TreeWord): Word of the tree
