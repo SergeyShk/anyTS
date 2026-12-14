@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -614,6 +614,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../authors/" class="md-nav__link">
         
   
@@ -1023,7 +1051,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#flesch_reading_easy" class="md-nav__link">
+  <a href="#flesch_reading_ease" class="md-nav__link">
     <span class="md-ellipsis">
       
         Flesch reading ease
@@ -2350,7 +2378,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#flesch_reading_easy" class="md-nav__link">
+  <a href="#flesch_reading_ease" class="md-nav__link">
     <span class="md-ellipsis">
       
         Flesch reading ease
@@ -2557,7 +2585,7 @@
 
 
 <h1 id="readability-metrics">Readability metrics<a class="headerlink" href="#readability-metrics" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">ReadabilityStats</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">sents_extractor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">words_extractor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">preset</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">filter_nums</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">ReadabilityStats</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">sents_extractor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">words_extractor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">preset</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">filter_nums</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:ReadabilityStats] -->
 <p>The <a href="https://en.wikipedia.org/wiki/Readability">readability</a> metrics of a text from its basic statistics: the mean sentence length in words, the mean word length in syllables or letters, the share of polysyllabic and of long words and the variability of word length. The data source is a text, a <code>Document</code> of <a href="https://github.com/SergeyShk/anySeg">anySeg</a> or ready basic statistics, which are reused as they are; the extractors are passed on to the basic statistics of the other sources. The formulas count only the letters of the counted words, so a word extractor that drops words does not lengthen the mean word.</p>
@@ -2659,7 +2687,7 @@ Reading time (min)          |   0.04
 <p>The coefficients of the formulas are parameters of their functions, and a preset gives them by formula. The core defaults are the original English formulas: the preset <code>original</code> of <code>anyts.constants.READABILITY_PRESETS</code>, the grade formulas Flesch-Kincaid, Coleman-Liau, ARI, SMOG and Gunning fog, polysyllabic words of three syllables and long words of seven letters, the school stages of the United States, the scales of the reading ease, LIX and RIX, the years of schooling of the reading ease of <code>text_standard</code> of textstat (<code>READING_EASE_GRADES</code>, 13 below 30), and the reading speed of 238 words per minute with the norm <code>adult</code> - 183 words per minute aloud and 238 silently (Brysbaert, 2019).</p>
 <h2 id="metrics">Metrics<a class="headerlink" href="#metrics" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:ReadabilityStats-metrics] -->
-<p>A formula is computed by the function of its card on the counts of <code>bs</code>, with its coefficients in <code>coefficients</code>; a formula of counts gives <code>nan</code> when the number of words or of sentences it divides by is zero.</p>
+<p>A formula is computed by the function of its card on the counts of <code>bs</code>, with its coefficients in <code>coefficients</code>; a formula of counts gives <code>nan</code> when the number of words or of sentences it divides by is zero, and a count that is not an integer or is negative raises <code>ParameterError</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2671,7 +2699,7 @@ Reading time (min)          |   0.04
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><a href="#flesch_reading_easy"><code>flesch_reading_easy</code></a></td>
+<td style="text-align: left;"><a href="#flesch_reading_ease"><code>flesch_reading_ease</code></a></td>
 <td style="text-align: left;">Ease of reading by the sentence length and the syllables per word</td>
 <td style="text-align: left;">Nominally 0-100, above 100 for the simplest texts and below 0 for the hardest</td>
 <td style="text-align: left;">An easier text</td>
@@ -2741,16 +2769,16 @@ Reading time (min)          |   0.04
 <!-- --8<-- [end:ReadabilityStats-metrics] -->
 
 <div class="metric-card">
-<h3 id="flesch_reading_easy">Flesch reading ease<a class="headerlink" href="#flesch_reading_easy" title="Permanent link">&para;</a></h3>
-<p class="metric-meta"><code>flesch_reading_easy</code> · Flesch, 1948</p>
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_flesch_reading_easy</span><span class="p">(</span><span class="n">n_syllables</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">1.015</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">84.6</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">206.835</span><span class="p">)</span>
+<h3 id="flesch_reading_ease">Flesch reading ease<a class="headerlink" href="#flesch_reading_ease" title="Permanent link">&para;</a></h3>
+<p class="metric-meta"><code>flesch_reading_ease</code> · Flesch, 1948</p>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_flesch_reading_ease</span><span class="p">(</span><span class="n">n_syllables</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">1.015</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">84.6</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">206.835</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<!-- --8<-- [start:calc_flesch_reading_easy] -->
+<!-- --8<-- [start:calc_flesch_reading_ease] -->
 <p>The ease of reading a text by the mean sentence length in words and the mean word length in syllables.</p>
 <div class="arithmatex">\[
 c - a \cdot \frac{\textrm{Number of words}}{\textrm{Number of sentences}} - b \cdot \frac{\textrm{Number of syllables}}{\textrm{Number of words}}
 \]</div>
-<!-- --8<-- [end:calc_flesch_reading_easy] -->
+<!-- --8<-- [end:calc_flesch_reading_ease] -->
 <table>
 <thead>
 <tr>
@@ -2797,13 +2825,19 @@ c - a \cdot \frac{\textrm{Number of words}}{\textrm{Number of sentences}} - b \c
 <td style="text-align: left;"><code>206.835</code></td>
 <td style="text-align: left;">Coefficient c, the constant</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 </div>
 <div class="metric-card">
 <h3 id="flesch_kincaid_grade">Flesch-Kincaid grade<a class="headerlink" href="#flesch_kincaid_grade" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>flesch_kincaid_grade</code> · Kincaid et al., 1975</p>
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_flesch_kincaid_grade</span><span class="p">(</span><span class="n">n_syllables</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">0.39</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">11.8</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">15.59</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_flesch_kincaid_grade</span><span class="p">(</span><span class="n">n_syllables</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">0.39</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">11.8</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">15.59</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:calc_flesch_kincaid_grade] -->
 <p>The years of schooling needed to read the text, by the mean sentence length in words and the mean word length in syllables.</p>
@@ -2857,13 +2891,19 @@ a \cdot \frac{\textrm{Number of words}}{\textrm{Number of sentences}} + b \cdot 
 <td style="text-align: left;"><code>15.59</code></td>
 <td style="text-align: left;">Coefficient c, the constant</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 </div>
 <div class="metric-card">
 <h3 id="coleman_liau_index">Coleman-Liau index<a class="headerlink" href="#coleman_liau_index" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>coleman_liau_index</code> · Coleman and Liau, 1975</p>
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_coleman_liau_index</span><span class="p">(</span><span class="n">n_letters</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">0.0588</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.296</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">15.8</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_coleman_liau_index</span><span class="p">(</span><span class="n">n_letters</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">0.0588</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.296</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">15.8</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:calc_coleman_liau_index] -->
 <p>The years of schooling needed to read the text, by the letters and the sentences per 100 words.</p>
@@ -2917,13 +2957,19 @@ a \cdot \frac{100 \cdot \textrm{Number of letters}}{\textrm{Number of words}} - 
 <td style="text-align: left;"><code>15.8</code></td>
 <td style="text-align: left;">Coefficient c, the constant</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 </div>
 <div class="metric-card">
 <h3 id="automated_readability_index">Automated readability index (ARI)<a class="headerlink" href="#automated_readability_index" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>automated_readability_index</code> · Smith and Senter, 1967</p>
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_automated_readability_index</span><span class="p">(</span><span class="n">n_letters</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">4.71</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">21.43</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_automated_readability_index</span><span class="p">(</span><span class="n">n_letters</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">4.71</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">21.43</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:calc_automated_readability_index] -->
 <p>The years of schooling needed to read the text, by the letters per word and the words per sentence.</p>
@@ -2977,20 +3023,25 @@ a \cdot \frac{\textrm{Number of letters}}{\textrm{Number of words}} + b \cdot \f
 <td style="text-align: left;"><code>21.43</code></td>
 <td style="text-align: left;">Coefficient c, the constant</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 </div>
 <div class="metric-card">
 <h3 id="smog_index">SMOG index<a class="headerlink" href="#smog_index" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>smog_index</code> · McLaughlin, 1969</p>
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_smog_index</span><span class="p">(</span><span class="n">n_complex</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">1.043</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">3.1291</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_smog_index</span><span class="p">(</span><span class="n">n_complex</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">1.043</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">3.1291</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:calc_smog_index] -->
 <p>The years of schooling needed to read the text, by the polysyllabic words per sentence. In the original formula the polysyllabic words have three or more syllables and <code>b</code> brings their number to a sample of 30 sentences.</p>
 <div class="arithmatex">\[
 a \cdot \sqrt{b \cdot \frac{\textrm{Number of polysyllabic words}}{\textrm{Number of sentences}}} + c
 \]</div>
-<p>A number of words or sentences that is not a non-negative integer raises <code>ParameterError</code>.</p>
 <!-- --8<-- [end:calc_smog_index] -->
 <table>
 <thead>
@@ -3032,13 +3083,19 @@ a \cdot \sqrt{b \cdot \frac{\textrm{Number of polysyllabic words}}{\textrm{Numbe
 <td style="text-align: left;"><code>3.1291</code></td>
 <td style="text-align: left;">Coefficient c, the constant</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 </div>
 <div class="metric-card">
 <h3 id="gunning_fog_index">Gunning fog index<a class="headerlink" href="#gunning_fog_index" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>gunning_fog_index</code> · Gunning, 1952</p>
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_gunning_fog_index</span><span class="p">(</span><span class="n">n_complex</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">0.4</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_gunning_fog_index</span><span class="p">(</span><span class="n">n_complex</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:calc_gunning_fog_index] -->
 <p>The years of schooling needed to read the text, by the mean sentence length and the percentage of complex words, in the original formula the words of three or more syllables.</p>
@@ -3080,6 +3137,12 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <td style="text-align: left;"><code>0.4</code></td>
 <td style="text-align: left;">Coefficient a</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -3087,7 +3150,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <h3 id="lix">LIX readability index<a class="headerlink" href="#lix" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>lix</code> · Björnsson, 1968</p>
 <!-- --8<-- [start:calc_lix] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_lix</span><span class="p">(</span><span class="n">n_long_words</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_lix</span><span class="p">(</span><span class="n">n_long_words</span><span class="p">,</span> <span class="n">n_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The mean sentence length plus the percentage of long words, the words of more than six letters; there are no coefficients to fit. The values read as text types:</p>
 <table>
@@ -3151,6 +3214,12 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Number of sentences</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <!-- --8<-- [end:calc_lix] -->
@@ -3159,7 +3228,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <h3 id="rix">RIX readability index<a class="headerlink" href="#rix" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>rix</code> · Anderson, 1983</p>
 <!-- --8<-- [start:calc_rix] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_rix</span><span class="p">(</span><span class="n">n_long_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_rix</span><span class="p">(</span><span class="n">n_long_words</span><span class="p">,</span> <span class="n">n_sents</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The long words, of more than six letters, per sentence; there are no coefficients to fit. The values read as grades:</p>
 <table>
@@ -3249,6 +3318,12 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Number of sentences</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <!-- --8<-- [end:calc_rix] -->
@@ -3257,7 +3332,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <h3 id="mu_index">Legibilidad µ<a class="headerlink" href="#mu_index" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>mu_index</code> · Muñoz Baquedano and Muñoz Urra, 2006</p>
 <!-- --8<-- [start:calc_mu_index] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_mu_index</span><span class="p">(</span><span class="n">c_letters</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_mu_index</span><span class="p">(</span><span class="n">c_letters</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The mean number of letters per word divided by its sample variance, times 100; there are no coefficients to fit. Words without letters (numbers) are left out; with fewer than two words or without variability the index is undefined (<code>nan</code>).</p>
 <div class="arithmatex">\[
@@ -3280,6 +3355,12 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Distribution of words by number of letters</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>A <code>c_letters</code> that is not a mapping raises <code>SourceTypeError</code>.</p>
@@ -3292,7 +3373,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <p>The <code>consensus_grade</code> attribute is the median of the values of the grade formulas (<code>grade_stats</code>) rounded half up, together with the reading ease in years of schooling (<code>reading_ease_to_grade</code>), not rounded. A library aligns the bounds of <code>reading_ease_grades</code>, and of each scale of <code>preset_reading_ease_grades</code>, with its scale of the reading ease, so that the consensus grade and <code>describe</code> read the value alike.</p>
 <!-- --8<-- [end:ReadabilityStats-consensus] -->
 <!-- --8<-- [start:calc_consensus_grade] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_consensus_grade</span><span class="p">(</span><span class="n">grades</span><span class="p">,</span> <span class="n">flesch_reading_easy</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">to_grade</span><span class="o">=</span><span class="n">flesch_reading_easy_to_grade</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_consensus_grade</span><span class="p">(</span><span class="n">grades</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">flesch_reading_ease</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">to_grade</span><span class="o">=</span><span class="n">flesch_reading_ease_to_grade</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The median of the values of the grade formulas rounded half up, together with the reading ease in years of schooling by <code>to_grade</code>, not rounded - so a band of 8.5 votes for 8.5.</p>
 <div class="arithmatex">\[
@@ -3315,7 +3396,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <td style="text-align: left;">Values of the grade formulas</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>flesch_reading_easy</code></td>
+<td style="text-align: left;"><code>flesch_reading_ease</code></td>
 <td style="text-align: left;"><code>float</code></td>
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Value of the reading ease</td>
@@ -3323,18 +3404,24 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <tr>
 <td style="text-align: left;"><code>to_grade</code></td>
 <td style="text-align: left;"><code>Callable</code></td>
-<td style="text-align: left;"><code>flesch_reading_easy_to_grade</code></td>
+<td style="text-align: left;"><code>flesch_reading_ease_to_grade</code></td>
 <td style="text-align: left;">Conversion of the reading ease into years of schooling</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
 <p>No values at all, a grade or a reading ease that is not a finite number raise <code>ParameterError</code>; grades that are not a list and a <code>to_grade</code> that is not callable raise <code>SourceTypeError</code>.</p>
 <!-- --8<-- [end:calc_consensus_grade] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">flesch_reading_easy_to_grade</span><span class="p">(</span><span class="n">flesch_reading_easy</span><span class="p">,</span> <span class="n">grades</span><span class="o">=</span><span class="p">((</span><span class="mi">90</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span> <span class="p">(</span><span class="mi">70</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="p">(</span><span class="mi">60</span><span class="p">,</span> <span class="mf">8.5</span><span class="p">),</span> <span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">11</span><span class="p">),</span> <span class="p">(</span><span class="mi">30</span><span class="p">,</span> <span class="mi">12</span><span class="p">)),</span> <span class="n">below</span><span class="o">=</span><span class="mi">13</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">flesch_reading_ease_to_grade</span><span class="p">(</span><span class="n">flesch_reading_ease</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">grades</span><span class="o">=</span><span class="p">((</span><span class="mi">90</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span> <span class="p">(</span><span class="mi">70</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="p">(</span><span class="mi">60</span><span class="p">,</span> <span class="mf">8.5</span><span class="p">),</span> <span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">11</span><span class="p">),</span> <span class="p">(</span><span class="mi">30</span><span class="p">,</span> <span class="mi">12</span><span class="p">)),</span> <span class="n">below</span><span class="o">=</span><span class="mi">13</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<!-- --8<-- [start:flesch_reading_easy_to_grade] -->
+<!-- --8<-- [start:flesch_reading_ease_to_grade] -->
 <p>Conversion of the Flesch reading ease into years of schooling for the consensus grade: the grade of the first band whose lower bound the value reaches, or <code>below</code> under the last bound; values above 100 belong to the first band. A reading ease or a <code>below</code> that is not a finite number raises <code>ParameterError</code>, and so do <code>grades</code> that are empty or not pairs of finite numbers with descending bounds.</p>
-<!-- --8<-- [end:flesch_reading_easy_to_grade] -->
+<!-- --8<-- [end:flesch_reading_ease_to_grade] -->
 <p>The default bands are those of <code>text_standard</code> of <a href="https://github.com/textstat/textstat">textstat</a>, which follow the table of Flesch (1948) down to 60 and split his lower bands, with 8.5 for its grades 8 and 9: 90-100 - 5, 80-90 - 6, 70-80 - 7, 60-70 - 8.5, 50-60 - 10, 40-50 - 11, 30-40 - 12, below 30 - 13 (<code>anyts.constants.READING_EASE_GRADES</code>).</p>
 <table>
 <thead>
@@ -3347,7 +3434,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><code>flesch_reading_easy</code></td>
+<td style="text-align: left;"><code>flesch_reading_ease</code></td>
 <td style="text-align: left;"><code>float</code></td>
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Value of the reading ease</td>
@@ -3364,13 +3451,19 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <td style="text-align: left;"><code>13</code></td>
 <td style="text-align: left;">Grade below the last bound</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 </div>
 <div class="metric-card">
 <h3 id="reading_time">Reading time<a class="headerlink" href="#reading_time" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>reading_time</code> · <code>reading_time_by_speed(wpm)</code> · <code>reading_time_by_norm(norm)</code> · Brysbaert, 2019</p>
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_reading_time</span><span class="p">(</span><span class="n">n_words</span><span class="p">,</span> <span class="n">wpm</span><span class="o">=</span><span class="mi">238</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="n">MESSAGES</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_reading_time</span><span class="p">(</span><span class="n">n_words</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">wpm</span><span class="o">=</span><span class="mi">238</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="n">MESSAGES</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:calc_reading_time] -->
 <p>The reading time of a text in minutes: the number of words divided by the reading speed.</p>
@@ -3413,11 +3506,11 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 </div>
 <h2 id="methods">Methods<a class="headerlink" href="#methods" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:ReadabilityStats-describe_grade] -->
-<p><code>describe_grade(stat)</code> returns the school stage and reader age for the consensus grade or the grade formula <code>stat</code>, <code>consensus_grade</code> by default; another metric raises <code>ParameterError</code>.</p>
+<p><code>describe_grade(stat)</code> returns the school stage and reader age for the consensus grade or the grade formula <code>stat</code>, <code>consensus_grade</code> by default; a name that is no statistic of the class raises <code>UnknownStatError</code>, another metric <code>ParameterError</code>.</p>
 <!-- --8<-- [end:ReadabilityStats-describe_grade] -->
 
 <!-- --8<-- [start:ReadabilityStats-describe_level] -->
-<p><code>describe_level(stat)</code> returns the band of the interpretation scale (<code>level_scale</code>) of the metric <code>stat</code>, <code>flesch_reading_easy</code> by default; a metric without a scale of bands and an undefined value (nan) raise <code>ParameterError</code>.</p>
+<p><code>describe_level(stat)</code> returns the band of the interpretation scale (<code>level_scale</code>) of the metric <code>stat</code>, <code>flesch_reading_ease</code> by default; a name that is no statistic of the class raises <code>UnknownStatError</code>, a metric without a scale of bands and an undefined value (nan) <code>ParameterError</code>.</p>
 <!-- --8<-- [end:ReadabilityStats-describe_level] -->
 
 <!-- --8<-- [start:ReadabilityStats-describe] -->
@@ -3444,7 +3537,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="n">rs</span><span class="o">.</span><span class="n">describe_grade</span><span class="p">()</span>
-<span class="n">rs</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="s2">"flesch_reading_easy"</span><span class="p">),</span> <span class="n">rs</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="s2">"lix"</span><span class="p">),</span> <span class="n">rs</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="s2">"mu_index"</span><span class="p">)</span>
+<span class="n">rs</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="s2">"flesch_reading_ease"</span><span class="p">),</span> <span class="n">rs</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="s2">"lix"</span><span class="p">),</span> <span class="n">rs</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="s2">"mu_index"</span><span class="p">)</span>
 <span class="n">rs</span><span class="o">.</span><span class="n">reading_time_by_norm</span><span class="p">(</span><span class="s2">"adult"</span><span class="p">)</span>
 </code></pre></div>
 </div>
@@ -3503,7 +3596,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 </table>
 <p>By default RIX is read by its scale of bands; <code>grade_scales</code> keeps its grades as years of schooling (<code>anyts.constants.RIX_GRADES</code>, college as 13) for a library whose scales of bands leave RIX out.</p>
 <h3 id="grade_to_age">School stage and age<a class="headerlink" href="#grade_to_age" title="Permanent link">&para;</a></h3>
-<div class="signature highlight"><pre><span></span><code><span class="n">grade_to_age</span><span class="p">(</span><span class="n">grade</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="s1">'elementary school, grades 1-5'</span><span class="p">,</span> <span class="s1">'6-11 years'</span><span class="p">),</span> <span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="s1">'middle school, grades 6-8'</span><span class="p">,</span> <span class="s1">'11-14 years'</span><span class="p">),</span> <span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="s1">'high school, grades 9-12'</span><span class="p">,</span> <span class="s1">'14-18 years'</span><span class="p">),</span> <span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="s1">'college'</span><span class="p">,</span> <span class="s1">'18-22 years'</span><span class="p">)),</span> <span class="n">above</span><span class="o">=</span><span class="p">(</span><span class="s1">'graduate school'</span><span class="p">,</span> <span class="s1">'over 22 years'</span><span class="p">))</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">grade_to_age</span><span class="p">(</span><span class="n">grade</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="s1">'elementary school, grades 1-5'</span><span class="p">,</span> <span class="s1">'6-11 years'</span><span class="p">),</span> <span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="s1">'middle school, grades 6-8'</span><span class="p">,</span> <span class="s1">'11-14 years'</span><span class="p">),</span> <span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="s1">'high school, grades 9-12'</span><span class="p">,</span> <span class="s1">'14-18 years'</span><span class="p">),</span> <span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="s1">'college'</span><span class="p">,</span> <span class="s1">'18-22 years'</span><span class="p">)),</span> <span class="n">above</span><span class="o">=</span><span class="p">(</span><span class="s1">'graduate school'</span><span class="p">,</span> <span class="s1">'over 22 years'</span><span class="p">),</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:grade_to_age] -->
 <p>The school stage and reader age by the value of a grade formula: the value is rounded half up and falls into the first stage whose last year it does not exceed, values below 1 into the first stage; above the last stage lies <code>above</code>. A grade that is not a finite number, stages that are not quadruples of two whole years and two strings in ascending order of the years and an <code>above</code> that is not a pair of strings raise <code>ParameterError</code>.</p>
@@ -3574,11 +3667,17 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <td style="text-align: left;"><code>POSTGRADUATE_LEVEL</code></td>
 <td style="text-align: left;">Stage and age above the last stage</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <h3 id="scale_level">Band of a scale<a class="headerlink" href="#scale_level" title="Permanent link">&para;</a></h3>
 <!-- --8<-- [start:scale_level] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">scale_level</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">scale</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">scale_level</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The band of a scale for a value: the scale is given as the lower bounds of its bands in descending order, the value falls into the first band whose bound it reaches, and the lowest band is open below.</p>
 <table>
@@ -3602,6 +3701,12 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <td style="text-align: left;"><code>list[tuple[float, Any]]</code></td>
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Lower bounds and their bands in descending order</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -3645,7 +3750,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <tr>
 <td style="text-align: left;"><code>filter_nums</code></td>
 <td style="text-align: left;">class attribute</td>
-<td style="text-align: left;">Whether the numbers are left out of the words by default; <code>False</code> in the core</td>
+<td style="text-align: left;">Whether the numbers are left out of the words by default; <code>True</code> in the core</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>presets</code></td>
@@ -3710,7 +3815,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <tr>
 <td style="text-align: left;"><code>reading_speed</code>, <code>reading_speed_norms</code></td>
 <td style="text-align: left;">class attributes</td>
-<td style="text-align: left;">Reading speed of <code>reading_time</code> and the speeds of the norms, words per minute; <code>READING_SPEED_WPM</code> and <code>READING_SPEED_NORMS</code> by default</td>
+<td style="text-align: left;">Reading speed of <code>reading_time</code> and the speeds of the norms, words per minute; <code>READING_SPEED_WPM</code> and <code>READING_SPEED_NORMS</code> by default. What the speeds of a norm stand for and their order are those of the library: the <code>adult</code> of the core is reading aloud and silently</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>reading_ease_grades</code></td>
@@ -3723,7 +3828,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
 <td style="text-align: left;">Scales of <code>reading_ease_grades</code> by preset, in its place for the preset</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>reading_ease_to_grade(flesch_reading_easy)</code></td>
+<td style="text-align: left;"><code>reading_ease_to_grade(flesch_reading_ease)</code></td>
 <td style="text-align: left;">method</td>
 <td style="text-align: left;">Years of schooling for the reading ease in the consensus grade; the band of the scale of the preset in <code>preset_reading_ease_grades</code>, else of <code>reading_ease_grades</code> by default</td>
 </tr>
@@ -3800,7 +3905,7 @@ a \cdot \left(\frac{\textrm{Number of words}}{\textrm{Number of sentences}} + \f
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

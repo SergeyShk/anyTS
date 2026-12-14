@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2435,7 +2463,7 @@
 
 
 <h1 id="cohesion-statistics">Cohesion statistics<a class="headerlink" href="#cohesion-statistics" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">CohesionStats</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">sents_extractor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">connectors</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">CohesionStats</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">sents_extractor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">connectors</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:CohesionStats] -->
 <p>The cohesion statistics of a text in the manner of Coh-Metrix: the overlap of the sentences, the givenness, the temporal cohesion and the connectors of a dictionary. The sentences are compared by lemmas. The data source is a text or a <code>Document</code> of <a href="https://github.com/SergeyShk/anySeg">anySeg</a> with parts of speech and lemmas; a language library annotates a string in its <code>parse</code>. The words are those of Universal Dependencies of its <a href="https://sergeyshk.github.io/anyTS/document/#get_tree">document</a> (<code>get_tree</code>) with a letter or a digit, split into sentences by the document, or by the sentence extractor over its text when one is given. The words of a connector of several words (<em>por lo tanto</em>, <em>es decir</em>) count as the connector alone: they are no nouns, pronouns or content words, its anaphors included (<em>eso</em> of <em>por eso</em>), and give no tense, mood or aspect.</p>
@@ -2797,7 +2825,7 @@ Secondary connectors per 1000 words                                |  142.86
 <h3 id="overlap">Binary overlap<a class="headerlink" href="#overlap" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>noun_overlap_adjacent</code> · <code>noun_overlap_all</code> · <code>argument_overlap_adjacent</code> · <code>argument_overlap_all</code> · <code>content_overlap_adjacent</code> · <code>content_overlap_all</code> · <a href="https://doi.org/10.1017/CBO9780511894664">Coh-Metrix</a></p>
 <!-- --8<-- [start:calc_overlap] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_overlap</span><span class="p">(</span><span class="n">sets</span><span class="p">,</span> <span class="n">adjacent</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_overlap</span><span class="p">(</span><span class="n">sets</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">adjacent</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The binary overlap of Coh-Metrix (CRFNO1, CRFAO1, CRFSO1 over the adjacent pairs, CRFNOa, CRFAOa, CRFSOa over all of them): the share of the pairs of sentences that share at least one element; <code>nan</code> for a text shorter than two sentences.</p>
 <div class="arithmatex">\[
@@ -2825,6 +2853,12 @@ Secondary connectors per 1000 words                                |  142.86
 <td style="text-align: left;"><code>True</code></td>
 <td style="text-align: left;">Count the adjacent pairs only, otherwise all the pairs</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <!-- --8<-- [end:calc_overlap] -->
@@ -2833,7 +2867,7 @@ Secondary connectors per 1000 words                                |  142.86
 <h3 id="proportional_overlap">Proportional overlap<a class="headerlink" href="#proportional_overlap" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>content_overlap_prop_adjacent</code> · <code>content_overlap_prop_all</code> · <a href="https://doi.org/10.1017/CBO9780511894664">Coh-Metrix</a></p>
 <!-- --8<-- [start:calc_proportional_overlap] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_proportional_overlap</span><span class="p">(</span><span class="n">sets</span><span class="p">,</span> <span class="n">adjacent</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_proportional_overlap</span><span class="p">(</span><span class="n">sets</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">adjacent</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The proportional overlap of Coh-Metrix (CRFCWO1, CRFCWOa): the Dice coefficient of a pair of sentences (<code>dice</code>) averaged over the pairs; <code>nan</code> for a text shorter than two sentences.</p>
 <div class="arithmatex">\[
@@ -2860,6 +2894,12 @@ Secondary connectors per 1000 words                                |  142.86
 <td style="text-align: left;"><code>bool</code></td>
 <td style="text-align: left;"><code>True</code></td>
 <td style="text-align: left;">Count the adjacent pairs only, otherwise all the pairs</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -2904,7 +2944,7 @@ Secondary connectors per 1000 words                                |  142.86
 <p>The adjacent overlap of TAACO, by the lemmas of the nouns, of the arguments and of the content words: the share of the distinct lemmas of a sentence repeated in one of the next two sentences (<code>adjacent_overlap_2_*_sent</code>), and of a paragraph repeated in the next paragraph (<code>adjacent_overlap_*_para</code>), over all the sentences or paragraphs that have them (<code>calc_forward_overlap</code>). Unlike the binary overlap, a pair of segments counts by the share of the lemmas they share. A paragraph is a line of the text, as in TAACO, or a part between blank lines with <code>blank_lines</code>, for a text whose lines are wrapped inside its paragraphs; a word that carries <code>paragraph_start</code> opens one, inside a sentence too, as when a parser joins a heading to the next sentence. A paragraph without content words, such as the number of a chapter, joins the next one, the last such the one before it.</p>
 <!-- --8<-- [end:CohesionStats-forward_overlap] -->
 <!-- --8<-- [start:calc_forward_overlap] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_forward_overlap</span><span class="p">(</span><span class="n">sets</span><span class="p">,</span> <span class="n">span</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_forward_overlap</span><span class="p">(</span><span class="n">sets</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">span</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The share of the elements of a segment repeated in the next ones: the distinct elements of every segment with <code>span</code> segments after it that one of these segments holds, over the distinct elements of those segments; <code>nan</code> for no more segments than <code>span</code> or for segments without elements.</p>
 <div class="arithmatex">\[
@@ -2931,6 +2971,12 @@ Secondary connectors per 1000 words                                |  142.86
 <td style="text-align: left;"><code>int</code></td>
 <td style="text-align: left;"><code>1</code></td>
 <td style="text-align: left;">Number <span class="arithmatex">\(k\)</span> of the next segments a segment is compared with</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -2965,7 +3011,7 @@ Secondary connectors per 1000 words                                |  142.86
 <h3 id="given">Givenness<a class="headerlink" href="#given" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>p_given</code></p>
 <!-- --8<-- [start:count_given] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">count_given</span><span class="p">(</span><span class="n">sents</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">count_given</span><span class="p">(</span><span class="n">sents</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The number of given elements: an element is given when the same lemma was used earlier in any sentence, the current one included; the first occurrence is new.</p>
 <table>
@@ -2984,6 +3030,12 @@ Secondary connectors per 1000 words                                |  142.86
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Lemmas of every sentence in the order of the text</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <!-- --8<-- [end:count_given] -->
@@ -2992,7 +3044,7 @@ Secondary connectors per 1000 words                                |  142.86
 <h3 id="temporal_cohesion">Temporal cohesion<a class="headerlink" href="#temporal_cohesion" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>tense_repetition</code> · <code>mood_repetition</code> · <code>aspect_repetition</code> · <code>temporal_cohesion</code> · <a href="https://doi.org/10.1017/CBO9780511894664">Coh-Metrix</a></p>
 <!-- --8<-- [start:calc_repetition] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_repetition</span><span class="p">(</span><span class="n">sents</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_repetition</span><span class="p">(</span><span class="n">sents</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The repetition of the tense and of the aspect of Coh-Metrix (SMTEMP): the share of the adjacent pairs of sentences whose verbs have the same dominant value of the feature; a pair where one of the sentences has no verb with the feature is skipped, and without a single such pair the value is <code>nan</code>.</p>
 <div class="arithmatex">\[
@@ -3014,11 +3066,17 @@ Secondary connectors per 1000 words                                |  142.86
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Values of the feature of the verbs of every sentence</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <!-- --8<-- [end:calc_repetition] -->
 <!-- --8<-- [start:dominant] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">dominant</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">dominant</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The dominant value: the most frequent one, the first of the equally frequent; <code>None</code> for an empty list.</p>
 <table>
@@ -3036,6 +3094,12 @@ Secondary connectors per 1000 words                                |  142.86
 <td style="text-align: left;"><code>list[str]</code></td>
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Values</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -3078,7 +3142,7 @@ Secondary connectors per 1000 words                                |  142.86
 <p>The methods <code>get_stats</code>, <code>to_dataframe</code>, <code>print_stats</code> and <code>describe</code> are those of the <a href="../stats/">statistics interface</a>.</p>
 <h2 id="calc_overlaps">Overlaps at once<a class="headerlink" href="#calc_overlaps" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:calc_overlaps] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_overlaps</span><span class="p">(</span><span class="n">sets</span><span class="p">,</span> <span class="n">proportional</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_overlaps</span><span class="p">(</span><span class="n">sets</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">proportional</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The values of <code>calc_overlap</code> and <code>calc_proportional_overlap</code> over the adjacent and over all the pairs at once, as an <code>Overlap</code> named tuple with the fields <code>adjacent</code>, <code>all</code>, <code>prop_adjacent</code> and <code>prop_all</code>; without <code>proportional</code> the last two are <code>nan</code>. The values over all the pairs come without going through every pair, and none of them depends on the order of the elements in the sets.</p>
 <table>
@@ -3103,6 +3167,12 @@ Secondary connectors per 1000 words                                |  142.86
 <td style="text-align: left;"><code>True</code></td>
 <td style="text-align: left;">Compute the proportional overlap as well</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <!-- --8<-- [end:calc_overlaps] -->
@@ -3125,7 +3195,7 @@ Secondary connectors per 1000 words                                |  142.86
 <div class="signature highlight"><pre><span></span><code><span class="n">ConnectorMatcher</span><span class="p">(</span><span class="n">connectors</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:ConnectorMatcher] -->
-<p>The search of the connectors (discourse markers: <em>because</em>, <em>however</em>, <em>on the other hand</em>) of a dictionary in the sentences of a text. The dictionary gives the class of every connector - causal, adversative, concessive, temporal, additive, conditional or reformulative (<code>CONNECTOR_CLASSES</code>) - and its kind, primary or secondary (<code>CONNECTOR_KINDS</code>). A connector is matched by the normalized forms of its words, the longest one at every position, without overlaps; a period or a hyphen inside a connector may be split off by the tokenizer (<em>e.g.</em> as <code>e</code>, <code>g</code>), and the period of an abbreviation may stay with each of its parts, as in the tokens of UD (<code>e.</code>, <code>g.</code>). An occurrence is a <code>Connector</code>: the number of the sentence <code>sent</code>, the positions <code>start</code> and <code>end</code> of its words, the connector <code>text</code> as the dictionary writes it, its class <code>cls</code> and kind <code>kind</code>.</p>
+<p>The search of the connectors (discourse markers: <em>because</em>, <em>however</em>, <em>on the other hand</em>) of a dictionary in the sentences of a text. The dictionary gives the class of every connector - causal, adversative, concessive, temporal, additive, conditional or reformulative (<code>CONNECTOR_CLASSES</code>) - and its kind, primary or secondary (<code>CONNECTOR_KINDS</code>). A connector is matched by the normalized forms of its words, the longest one at every position, without overlaps; a period or a hyphen inside a connector may be split off by the tokenizer (<em>e.g.</em> as <code>e</code>, <code>g</code>), and the period of an abbreviation may stay with any of its parts, as in the tokens of UD (<code>e.</code>, <code>g.</code>). An occurrence is a <code>Connector</code>: the number of the sentence <code>sent</code>, the positions <code>start</code> and <code>end</code> of its words, the connector <code>text</code> as the dictionary writes it, its class <code>cls</code> and kind <code>kind</code>.</p>
 <p>Raises:</p>
 <ul>
 <li><code>SourceTypeError</code> - a dictionary that is not a mapping of a phrase to a pair of strings;</li>
@@ -3241,7 +3311,7 @@ Secondary connectors per 1000 words                                |  142.86
 <tr>
 <td style="text-align: left;"><code>word_info(word)</code></td>
 <td style="text-align: left;">method</td>
-<td style="text-align: left;">Features of a <code>TreeWord</code> of the tree; by default the lemma is that of the word in lower case, its form without one, a noun is <code>NOUN</code> or <code>PROPN</code>, a pronoun <code>PRON</code> or a possessive, demonstrative or personal determiner, a demonstrative carries <code>PronType=Dem</code>, an argument is <code>NOUN</code>, <code>PROPN</code> or <code>PRON</code>, a content word one of <code>anyts.constants.CONTENT_UD_POS</code> and no demonstrative, and the tense, the mood and the aspect are the features <code>Tense</code>, <code>Mood</code> and <code>Aspect</code>; a library sets <code>connector_blocked</code> where its parse rules a connector out</td>
+<td style="text-align: left;">Features of a <code>TreeWord</code> of the tree; by default the lemma is that of the word folded by <code>fold_form</code>, its form without one, a noun is <code>NOUN</code> or <code>PROPN</code>, a pronoun <code>PRON</code> or a possessive, demonstrative or personal determiner, a demonstrative carries <code>PronType=Dem</code>, an argument is <code>NOUN</code>, <code>PROPN</code> or <code>PRON</code>, a content word one of <code>anyts.constants.CONTENT_UD_POS</code> and no demonstrative, and the tense, the mood and the aspect are the features <code>Tense</code>, <code>Mood</code> and <code>Aspect</code>; a library sets <code>connector_blocked</code> where its parse rules a connector out</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>load_connectors()</code></td>
@@ -3299,7 +3369,7 @@ Secondary connectors per 1000 words                                |  142.86
 <tr>
 <td style="text-align: left;"><code>normalize(text)</code></td>
 <td style="text-align: left;">method</td>
-<td style="text-align: left;">Normalized form of a word and of a connector; the lower case by default. A connector it gives no string for raises <code>SourceTypeError</code></td>
+<td style="text-align: left;">Normalized form of a word and of a connector; <code>fold_form</code> of <code>anyts.utils</code> by default. A connector it gives no string for raises <code>SourceTypeError</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>blocked_after</code>, <code>blocked_before</code></td>
@@ -3434,7 +3504,7 @@ Secondary connectors per 1000 words                                |  142.86
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

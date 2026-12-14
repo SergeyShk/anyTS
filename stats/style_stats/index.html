@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2435,11 +2463,11 @@
 
 
 <h1 id="style-metrics">Style metrics<a class="headerlink" href="#style-metrics" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">StyleStats</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">words_extractor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">stopwords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">cliches</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nausea_stopwords</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">StyleStats</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">words_extractor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">stopwords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">cliches</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nausea_stopwords</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:StyleStats] -->
 <p>The style metrics of a text: the SEO metrics of Advego and Text.ru and the markers of the officialese style. The services publish no formulas, so the common definitions are taken. The data source is a text or a <code>Document</code> of <a href="https://github.com/SergeyShk/anySeg">anySeg</a>.</p>
-<p>The SEO metrics are counted on the words of the <a href="https://sergeyshk.github.io/anyTS/document/">document</a> of the source in lower case (<code>doc_words</code>), or on those of an extractor passed explicitly, used on the text. The markers are counted on the words of the document (<code>forms</code>), whatever the extractor.</p>
+<p>The SEO metrics are counted on the words of the <a href="https://sergeyshk.github.io/anyTS/document/">document</a> of the source folded by <code>fold_form</code> (<code>doc_words</code>), or on those of an extractor passed explicitly, used on the text. The markers are counted on the words of the document (<code>forms</code>), whatever the extractor.</p>
 <p>Raises:</p>
 <ul>
 <li><code>SourceTypeError</code> - a source that is neither a string nor a <code>Document</code>, a <code>parse</code> that returns no <code>Document</code>, a <code>doc_words</code> that returns no sequence of strings, an extractor of another type, a list that is not a list of strings;</li>
@@ -2554,7 +2582,7 @@ Officialese cliches (per 100 words)       |   7.69
 <tr>
 <td style="text-align: left;"><code>forms</code></td>
 <td style="text-align: left;"><code>tuple[str]</code></td>
-<td style="text-align: left;">Word forms in lower case, of the markers</td>
+<td style="text-align: left;">Word forms folded by <code>fold_form</code>, of the markers</td>
 </tr>
 </tbody>
 </table>
@@ -2636,7 +2664,7 @@ Officialese cliches (per 100 words)       |   7.69
 <h3 id="classic_nausea">Classic nausea<a class="headerlink" href="#classic_nausea" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>classic_nausea</code> · <a href="https://advego.com/text/seo/">Advego</a></p>
 <!-- --8<-- [start:calc_classic_nausea] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_classic_nausea</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_classic_nausea</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>How much one word is pressed: the square root of the occurrences <span class="arithmatex">\(f_1\)</span> of the most frequent word. The value is not corrected for the length of the text, so it grows with the text; no words give 0.</p>
 <div class="arithmatex">\[
@@ -2658,6 +2686,12 @@ Officialese cliches (per 100 words)       |   7.69
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">List of words</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <!-- --8<-- [end:calc_classic_nausea] -->
@@ -2666,7 +2700,7 @@ Officialese cliches (per 100 words)       |   7.69
 <h3 id="academic_nausea">Academic nausea<a class="headerlink" href="#academic_nausea" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>academic_nausea</code> · <code>nausea_words()</code> · <a href="https://advego.com/text/seo/">Advego</a></p>
 <!-- --8<-- [start:calc_academic_nausea] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_academic_nausea</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">stopwords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_stopword</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="n">MESSAGES</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_academic_nausea</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">stopwords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">is_stopword</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="n">fold_form</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="n">MESSAGES</span><span class="p">)</span>
 </code></pre></div>
 <p>The share of the occurrences of the <code>top_n</code> most frequent significant words among all the words, in percent. Without the stopwords the most frequent words of any text would be its conjunctions and prepositions.</p>
 <div class="arithmatex">\[
@@ -2715,7 +2749,7 @@ Officialese cliches (per 100 words)       |   7.69
 <tr>
 <td style="text-align: left;"><code>normalize</code></td>
 <td style="text-align: left;"><code>Callable</code></td>
-<td style="text-align: left;"><code>str.lower</code></td>
+<td style="text-align: left;"><code>fold_form</code></td>
 <td style="text-align: left;">Normalized form of a word</td>
 </tr>
 <tr>
@@ -2729,7 +2763,7 @@ Officialese cliches (per 100 words)       |   7.69
 <p>A <code>top_n</code> that is not an integer of at least one raises <code>ParameterError</code>.</p>
 <!-- --8<-- [end:calc_academic_nausea] -->
 <!-- --8<-- [start:find_nausea_words] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_nausea_words</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">stopwords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_stopword</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="n">MESSAGES</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_nausea_words</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">stopwords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">is_stopword</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="n">fold_form</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="n">MESSAGES</span><span class="p">)</span>
 </code></pre></div>
 <p>The <code>top_n</code> most frequent words without the stopwords, those the academic nausea counts, with their occurrences: the most frequent first, words of equal frequency in the order of the text. A stopword is a word of <code>stopwords</code> by its normalized form or, without the list, a word of the <code>flags</code> or <code>is_stopword</code> accepts; without them there are no stopwords.</p>
 <table>
@@ -2775,7 +2809,7 @@ Officialese cliches (per 100 words)       |   7.69
 <tr>
 <td style="text-align: left;"><code>normalize</code></td>
 <td style="text-align: left;"><code>Callable</code></td>
-<td style="text-align: left;"><code>str.lower</code></td>
+<td style="text-align: left;"><code>fold_form</code></td>
 <td style="text-align: left;">Normalized form of a word</td>
 </tr>
 <tr>
@@ -2793,7 +2827,7 @@ Officialese cliches (per 100 words)       |   7.69
 <h3 id="water">Water content<a class="headerlink" href="#water" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>water</code> · <a href="https://text.ru/seo">Text.ru</a></p>
 <!-- --8<-- [start:calc_water] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_water</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">stopwords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_water_word</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_water</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">stopwords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">is_water_word</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="n">fold_form</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The share of the words without content, in percent: the words of <code>stopwords</code> by their normalized forms or, without the list, those the <code>flags</code> or <code>is_water_word</code> accept.</p>
 <div class="arithmatex">\[
@@ -2836,8 +2870,14 @@ Officialese cliches (per 100 words)       |   7.69
 <tr>
 <td style="text-align: left;"><code>normalize</code></td>
 <td style="text-align: left;"><code>Callable</code></td>
-<td style="text-align: left;"><code>str.lower</code></td>
+<td style="text-align: left;"><code>fold_form</code></td>
 <td style="text-align: left;">Normalized form of a word</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -2847,7 +2887,7 @@ Officialese cliches (per 100 words)       |   7.69
 <h3 id="spam">Spam score<a class="headerlink" href="#spam" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>spam</code></p>
 <!-- --8<-- [start:calc_spam] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_spam</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_spam</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The share of the repeated words in percent: every occurrence of a word after the first.</p>
 <div class="arithmatex">\[
@@ -2869,6 +2909,12 @@ Officialese cliches (per 100 words)       |   7.69
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">List of words</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <!-- --8<-- [end:calc_spam] -->
@@ -2877,7 +2923,7 @@ Officialese cliches (per 100 words)       |   7.69
 <h3 id="zipf_naturalness">Naturalness by Zipf's law<a class="headerlink" href="#zipf_naturalness" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>zipf_naturalness</code></p>
 <!-- --8<-- [start:calc_zipf_naturalness] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_zipf_naturalness</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="n">MESSAGES</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_zipf_naturalness</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="n">MESSAGES</span><span class="p">)</span>
 </code></pre></div>
 <p>The agreement of the frequencies of the most frequent words with the ideal distribution <span class="arithmatex">\(f_r = f_1 / r\)</span>, where <span class="arithmatex">\(r\)</span> is the rank. The first rank is ideal by construction, and above <span class="arithmatex">\(f_1\)</span> the ideal frequency falls below one, so the ranks run from 2 to <span class="arithmatex">\(R = \min(\textrm{top\_n}, V, f_1)\)</span>. Negative values are cut to 0. Without ranks to compare - all the words hapaxes, one lexeme or <code>top_n</code> below 2 - the value is <code>nan</code>.</p>
 <div class="arithmatex">\[
@@ -2927,7 +2973,7 @@ Officialese cliches (per 100 words)       |   7.69
 <h3 id="phrase_density">Compound prepositions and cliches<a class="headerlink" href="#phrase_density" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>compound_prepositions</code> · <code>cliches</code></p>
 <!-- --8<-- [start:calc_phrase_density] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_phrase_density</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">expand</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">,</span> <span class="n">is_match</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_phrase_density</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">expand</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="n">fold_form</span><span class="p">,</span> <span class="n">is_match</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The occurrences of the phrases of a list (<code>find_phrases</code>) per 100 words. The hook <code>expand</code> spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase, and an occurrence counts where <code>is_match</code> accepts it. <code>StyleStats</code> counts its compound prepositions and cliches this way, on <code>forms</code> with <code>expand_phrases</code> and <code>is_phrase_match</code>.</p>
 <div class="arithmatex">\[
@@ -2964,7 +3010,7 @@ Officialese cliches (per 100 words)       |   7.69
 <tr>
 <td style="text-align: left;"><code>normalize</code></td>
 <td style="text-align: left;"><code>Callable</code></td>
-<td style="text-align: left;"><code>str.lower</code></td>
+<td style="text-align: left;"><code>fold_form</code></td>
 <td style="text-align: left;">Normalized form of a word</td>
 </tr>
 <tr>
@@ -2972,6 +3018,12 @@ Officialese cliches (per 100 words)       |   7.69
 <td style="text-align: left;"><code>Callable</code></td>
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Whether an occurrence - the words, the phrase of the list, the bounds of the occurrence - counts in its context; every one if not set</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -2981,9 +3033,9 @@ Officialese cliches (per 100 words)       |   7.69
 <h3 id="parentheticals">Parenthetical expressions<a class="headerlink" href="#parentheticals" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>parentheticals</code></p>
 <!-- --8<-- [start:find_parentheticals] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_parentheticals</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">phrases</span><span class="o">=</span><span class="p">(),</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_parenthetical</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">expand</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_parentheticals</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phrases</span><span class="o">=</span><span class="p">(),</span> <span class="n">is_parenthetical</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">expand</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="n">fold_form</span><span class="p">,</span> <span class="n">is_match</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<p>The parenthetical expressions of a text: the phrases of the list, spelled out by <code>expand</code> as in <code>calc_phrase_density</code>, and the single words accepted by the <code>flags</code> or <code>is_parenthetical</code> outside the phrases found. The result is their bounds as slices of the words, in order. <code>StyleStats</code> counts its <code>parentheticals</code> and finds their markers this way, with its hooks.</p>
+<p>The parenthetical expressions of a text: the phrases of the list, spelled out by <code>expand</code> and accepted by <code>is_match</code> as in <code>calc_phrase_density</code>, and the single words accepted by the <code>flags</code> or <code>is_parenthetical</code> outside the phrases found. The result is their bounds as slices of the words, in order. <code>StyleStats</code> counts its <code>parentheticals</code> and finds their markers this way, with its hooks.</p>
 <table>
 <thead>
 <tr>
@@ -3027,14 +3079,26 @@ Officialese cliches (per 100 words)       |   7.69
 <tr>
 <td style="text-align: left;"><code>normalize</code></td>
 <td style="text-align: left;"><code>Callable[[str], str]</code></td>
-<td style="text-align: left;"><code>str.lower</code></td>
+<td style="text-align: left;"><code>fold_form</code></td>
 <td style="text-align: left;">Normalized form of a word and of a phrase</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>is_match</code></td>
+<td style="text-align: left;"><code>Callable</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Whether an occurrence of a phrase counts in its context, as in <code>calc_phrase_density</code>; every one if not set</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
 <!-- --8<-- [end:find_parentheticals] -->
 <!-- --8<-- [start:calc_parentheticals] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_parentheticals</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">phrases</span><span class="o">=</span><span class="p">(),</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_parenthetical</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">expand</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_parentheticals</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phrases</span><span class="o">=</span><span class="p">(),</span> <span class="n">is_parenthetical</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">expand</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="n">fold_form</span><span class="p">,</span> <span class="n">is_match</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The expressions of <code>find_parentheticals</code> with the same arguments per 100 words.</p>
 <!-- --8<-- [end:calc_parentheticals] -->
@@ -3043,7 +3107,7 @@ Officialese cliches (per 100 words)       |   7.69
 <h3 id="keyword_density">Keyword density<a class="headerlink" href="#keyword_density" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>keyword_density(*keywords)</code> · <a href="https://text.ru/seo">Text.ru</a></p>
 <!-- --8<-- [start:calc_keyword_density] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_keyword_density</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">keywords</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_keyword_density</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">keywords</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="n">fold_form</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The occurrences of every keyword per 100 words. A keyword of several words separated by spaces is a sequence of words whose occurrences may overlap. The words and the keywords are compared by their normalized forms, and the keywords of a set come in sorted order.</p>
 <table>
@@ -3071,8 +3135,14 @@ Officialese cliches (per 100 words)       |   7.69
 <tr>
 <td style="text-align: left;"><code>normalize</code></td>
 <td style="text-align: left;"><code>Callable[[str], str]</code></td>
-<td style="text-align: left;"><code>str.lower</code></td>
+<td style="text-align: left;"><code>fold_form</code></td>
 <td style="text-align: left;">Normalized form of a word and of a keyword</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -3125,12 +3195,12 @@ Officialese cliches (per 100 words)       |   7.69
 <tr>
 <td style="text-align: left;"><code>normalize(word)</code></td>
 <td style="text-align: left;">method</td>
-<td style="text-align: left;">Normalized form of a word or a phrase, by which the lists and the keywords are compared; the lower case by default</td>
+<td style="text-align: left;">Normalized form of a word or a phrase, by which the lists and the keywords are compared; <code>fold_form</code> of <code>anyts.utils</code> by default</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>doc_words(document)</code></td>
 <td style="text-align: left;">method</td>
-<td style="text-align: left;">Words of a document in lower case; those of <code>document_words</code> by default, overridden to normalize the forms of the words of a language; a result that is not a sequence of strings raises <code>SourceTypeError</code></td>
+<td style="text-align: left;">Words of a document folded by <code>fold_form</code>; those of <code>document_words</code> by default, overridden to normalize the forms of the words of a language; a result that is not a sequence of strings raises <code>SourceTypeError</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>doc_flags(document)</code></td>
@@ -3160,7 +3230,7 @@ Officialese cliches (per 100 words)       |   7.69
 <tr>
 <td style="text-align: left;"><code>is_phrase_match(text, phrase, start, end)</code></td>
 <td style="text-align: left;">method</td>
-<td style="text-align: left;">Whether an occurrence of a compound preposition or a cliche, the words <code>text[start:end]</code>, counts in its context; every one by default</td>
+<td style="text-align: left;">Whether an occurrence of a compound preposition, a parenthetical phrase or a cliche, the words <code>text[start:end]</code>, counts in its context by a rule of the library; every one by default</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>nouns()</code></td>
@@ -3264,7 +3334,7 @@ Officialese cliches (per 100 words)       |   7.69
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

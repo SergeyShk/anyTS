@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2209,7 +2237,7 @@
 <p>The common interface of the classes of statistics. Every class of statistics is built on it, those of a language library too.</p>
 <p>Raises:</p>
 <ul>
-<li><code>ParameterError</code> - when a subclass is defined, messages that <code>check_messages</code> rejects, a scale of <code>level_scales</code> that is not pairs of a finite lower bound and a band with the bounds descending, and an attribute of 0.4 the core no longer reads: <code>words_extractor_class</code>, <code>sents_extractor_class</code> and <code>join_hyphens</code> (the document comes from <code>parse</code>, the words of the counters from <code>doc_words</code>) and <code>doc_units</code> (<code>analyze</code>).</li>
+<li><code>ParameterError</code> - when a subclass is defined, messages that <code>check_messages</code> rejects, a scale of <code>level_scales</code> that is not pairs of a finite lower bound and a band with the bounds descending.</li>
 </ul>
 <!-- --8<-- [end:Stats] -->
 
@@ -2281,7 +2309,7 @@ Words by length |  {3: 5}
 <p>The band is found by <a href="../readability_stats/#scale_level"><code>scale_level</code></a>; <code>ReadabilityStats</code> also reads the grade formulas by school stages.</p>
 <h2 id="by_parts">Parts of a text<a class="headerlink" href="#by_parts" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:Stats-by_parts] -->
-<p><code>by_parts(source, parts=None, **params)</code>, a class method, returns the statistics of every sentence (<code>parts="sentences"</code>), line (<code>"lines"</code>) or paragraph (<code>"paragraphs"</code>) of a data source, the first of the <code>part_kinds</code> of the class by default, as a <code>DataFrame</code>: a row per part, indexed by its number, with its <code>start</code> and <code>end</code> in the text and its flat statistics, joined by <code>stats_dataframe</code>. A line is the sentences between line breaks and a paragraph those between blank lines, so a text with a paragraph on every line has one paragraph; a sentence that runs over a line break, as in a verse, stays in one line. The source is parsed once, and the class with the parameters <code>params</code> counts every part. A part without words, such as a line of asterisks, or one the class cannot count keeps its row without statistics; a source with no part the class can count raises the error of the class. The numbers of the words and the sentences of the parts add up to those of the whole text, while the unique words, the shares and the means are those of every part, and a statistic that compares the sentences of a text is undefined in a part of one sentence.</p>
+<p><code>by_parts(source, *, kind=None, **params)</code>, a class method, returns the statistics of every sentence (<code>kind="sentences"</code>), line (<code>"lines"</code>) or paragraph (<code>"paragraphs"</code>) of a data source, the first of the <code>part_kinds</code> of the class by default, as a <code>DataFrame</code>: a row per part, indexed by its number, with its <code>start</code> and <code>end</code> in the text and its flat statistics, joined by <code>stats_dataframe</code>. A line is the sentences between line breaks and a paragraph those between blank lines, so a text with a paragraph on every line has one paragraph; a sentence that runs over a line break, as in a verse, stays in one line. The source is parsed once, and the class with the parameters <code>params</code> counts every part. A part without words, such as a line of asterisks, or one the class cannot count keeps its row without statistics; a source with no part the class can count raises the error of the class. The numbers of the words and the sentences of the parts add up to those of the whole text, while the unique words, the shares and the means are those of every part, and a statistic that compares the sentences of a text is undefined in a part of one sentence.</p>
 <p>The parts of a class are its <code>part_kinds</code>: <code>CohesionStats</code>, whose links run between sentences, counts lines, its paragraphs by default, and paragraphs, and <code>DiversityStats</code>, which takes words, no parts. Other parts and a class without parts raise <code>ParameterError</code>; the source and a part raise the errors of the class.</p>
 <!-- --8<-- [end:Stats-by_parts] -->
 
@@ -2298,7 +2326,7 @@ Words by length |  {3: 5}
 
 <span class="n">text</span> <span class="o">=</span> <span class="s2">"The cat sleeps. A dog barks loudly.</span><span class="se">\n\n</span><span class="s2">A bird sings."</span>
 <span class="n">Vowels</span><span class="o">.</span><span class="n">by_parts</span><span class="p">(</span><span class="n">text</span><span class="p">)[[</span><span class="s2">"start"</span><span class="p">,</span> <span class="s2">"end"</span><span class="p">,</span> <span class="s2">"n_words"</span><span class="p">,</span> <span class="s2">"n_syllables"</span><span class="p">]]</span>
-<span class="n">Vowels</span><span class="o">.</span><span class="n">by_parts</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="s2">"paragraphs"</span><span class="p">)[[</span><span class="s2">"start"</span><span class="p">,</span> <span class="s2">"end"</span><span class="p">,</span> <span class="s2">"n_sents"</span><span class="p">,</span> <span class="s2">"n_words"</span><span class="p">]]</span>
+<span class="n">Vowels</span><span class="o">.</span><span class="n">by_parts</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"paragraphs"</span><span class="p">)[[</span><span class="s2">"start"</span><span class="p">,</span> <span class="s2">"end"</span><span class="p">,</span> <span class="s2">"n_sents"</span><span class="p">,</span> <span class="s2">"n_words"</span><span class="p">]]</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -2317,7 +2345,7 @@ paragraph
 </div>
 <h2 id="stats_dataframe">Table of several texts<a class="headerlink" href="#stats_dataframe" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:stats_dataframe] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">stats_dataframe</span><span class="p">(</span><span class="n">stats</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">stats_dataframe</span><span class="p">(</span><span class="n">stats</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Returns the flat statistics of several objects of statistics as one <code>DataFrame</code>: a row per object, labelled by <code>index</code> or numbered, and a column for every key of any of them. A value of a dictionary statistic an object lacks is 0, since its text has no such value, while any other value it lacks is <code>NaN</code>. The values of a dictionary with keys of numbers, such as the words by their length, go in the order of the keys.</p>
 <table>
@@ -2441,6 +2469,11 @@ second        4            1            1            1            1
 <td style="text-align: left;">Parts <code>by_parts</code> counts, the first of them by default; <code>("sentences", "lines", "paragraphs")</code> by default</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>document_of(source)</code></td>
+<td style="text-align: left;">method</td>
+<td style="text-align: left;">Document of <code>parse</code>, checked to be a <code>Document</code>; a subclass that annotates the source in its own hook (<code>analyze</code>) calls it rather than <code>parse</code></td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>parts_document(source, **params)</code></td>
 <td style="text-align: left;">class method</td>
 <td style="text-align: left;">Document whose parts <code>by_parts</code> counts, given the parameters of the class: <code>parse</code> of an object made without <code>__init__</code> by default; a class whose <code>parse</code> needs its parameters, or that annotates a string outside <code>parse</code>, overrides it</td>
@@ -2512,7 +2545,7 @@ second        4            1            1            1            1
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

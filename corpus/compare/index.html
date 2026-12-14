@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -1436,6 +1464,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#hooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For library developers
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2204,6 +2243,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#hooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For library developers
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2226,9 +2276,9 @@
 
 <h1 id="corpus-comparison">Corpus comparison<a class="headerlink" href="#corpus-comparison" title="Permanent link">&para;</a></h1>
 <!-- --8<-- [start:compare_features] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">compare_features</span><span class="p">(</span><span class="n">table_a</span><span class="p">,</span> <span class="n">table_b</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">(</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">),</span> <span class="n">n_bootstrap</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">compare_features</span><span class="p">(</span><span class="n">table_a</span><span class="p">,</span> <span class="n">table_b</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">(</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">),</span> <span class="n">n_bootstrap</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<p>Compares two corpora feature by feature. Each corpus is a table of the features of its windows, parts of the texts of about equal size, so the features do not depend on text length. The result has one row per column, by descending absolute Cliff's delta, the features without statistics last. The bootstrap resamples whole texts by the index level <code>text</code>; without it every row is a text of its own. Every feature has a generator of its own, from the seed and the name of the feature, so its interval does not change with the other columns. A column missing from one table gives <code>nan</code>.</p>
+<p>Compares two corpora feature by feature. Each corpus is a table of the features of its windows, parts of the texts of about equal size, so the features do not depend on text length. The result has one row per column, by descending absolute Cliff's delta: first the features that differ after Holm's correction (<code>p_holm</code> below 0.05), so that a rare feature with a large chance delta does not come before them, then the others, and the features without statistics last. The bootstrap resamples whole texts by the index level <code>text</code>; without it every row is a text of its own. Every feature has a generator of its own, from the seed and the name of the feature, so its interval does not change with the other columns. A column missing from one table gives <code>nan</code>.</p>
 <!-- --8<-- [end:compare_features] -->
 
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Code</label><label for="__tabbed_1_2">Result</label></div>
@@ -2306,7 +2356,7 @@
 <!-- --8<-- [end:compare_features-parameters] -->
 
 <!-- --8<-- [start:check_comparison_params] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">check_comparison_params</span><span class="p">(</span><span class="n">labels</span><span class="o">=</span><span class="p">(</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">),</span> <span class="n">n_bootstrap</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">check_comparison_params</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">(</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">),</span> <span class="n">n_bootstrap</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Checks the parameters of <code>compare_features</code> before the texts are processed: it raises <code>ParameterError</code> unless the labels are two strings that give distinct columns (<code>("diff", "B")</code> would repeat <code>median_diff</code>), the number of bootstrap samples is an integer of at least one and the seed is <code>None</code>, a non-negative integer or a numpy <code>Generator</code>.</p>
 <!-- --8<-- [end:check_comparison_params] -->
@@ -2368,67 +2418,6 @@
 <!-- --8<-- [end:compare_features-statistics] -->
 
 <h2 id="functions-of-the-statistics">Functions of the statistics<a class="headerlink" href="#functions-of-the-statistics" title="Permanent link">&para;</a></h2>
-<!-- --8<-- [start:compare_values] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">compare_values</span><span class="p">(</span><span class="n">values_a</span><span class="p">,</span> <span class="n">values_b</span><span class="p">,</span> <span class="n">n_bootstrap</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">texts_a</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">texts_b</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
-<p>Compares two sets of values of one feature and returns one row in the order of <code>anyts.corpus.COMPARISON_COLUMNS</code>, <code>p_holm</code> left <code>nan</code>. Undefined and infinite values, missing ones (<code>None</code>, <code>NA</code>) included, are dropped with their texts; with all the values of both sets equal the p-value is <code>nan</code>.</p>
-<table>
-<thead>
-<tr>
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Type</th>
-<th style="text-align: left;">Default</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align: left;"><code>values_a</code></td>
-<td style="text-align: left;"><code>list[float]</code></td>
-<td style="text-align: left;">-</td>
-<td style="text-align: left;">Values in the first corpus</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>values_b</code></td>
-<td style="text-align: left;"><code>list[float]</code></td>
-<td style="text-align: left;">-</td>
-<td style="text-align: left;">Values in the second corpus</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>n_bootstrap</code></td>
-<td style="text-align: left;"><code>int</code></td>
-<td style="text-align: left;"><code>1000</code></td>
-<td style="text-align: left;">Number of bootstrap samples</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>rng</code></td>
-<td style="text-align: left;"><code>Generator</code></td>
-<td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;">Random number generator of numpy; <code>None</code> - a new one without a seed</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>texts_a</code></td>
-<td style="text-align: left;"><code>list</code></td>
-<td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;">Texts of the values in the first corpus for the bootstrap; <code>None</code> - every value a text of its own</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>texts_b</code></td>
-<td style="text-align: left;"><code>list</code></td>
-<td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;">Texts of the values in the second corpus</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>messages</code></td>
-<td style="text-align: left;"><code>dict[str, str]</code></td>
-<td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
-</tr>
-</tbody>
-</table>
-<p>A value that is neither a number nor a missing one, values that are not a flat list and texts that are not labels of one type raise <code>SourceTypeError</code>; an <code>n_bootstrap</code> that is not an integer of at least one, texts not as many as the values and an <code>rng</code> that is not a numpy <code>Generator</code> raise <code>ParameterError</code>.</p>
-<!-- --8<-- [end:compare_values] -->
-
 <!-- --8<-- [start:calc_cohen_d] -->
 <div class="signature highlight"><pre><span></span><code><span class="n">calc_cohen_d</span><span class="p">(</span><span class="n">values_a</span><span class="p">,</span> <span class="n">values_b</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
@@ -2504,7 +2493,7 @@
 <!-- --8<-- [end:calc_cliff_delta] -->
 
 <!-- --8<-- [start:bootstrap_median_diff] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">bootstrap_median_diff</span><span class="p">(</span><span class="n">values_a</span><span class="p">,</span> <span class="n">values_b</span><span class="p">,</span> <span class="n">n_bootstrap</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">confidence</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">texts_a</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">texts_b</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">bootstrap_median_diff</span><span class="p">(</span><span class="n">values_a</span><span class="p">,</span> <span class="n">values_b</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_bootstrap</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">confidence</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">texts_a</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">texts_b</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The percentile bootstrap interval of the difference of the medians. With <code>texts_a</code> and <code>texts_b</code> whole texts are resampled, the median of a draw taken over the values of its texts; with fewer than two texts on a side the interval is <code>nan</code>.</p>
 <table>
@@ -2536,10 +2525,10 @@
 <td style="text-align: left;">Number of bootstrap samples</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>rng</code></td>
-<td style="text-align: left;"><code>Generator</code></td>
-<td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;">Random number generator of numpy; <code>None</code> - a new one without a seed</td>
+<td style="text-align: left;"><code>seed</code></td>
+<td style="text-align: left;"><code>int</code> / <code>Generator</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Seed of the random number generator, a non-negative integer, or a numpy <code>Generator</code>; <code>None</code> - a random one</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>confidence</code></td>
@@ -2567,7 +2556,7 @@
 </tr>
 </tbody>
 </table>
-<p>A value that is neither a number nor a missing one, values that are not a flat list and texts that are not labels of one type raise <code>SourceTypeError</code>; an <code>n_bootstrap</code> that is not an integer of at least one, a <code>confidence</code> that is not a number in (0, 1), texts not as many as the values and an <code>rng</code> that is not a numpy <code>Generator</code> raise <code>ParameterError</code>.</p>
+<p>A value that is neither a number nor a missing one, values that are not a flat list and texts that are not labels of one type raise <code>SourceTypeError</code>; an <code>n_bootstrap</code> that is not an integer of at least one, a <code>confidence</code> that is not a number in (0, 1), texts not as many as the values and a <code>seed</code> that is neither <code>None</code>, a non-negative integer nor a <code>Generator</code> raise <code>ParameterError</code>.</p>
 <!-- --8<-- [end:bootstrap_median_diff] -->
 
 <!-- --8<-- [start:holm_correction] -->
@@ -2598,7 +2587,7 @@
 </tr>
 </tbody>
 </table>
-<p>A p-value that is neither a number nor a missing one and p-values that are not a flat list raise <code>SourceTypeError</code>, and a p-value outside [0, 1] <code>ParameterError</code>.</p>
+<p>A p-value that is neither a number nor a missing one and p-values that are not a flat list raise <code>SourceTypeError</code>, and a p-value outside [0, 1] <code>SourceError</code>.</p>
 <!-- --8<-- [end:holm_correction] -->
 
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Code</label><label for="__tabbed_2_2">Result</label></div>
@@ -2620,7 +2609,7 @@
 </div>
 </div>
 <h2 id="split_windows">Windows of a text<a class="headerlink" href="#split_windows" title="Permanent link">&para;</a></h2>
-<div class="signature highlight"><pre><span></span><code><span class="n">split_windows</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">min_words</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">opening_marks</span><span class="o">=</span><span class="n">OPENING_MARKS</span><span class="p">,</span> <span class="n">symmetric_marks</span><span class="o">=</span><span class="n">SYMMETRIC_MARKS</span><span class="p">,</span> <span class="n">closing_marks</span><span class="o">=</span><span class="n">CLOSING_MARKS</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">split_windows</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">min_words</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">opening_marks</span><span class="o">=</span><span class="n">OPENING_MARKS</span><span class="p">,</span> <span class="n">symmetric_marks</span><span class="o">=</span><span class="n">SYMMETRIC_MARKS</span><span class="p">,</span> <span class="n">closing_marks</span><span class="o">=</span><span class="n">CLOSING_MARKS</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:split_windows] -->
 <p>Cuts a text into consecutive windows of exactly <code>window</code> words, so the features that depend on length are comparable between texts. The rest is a window only with at least <code>min_words</code> words (by default a whole window, so it is dropped). A boundary goes before the first word of a window and its opening marks; symmetric marks, such as a straight quote or the dash of an aside, close the previous window when glued to its last word, or after a closing mark when whitespace follows them; a dash glued to the next word opens a line of dialogue, and a run of such marks goes as a whole. Windows are stripped of whitespace; <code>window=None</code> gives the whole text. The words and their positions come from <code>tokenize</code>, by default the words of <code>WordsExtractor</code>.</p>
@@ -2693,8 +2682,8 @@
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">anyts.corpus</span><span class="w"> </span><span class="kn">import</span> <span class="n">split_windows</span>
 
-<span class="n">split_windows</span><span class="p">(</span><span class="s2">"One two three four five"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">min_words</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-<span class="n">split_windows</span><span class="p">(</span><span class="s1">'He said: "Go home." Then he left the room'</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+<span class="n">split_windows</span><span class="p">(</span><span class="s2">"One two three four five"</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_words</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">split_windows</span><span class="p">(</span><span class="s1">'He said: "Go home." Then he left the room'</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -2733,7 +2722,7 @@
 </tr>
 </tbody>
 </table>
-<p>Lengths that are not a list of integers raise <code>SourceTypeError</code>, a negative length <code>ParameterError</code>.</p>
+<p>Lengths that are not a list of integers raise <code>SourceTypeError</code>, a negative length <code>SourceError</code>.</p>
 <!-- --8<-- [end:sentence_rhythm] -->
 
 <div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Code</label><label for="__tabbed_4_2">Result</label></div>
@@ -2750,6 +2739,13 @@
 </div>
 </div>
 </div>
+<h2 id="hooks">For library developers<a class="headerlink" href="#hooks" title="Permanent link">&para;</a></h2>
+<details class="library-hooks">
+<summary>Features of the windows</summary>
+<!-- --8<-- [start:window-features] -->
+<p>A function of the features of the windows names a feature by its source and statistic, as <code>diversity_ttr</code> or <code>morph_pos_NOUN</code>, and leaves out <code>anyts.corpus.WINDOW_UNSTABLE_DIVERSITY</code>, the diversity measures a window makes unstable (<code>diversity_orlov_z</code>, <code>diversity_mamtld</code>, <code>diversity_mtldw</code>), and <code>anyts.corpus.REDUNDANT_FEATURES</code>, the features with the same ranks as another or constant on a window: the reading time, the Simpson indices, CTTR, DTTR, the perplexity, Michéa's M and the shares of <code>PUNCT</code> and <code>SYM</code>. A library adds the values of its own features of one value or of two, one of which gives the other.</p>
+<!-- --8<-- [end:window-features] -->
+</details>
 
 
 
@@ -2813,7 +2809,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

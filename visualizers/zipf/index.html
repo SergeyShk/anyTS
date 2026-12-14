@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2160,7 +2188,7 @@
 
 <h1 id="zipfs-law">Zipf's law<a class="headerlink" href="#zipfs-law" title="Permanent link">&para;</a></h1>
 <!-- --8<-- [start:zipf] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">zipf</span><span class="p">(</span><span class="n">counter</span><span class="p">,</span> <span class="n">num_words</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">num_labels</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">show_theory</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">show_fit</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">zipf</span><span class="p">(</span><span class="n">counter</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_labels</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">show_theory</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">show_fit</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Plotting <a href="https://en.wikipedia.org/wiki/Zipf%27s_law">Zipf's law</a> from a counter of the frequencies of words.</p>
 <div class="admonition quote">
@@ -2176,7 +2204,7 @@
 
 <span class="n">text</span> <span class="o">=</span> <span class="s2">"The cat sat on the mat and the dog sat on the rug, and the cat saw the dog."</span>
 <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">WordsExtractor</span><span class="p">(</span><span class="n">lowercase</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
-<span class="n">ax</span> <span class="o">=</span> <span class="n">zipf</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">num_labels</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">show_fit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Zipf's law of a sentence"</span><span class="p">})</span>
+<span class="n">ax</span> <span class="o">=</span> <span class="n">zipf</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">n_labels</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">show_fit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Zipf's law of a sentence"</span><span class="p">})</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"zipf.png"</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
@@ -2198,13 +2226,13 @@
 <td style="text-align: left;">Counter of the frequencies of words</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>num_words</code></td>
+<td style="text-align: left;"><code>top_n</code></td>
 <td style="text-align: left;"><code>int</code></td>
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Number of the most frequent words</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>num_labels</code></td>
+<td style="text-align: left;"><code>n_labels</code></td>
 <td style="text-align: left;"><code>int</code></td>
 <td style="text-align: left;"><code>10</code></td>
 <td style="text-align: left;">Number of the words labelled on the plot</td>
@@ -2245,16 +2273,22 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels of the plot over the defaults: <code>title</code>, <code>xlabel</code>, <code>ylabel</code>, <code>experimental</code> and <code>theoretical</code> (the curves), <code>fit</code> (a format string with <code>q</code> and <code>s</code>)</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
-<p>The function returns the <code>Axes</code> with the plot; a <code>num_words</code> greater than the number of word types does not extend the curves beyond the data. A counter that is not a <code>Counter</code> of strings raises <code>SourceTypeError</code>, and an empty counter or a frequency that is not above zero <code>SourceError</code>. A <code>num_words</code> below one, a negative <code>num_labels</code>, with <code>show_theory</code> an exponent that is not a finite number above zero, labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>. All of them are raised before a figure is created.</p>
+<p>The function returns the <code>Axes</code> with the plot; a <code>top_n</code> greater than the number of word types does not extend the curves beyond the data. A counter that is not a <code>Counter</code> of strings raises <code>SourceTypeError</code>, and an empty counter or a frequency that is not above zero <code>SourceError</code>. A <code>top_n</code> below one, a negative <code>n_labels</code>, with <code>show_theory</code> an exponent that is not a finite number above zero, labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>. All of them are raised before a figure is created.</p>
 <!-- --8<-- [end:zipf-parameters] -->
 
 <h2 id="zipf_theory">Theoretical law<a class="headerlink" href="#zipf_theory" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:zipf_theory] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">zipf_theory</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">num_ranks</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">zipf_theory</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">n_ranks</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<p>The theoretical curve alone, <span class="arithmatex">\(f(r) = size \cdot r^{-\alpha}\)</span> for the ranks from 1 to <code>num_ranks</code>.</p>
+<p>The theoretical curve alone, <span class="arithmatex">\(f(r) = size \cdot r^{-\alpha}\)</span> for the ranks from 1 to <code>n_ranks</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2272,7 +2306,7 @@
 <td style="text-align: left;">Frequency of the first rank</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>num_ranks</code></td>
+<td style="text-align: left;"><code>n_ranks</code></td>
 <td style="text-align: left;"><code>int</code></td>
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Number of ranks</td>
@@ -2295,9 +2329,15 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels over the defaults: <code>theoretical</code> (the curve)</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
-<p>A <code>size</code> or an <code>alpha</code> that is not a finite number above zero, a <code>num_ranks</code> that is not an integer of at least one, labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>.</p>
+<p>A <code>size</code> or an <code>alpha</code> that is not a finite number above zero, a <code>n_ranks</code> that is not an integer of at least one, labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>.</p>
 <!-- --8<-- [end:zipf_theory] -->
 
 
@@ -2362,7 +2402,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

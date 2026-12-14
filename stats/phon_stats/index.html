@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2435,10 +2463,10 @@
 
 
 <h1 id="phonetic-statistics">Phonetic statistics<a class="headerlink" href="#phonetic-statistics" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">PhonStats</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">words_extractor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">window_len</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">PhonStats</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">words_extractor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">window_len</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:PhonStats] -->
-<p>The phonetic statistics of a text: its sounds by class, their clusters, sequences and repetitions, and its syllables. A sound is a letter of a word by default, or a sound of its transcription when a library gives one. The data source is a text or a <code>Document</code> of <a href="https://github.com/SergeyShk/anySeg">anySeg</a>; the words are those of its <a href="https://sergeyshk.github.io/anyTS/document/">document</a> in lower case (<code>doc_words</code>), or those of an extractor passed explicitly, used on the text.</p>
+<p>The phonetic statistics of a text: its sounds by class, their clusters, sequences and repetitions, and its syllables. A sound is a letter of a word by default, or a sound of its transcription when a library gives one. The data source is a text or a <code>Document</code> of <a href="https://github.com/SergeyShk/anySeg">anySeg</a>; the words are those of its <a href="https://sergeyshk.github.io/anyTS/document/">document</a> folded by <code>fold_form</code> (<code>doc_words</code>), or those of an extractor passed explicitly, used on the text.</p>
 <p>Raises:</p>
 <ul>
 <li><code>SourceTypeError</code> - a source that is neither a string nor a <code>Document</code>, a <code>parse</code> that returns no <code>Document</code>, a <code>doc_words</code>, <code>syllabify</code> or <code>transcribe</code> that returns no strings, an extractor of another type;</li>
@@ -2539,7 +2567,7 @@ Mean length of a syllable (sounds)                    |   2.90
 <tr>
 <td style="text-align: left;"><code>words</code></td>
 <td style="text-align: left;"><code>tuple[str]</code></td>
-<td style="text-align: left;">Words in lower case</td>
+<td style="text-align: left;">Words folded by <code>fold_form</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>window_len</code></td>
@@ -2620,7 +2648,7 @@ Mean length of a syllable (sounds)                    |   2.90
 <td style="text-align: left;">Heavier clusters</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="#hiatus"><code>p_hiatus</code></a></td>
+<td style="text-align: left;"><a href="#hiatus"><code>hiatuses_per_word</code></a></td>
 <td style="text-align: left;">Hiatuses of <code>word_hiatus</code> per word</td>
 <td style="text-align: left;">0 and above, <code>nan</code> without sounds</td>
 <td style="text-align: left;">More vowels in a row</td>
@@ -2701,7 +2729,7 @@ Mean length of a syllable (sounds)                    |   2.90
 <h3 id="consonant_clusters">Consonant clusters<a class="headerlink" href="#consonant_clusters" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>p_heavy_clusters</code> · <code>c_clusters</code></p>
 <!-- --8<-- [start:consonant_clusters] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">consonant_clusters</span><span class="p">(</span><span class="n">sounds</span><span class="p">,</span> <span class="n">consonants</span><span class="p">,</span> <span class="n">skipped</span><span class="o">=</span><span class="p">())</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">consonant_clusters</span><span class="p">(</span><span class="n">sounds</span><span class="p">,</span> <span class="n">consonants</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">skipped</span><span class="o">=</span><span class="p">())</span>
 </code></pre></div>
 <p>The lengths of the consonant clusters of a word in order: a cluster is a run of consonants, a single one included; a sound of <code>skipped</code> neither counts nor breaks the run, any other sound breaks it.</p>
 <table>
@@ -2738,9 +2766,9 @@ Mean length of a syllable (sounds)                    |   2.90
 </div>
 <div class="metric-card">
 <h3 id="hiatus">Hiatuses<a class="headerlink" href="#hiatus" title="Permanent link">&para;</a></h3>
-<p class="metric-meta"><code>p_hiatus</code></p>
+<p class="metric-meta"><code>hiatuses_per_word</code></p>
 <!-- --8<-- [start:count_hiatus] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">count_hiatus</span><span class="p">(</span><span class="n">sounds</span><span class="p">,</span> <span class="n">vowels</span><span class="p">,</span> <span class="n">glides</span><span class="o">=</span><span class="p">())</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">count_hiatus</span><span class="p">(</span><span class="n">sounds</span><span class="p">,</span> <span class="n">vowels</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">glides</span><span class="o">=</span><span class="p">())</span>
 </code></pre></div>
 <p>The number of the hiatuses of a word by its vowels in a row: a run of two vowels or more is one hiatus; a vowel of <code>glides</code> after a vowel makes none.</p>
 <table>
@@ -2841,7 +2869,7 @@ Mean length of a syllable (sounds)                    |   2.90
 <h3 id="repetition_index">Alliteration and assonance<a class="headerlink" href="#repetition_index" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>alliteration</code> · <code>assonance</code></p>
 <!-- --8<-- [start:calc_repetition_index] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_repetition_index</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">window_len</span><span class="p">,</span> <span class="n">features</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_repetition_index</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">window_len</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The repetition index: the number of windows of <code>window_len</code> neighbouring words where a feature (a letter or a sound) occurs in two words or more, summed over the features, divided by the number expected if the words stood in random order. A window of shuffled words is a sample without replacement, so for a feature found in <span class="arithmatex">\(K\)</span> of the <span class="arithmatex">\(N\)</span> words, a window of <span class="arithmatex">\(w\)</span> words holds it in two words or more with the hypergeometric probability</p>
 <div class="arithmatex">\[
@@ -2878,6 +2906,12 @@ P = 1 - \frac{\binom{N-K}{w} + K \binom{N-K}{w-1}}{\binom{N}{w}}
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Features to count, all of them by default</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>Words that are not a list of strings or of collections of strings and features that are not a collection of strings raise <code>SourceTypeError</code>, and a <code>window_len</code> that is not an integer of at least 2 <code>ParameterError</code>.</p>
@@ -2900,7 +2934,7 @@ P = 1 - \frac{\binom{N-K}{w} + K \binom{N-K}{w-1}}{\binom{N}{w}}
 <span class="n">cv_pattern</span><span class="p">(</span><span class="s2">"strong"</span><span class="p">,</span> <span class="n">vowels</span><span class="p">,</span> <span class="n">consonants</span><span class="p">)</span>
 <span class="n">consonant_clusters</span><span class="p">(</span><span class="s2">"strength"</span><span class="p">,</span> <span class="n">consonants</span><span class="p">)</span>
 <span class="n">count_hiatus</span><span class="p">(</span><span class="s2">"cooperation"</span><span class="p">,</span> <span class="n">vowels</span><span class="p">)</span>
-<span class="n">calc_repetition_index</span><span class="p">([</span><span class="s2">"sea"</span><span class="p">,</span> <span class="s2">"sun"</span><span class="p">,</span> <span class="s2">"gas"</span><span class="p">,</span> <span class="s2">"fog"</span><span class="p">,</span> <span class="s2">"box"</span><span class="p">,</span> <span class="s2">"hat"</span><span class="p">],</span> <span class="mi">2</span><span class="p">,</span> <span class="p">{</span><span class="s2">"s"</span><span class="p">})</span>
+<span class="n">calc_repetition_index</span><span class="p">([</span><span class="s2">"sea"</span><span class="p">,</span> <span class="s2">"sun"</span><span class="p">,</span> <span class="s2">"gas"</span><span class="p">,</span> <span class="s2">"fog"</span><span class="p">,</span> <span class="s2">"box"</span><span class="p">,</span> <span class="s2">"hat"</span><span class="p">],</span> <span class="mi">2</span><span class="p">,</span> <span class="n">features</span><span class="o">=</span><span class="p">{</span><span class="s2">"s"</span><span class="p">})</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -2966,7 +3000,7 @@ P = 1 - \frac{\binom{N-K}{w} + K \binom{N-K}{w-1}}{\binom{N}{w}}
 <tr>
 <td style="text-align: left;"><code>doc_words(document)</code></td>
 <td style="text-align: left;">method</td>
-<td style="text-align: left;">Words of a document in lower case; those of <code>document_words</code> by default, overridden to normalize the forms of the words of a language; a result that is not a sequence of strings raises <code>SourceTypeError</code></td>
+<td style="text-align: left;">Words of a document folded by <code>fold_form</code>; those of <code>document_words</code> by default, overridden to normalize the forms of the words of a language; a result that is not a sequence of strings raises <code>SourceTypeError</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>parse(source)</code></td>
@@ -3056,7 +3090,7 @@ P = 1 - \frac{\binom{N-K}{w} + K \binom{N-K}{w-1}}{\binom{N}{w}}
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2272,7 +2300,7 @@
 <p>Plots for <a href="../../corpus/stylometry/">stylometry</a>: a dendrogram, the multidimensional scaling and the histograms within and between authors of the matrix of distances of <code>delta</code>, the principal components of the frequencies of the most frequent words, the distances of rolling Delta along a text, the segments of corpora by the markers of Zeta and the Mendenhall curves of several texts. The functions take the axes <code>ax</code> and return <code>Axes</code>.</p>
 <h2 id="dendrogram_plot">Dendrogram<a class="headerlink" href="#dendrogram_plot" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:dendrogram_plot] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">dendrogram_plot</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'ward'</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">dendrogram_plot</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'ward'</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Hierarchical clustering by <code>scipy.cluster.hierarchy</code> over the matrix of distances between texts, Ward's method by default as in <a href="https://aclanthology.org/W15-0709.pdf">Evert et al. (2015)</a>; the leaves are labelled by the index of the matrix. The columns are taken in the order of the rows.</p>
 <table>
@@ -2309,6 +2337,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels over the defaults: <code>title</code>, <code>xlabel</code></td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>Other texts in the columns than in the rows, fewer than two texts, an infinite or negative distance, asymmetry or a distance on the diagonal raise <code>SourceError</code> before a figure is created. Distances that are not a <code>DataFrame</code> of numbers raise <code>SourceTypeError</code>; an unknown <code>method</code>, labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>.</p>
@@ -2316,7 +2350,7 @@
 
 <h2 id="pca_plot">Principal components<a class="headerlink" href="#pca_plot" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:pca_plot] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">pca_plot</span><span class="p">(</span><span class="n">corpus</span><span class="p">,</span> <span class="n">n_mfw</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">culling</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">pca_plot</span><span class="p">(</span><span class="n">corpus</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_mfw</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">culling</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Principal component analysis of the z-scores of the relative frequencies of the most frequent units (<code>frequency_table</code>, <code>z_scores</code>): the texts on the plane of the first two components with their names, the shares of the explained variance in the labels of the axes.</p>
 <table>
@@ -2359,6 +2393,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels over the defaults: <code>title</code>, <code>xlabel</code> and <code>ylabel</code> (format strings with the explained <code>share</code>)</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>The corpus, <code>n_mfw</code> and <code>culling</code> raise the errors of <code>frequency_table</code>, and fewer than three texts raise <code>SourceError</code>; labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>.</p>
@@ -2366,7 +2406,7 @@
 
 <h2 id="mds_plot">Multidimensional scaling<a class="headerlink" href="#mds_plot" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:mds_plot] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">mds_plot</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">mds_plot</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Classical multidimensional scaling (Torgerson 1952) of any matrix of distances: the two leading eigenvectors of the double-centred squared distances, so the distances between the points approximate those of the matrix. The columns are taken in the order of the rows.</p>
 <table>
@@ -2397,6 +2437,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels over the defaults: <code>title</code>, <code>xlabel</code>, <code>ylabel</code></td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>Other texts in the columns than in the rows, fewer than two texts, an infinite or negative distance, asymmetry or a distance on the diagonal raise <code>SourceError</code> before a figure is created. Distances that are not a <code>DataFrame</code> of numbers raise <code>SourceTypeError</code>; labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>.</p>
@@ -2404,7 +2450,7 @@
 
 <h2 id="delta_histogram_plot">Distances within and between authors<a class="headerlink" href="#delta_histogram_plot" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:delta_histogram_plot] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">delta_histogram_plot</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="n">authors</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">delta_histogram_plot</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="n">authors</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The histograms of the distances of the pairs of texts by one author and of the pairs by different authors, as densities over common bins, so groups of different sizes are comparable. The less the histograms overlap, the better the distances tell the authors apart - a check of the number of units and of the variant of Delta on texts of known authors. The columns are taken in the order of the rows.</p>
 <table>
@@ -2447,6 +2493,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels over the defaults: <code>title</code>, <code>xlabel</code>, <code>ylabel</code> and the legend <code>within</code>, <code>between</code></td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>The matrix raises the errors of <code>dendrogram_plot</code>; authors that are not a mapping raise <code>SourceTypeError</code>, and a text without an author, no two texts by one author or all of them by one author <code>SourceError</code>. A <code>bins</code> that is not an integer from 1 to 1000, labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>.</p>
@@ -2454,7 +2506,7 @@
 
 <h2 id="rolling_delta_plot">Rolling Delta<a class="headerlink" href="#rolling_delta_plot" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:rolling_delta_plot] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">rolling_delta_plot</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">rolling_delta_plot</span><span class="p">(</span><span class="n">distances</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The distances of <code>rolling_delta</code> as a line for every reference text over the middles of the windows: the lowest line is the nearest reference of a part of the text, and where the lines cross, the style changes.</p>
 <table>
@@ -2485,6 +2537,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels over the defaults: <code>title</code>, <code>xlabel</code>, <code>ylabel</code></td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>Distances that are not a <code>DataFrame</code> of numbers with numbers in the index raise <code>SourceTypeError</code>; no windows or no reference texts, a position that is not finite and an infinite or negative distance raise <code>SourceError</code> before a figure is created. Labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>.</p>
@@ -2492,7 +2550,7 @@
 
 <h2 id="zeta_scatter_plot">Zeta scatter<a class="headerlink" href="#zeta_scatter_plot" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:zeta_scatter_plot] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">zeta_scatter_plot</span><span class="p">(</span><span class="n">segments</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">zeta_scatter_plot</span><span class="p">(</span><span class="n">segments</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The segments of <code>zeta_segments</code> on the plane of the shares of the avoided words (horizontal axis) and of the preferred ones (vertical axis), a colour for every corpus, as in <code>oppose</code> of stylo.</p>
 <table>
@@ -2523,6 +2581,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels over the defaults: <code>title</code>, <code>xlabel</code>, <code>ylabel</code></td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>Segments that are not a <code>DataFrame</code> or shares that are not numbers raise <code>SourceTypeError</code>; a missing or repeated column, no segments and a share that is not finite raise <code>SourceError</code> before a figure is created. Segments without the name of a corpus (<code>NaN</code>) are drawn as a corpus of their own. Labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>.</p>
@@ -2530,7 +2594,7 @@
 
 <h2 id="mendenhall_plot">Mendenhall curves<a class="headerlink" href="#mendenhall_plot" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:mendenhall_plot] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">mendenhall_plot</span><span class="p">(</span><span class="n">corpus</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">mendenhall_plot</span><span class="p">(</span><span class="n">corpus</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The shares of the words by length in characters (<code>mendenhall_curve</code>) of every text on one plot; a length no word has is drawn at zero.</p>
 <table>
@@ -2560,6 +2624,12 @@
 <td style="text-align: left;"><code>dict[str, str]</code></td>
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels over the defaults: <code>title</code>, <code>xlabel</code>, <code>ylabel</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -2659,7 +2729,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

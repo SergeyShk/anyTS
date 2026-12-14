@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2435,7 +2463,7 @@
 
 
 <h1 id="text-highlighting">Text highlighting<a class="headerlink" href="#text-highlighting" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">HighlightedText</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">layers</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">HighlightedText</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">layers</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <!-- --8<-- [start:HighlightedText] -->
 <p>Highlighting of a text by layers, in the manner of the style checkers: every layer marks the fragments of a text that a statistic counts - long sentences, complex words, the passive. The data source is a text or a <code>Document</code> of <a href="https://github.com/SergeyShk/anySeg">anySeg</a>, read through its <a href="https://sergeyshk.github.io/anyTS/document/">document</a>. The result shows in Jupyter as HTML with styles and a legend; <code>to_html</code> returns the markup, and <code>highlights</code> keeps the fragments for a rendering of one's own. Fragments of different layers may overlap.</p>
@@ -2667,7 +2695,7 @@
 <!-- --8<-- [end:group_words_by_sents] -->
 
 <!-- --8<-- [start:tokens_span] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">tokens_span</span><span class="p">(</span><span class="n">words</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">tokens_span</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The positions of the fragment that covers some words of the tree of a document (<code>TreeWord</code>): from the start of the first to the end of the last token of the words with a letter or a digit, so the punctuation marks and the symbols at its edges are left out. Words without a letter or a digit among them raise <code>SourceError</code>, and a word that is no <code>TreeWord</code> - <code>SourceTypeError</code>.</p>
 <!-- --8<-- [end:tokens_span] -->
@@ -2685,7 +2713,7 @@
 
 <h3 id="find_long_sents">Long sentences<a class="headerlink" href="#find_long_sents" title="Permanent link">&para;</a></h3>
 <!-- --8<-- [start:find_long_sents] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_long_sents</span><span class="p">(</span><span class="n">sents</span><span class="p">,</span> <span class="n">long_sent_word_factor</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_long_sents</span><span class="p">(</span><span class="n">sents</span><span class="p">,</span> <span class="n">long_sent_word_factor</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The layer <code>long_sents</code>: the sentences of <code>long_sent_word_factor</code> words or more.</p>
 <table>
@@ -2716,6 +2744,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Note of a sentence by its number of words</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>A <code>long_sent_word_factor</code> that is not an integer of at least one raises <code>ParameterError</code>.</p>
@@ -2723,7 +2757,7 @@
 
 <h3 id="find_complex_words">Complex words<a class="headerlink" href="#find_complex_words" title="Permanent link">&para;</a></h3>
 <!-- --8<-- [start:find_complex_words] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_complex_words</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">complex_syl_factor</span><span class="p">,</span> <span class="n">count_syllables</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_complex_words</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">complex_syl_factor</span><span class="p">,</span> <span class="n">count_syllables</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The layer <code>complex_words</code>: the words of <code>complex_syl_factor</code> syllables of <code>count_syllables</code> or more.</p>
 <table>
@@ -2760,6 +2794,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Note of a word by its number of syllables</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>A <code>complex_syl_factor</code> that is not an integer of at least one raises <code>ParameterError</code>.</p>
@@ -2767,7 +2807,7 @@
 
 <h3 id="find_words">Single words<a class="headerlink" href="#find_words" title="Permanent link">&para;</a></h3>
 <!-- --8<-- [start:find_words] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_words</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">is_match</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_words</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">is_match</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>A layer of single words, such as stopwords, rare words or verbal nouns: the words the check <code>is_match</code> of a language accepts.</p>
 <table>
@@ -2804,13 +2844,19 @@
 <td style="text-align: left;"><code>''</code></td>
 <td style="text-align: left;">Note of every fragment</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <!-- --8<-- [end:find_words] -->
 
 <h3 id="find_phrase_highlights">Phrases<a class="headerlink" href="#find_phrase_highlights" title="Permanent link">&para;</a></h3>
 <!-- --8<-- [start:find_phrase_highlights] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_phrase_highlights</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_match</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_phrase_highlights</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="n">fold_form</span><span class="p">,</span> <span class="n">is_match</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>A layer of the phrases of a list, such as compound prepositions, clichés or parentheticals. The phrases are matched by the normalized forms of their words, each normalized alone as in the text (<code>find_phrases</code>). A mapping gives their variants - contractions, forms of verbs - with the phrase each stands for; of the variants that normalize alike the first wins. A set of phrases is read in order (<code>in_order</code>). A fragment spans the phrase in the text; its note reads the phrase of the list, in quotes by default. An occurrence counts where <code>is_match</code> accepts it, as the hook <code>is_phrase_match</code> of <code>StyleStats</code>.</p>
 <table>
@@ -2850,7 +2896,7 @@
 <tr>
 <td style="text-align: left;"><code>normalize</code></td>
 <td style="text-align: left;"><code>Callable[[str], str]</code></td>
-<td style="text-align: left;"><code>str.lower</code></td>
+<td style="text-align: left;"><code>fold_form</code></td>
 <td style="text-align: left;">Normalized form of a word</td>
 </tr>
 <tr>
@@ -2859,6 +2905,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Whether an occurrence - the words of the text, the phrase of the list, the bounds of the occurrence - counts in its context; every one if not set</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>Phrases that are not a collection of strings or a mapping of strings raise <code>SourceTypeError</code>.</p>
@@ -2866,7 +2918,7 @@
 
 <h3 id="find_connector_highlights">Connectors<a class="headerlink" href="#find_connector_highlights" title="Permanent link">&para;</a></h3>
 <!-- --8<-- [start:find_connector_highlights] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_connector_highlights</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">sents</span><span class="p">,</span> <span class="n">matcher</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pos</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">blocked</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_connector_highlights</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">sents</span><span class="p">,</span> <span class="n">matcher</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pos</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">blocked</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The layer <code>connectors</code>: the connectors of a <code>ConnectorMatcher</code> of the language inside every sentence, in the whole text when the sentences are <code>None</code>; a one-word connector is checked by its part of speech when a word of the sentence has one - its own, or that of the hook <code>pos</code>. With the <code>text</code>, a character of <code>is_punctuation</code> between two words is a punctuation mark, which the rules of the matcher do not read through; a quote, an apostrophe, an invisible separator (the soft hyphen, zero-width characters, the byte order mark) and the hyphen that joins two parts of a word are none. No connector starts at a word the hook <code>blocked</code> rules out, such as one its parse makes no connector. The note gives the text, the class and the kind of the connector by default.</p>
 <table>
@@ -2921,6 +2973,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Whether no connector starts at a word</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>A hook that cannot be called or a <code>text</code> that is not a string raises <code>SourceTypeError</code>.</p>
@@ -2928,7 +2986,7 @@
 
 <h3 id="find_split_predicate_highlights">Split predicates<a class="headerlink" href="#find_split_predicate_highlights" title="Permanent link">&para;</a></h3>
 <!-- --8<-- [start:find_split_predicate_highlights] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_split_predicate_highlights</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_split_predicate_highlights</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The layer <code>split_predicates</code>: a fragment for every pair of a light verb and its noun a language finds, words of the tree of a document, from the first word of the pair to the last; by default the note reads their lemmas, or the forms of the words without them, in lower case.</p>
 <table>
@@ -2953,15 +3011,21 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Note of a pair</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <!-- --8<-- [end:find_split_predicate_highlights] -->
 
 <h3 id="calc_alliteration_runs">Runs of alliteration<a class="headerlink" href="#calc_alliteration_runs" title="Permanent link">&para;</a></h3>
 <!-- --8<-- [start:calc_alliteration_runs] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">calc_alliteration_runs</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">frequencies</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">stem</span><span class="o">=</span><span class="nb">list</span><span class="p">,</span> <span class="n">is_transparent</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">calc_alliteration_runs</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">frequencies</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">stem</span><span class="o">=</span><span class="nb">list</span><span class="p">,</span> <span class="n">is_transparent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<p>The runs of two or more neighbouring words with a consonant of <code>frequencies</code> in the stem of each (the stem of a language leaves out the endings that repeat by agreement) and a probability below the threshold. The probability under an independent spread of the consonants is the product over the words of <span class="arithmatex">\(1 - (1 - f)^n\)</span>, <span class="arithmatex">\(f\)</span> the frequency of the consonant and <span class="arithmatex">\(n\)</span> the length of the stem. A transparent word - by default one shorter than <code>ALLITERATION_MIN_WORD_LEN</code> (3) letters, a stopword for a language - neither breaks nor continues a run; the words are taken in lower case. A run is a triple of the index of its first word, the index after its last word and its consonant, in the order of the text.</p>
+<p>The runs of two or more neighbouring words with a consonant of <code>frequencies</code> in the stem of each (the stem of a language leaves out the endings that repeat by agreement) and a probability below the threshold. The probability under an independent spread of the consonants is the product over the words of <span class="arithmatex">\(1 - (1 - f)^n\)</span>, <span class="arithmatex">\(f\)</span> the frequency of the consonant and <span class="arithmatex">\(n\)</span> the length of the stem. A transparent word - by default one shorter than <code>ALLITERATION_MIN_WORD_LEN</code> (3) letters, a stopword for a language - neither breaks nor continues a run; the words are folded by <code>fold_form</code>. A run is a triple of the index of its first word, the index after its last word and its consonant, in the order of the text.</p>
 <table>
 <thead>
 <tr>
@@ -3002,14 +3066,20 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Whether a word neither breaks nor continues a run</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
-<p>Words that are not a list of strings and frequencies that are not a mapping of strings to numbers raise <code>SourceTypeError</code>, and a frequency outside [0, 1] or a threshold outside (0, 1] <code>ParameterError</code>.</p>
+<p>Words that are not a list of strings and frequencies that are not a mapping of strings to numbers raise <code>SourceTypeError</code>, a frequency outside [0, 1] <code>SourceError</code>, and a threshold outside (0, 1] <code>ParameterError</code>.</p>
 <!-- --8<-- [end:calc_alliteration_runs] -->
 
 <h3 id="find_alliteration">Alliteration<a class="headerlink" href="#find_alliteration" title="Permanent link">&para;</a></h3>
 <!-- --8<-- [start:find_alliteration] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_alliteration</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">sents</span><span class="p">,</span> <span class="n">frequencies</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">stem</span><span class="o">=</span><span class="nb">list</span><span class="p">,</span> <span class="n">is_transparent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_alliteration</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">sents</span><span class="p">,</span> <span class="n">frequencies</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">stem</span><span class="o">=</span><span class="nb">list</span><span class="p">,</span> <span class="n">is_transparent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The layer <code>alliteration</code>: the runs of <code>calc_alliteration_runs</code> inside every sentence, in the whole text when the sentences are <code>None</code>.</p>
 <table>
@@ -3063,6 +3133,12 @@
 <td style="text-align: left;"><code>Callable[[str], str]</code></td>
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Note of a run by its consonant</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -3135,7 +3211,7 @@
 </tr>
 </tbody>
 </table>
-<p>The words and the sentences are those of the document of <code>parse</code> (<code>doc_words</code>, <code>iter_doc_sents</code>), so a blank line always ends a sentence; a sentence holds the words that start in it. <code>find</code> runs in <code>__init__</code>: a subclass stores its own parameters, checked by <code>check_params</code>, before calling the <code>__init__</code> of the base, and may find its layers with the finders of the layers. A fragment of another layer, an empty one or one outside the text raises <code>ParameterError</code>, and so do, when the class is defined, a layer that needs a column a document has not and the hooks <code>iter_words</code> and <code>iter_sents</code> of 0.4, which the core no longer reads (<code>parse</code> and <code>doc_words</code> replace them); a <code>find</code> that does not return <code>Highlight</code> objects and a <code>parse</code> that returns no <code>Document</code>, <code>SourceTypeError</code>.</p>
+<p>The words and the sentences are those of the document of <code>parse</code> (<code>doc_words</code>, <code>iter_doc_sents</code>), so a blank line always ends a sentence; a sentence holds the words that start in it. <code>find</code> runs in <code>__init__</code>: a subclass stores its own parameters, checked by <code>check_params</code>, before calling the <code>__init__</code> of the base, and may find its layers with the finders of the layers. A fragment of another layer, an empty one or one outside the text raises <code>ParameterError</code>, and so does, when the class is defined, a layer that needs a column a document has not; a <code>find</code> that does not return <code>Highlight</code> objects and a <code>parse</code> that returns no <code>Document</code>, <code>SourceTypeError</code>.</p>
 <!-- --8<-- [end:HighlightedText-hooks] -->
 <p>In the core the layers are empty and <code>css_prefix</code> is <code>anyts</code>.</p>
 <!-- --8<-- [start:HighlightedText-check_params] -->
@@ -3207,7 +3283,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

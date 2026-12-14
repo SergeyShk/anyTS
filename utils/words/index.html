@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -1896,6 +1924,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#fold_form" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison of forms
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#is_number" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2172,6 +2211,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#fold_form" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison of forms
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#is_number" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2287,9 +2337,51 @@
 </div>
 </div>
 </div>
+<h2 id="fold_form">Comparison of forms<a class="headerlink" href="#fold_form" title="Permanent link">&para;</a></h2>
+<!-- --8<-- [start:fold_form] -->
+<div class="signature highlight"><pre><span></span><code><span class="n">fold_form</span><span class="p">(</span><span class="n">word</span><span class="p">)</span>
+</code></pre></div>
+<p>The form of a word for its comparisons with other forms and with lists: the composed form (NFC) in lower case. A text in NFD, as the names of the files of macOS and some PDF give it, writes a letter with a mark as two characters, so without it the words with marks miss the lists of a language. The checks of the core compare their words by it.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>word</code></td>
+<td style="text-align: left;"><code>str</code></td>
+<td style="text-align: left;">-</td>
+<td style="text-align: left;">Word or phrase</td>
+</tr>
+</tbody>
+</table>
+<!-- --8<-- [end:fold_form] -->
+
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Code</label><label for="__tabbed_2_2">Result</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">unicodedata</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">anyts.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">fold_form</span>
+
+<span class="n">decomposed</span> <span class="o">=</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="s2">"NFD"</span><span class="p">,</span> <span class="s2">"Además"</span><span class="p">)</span>
+<span class="n">decomposed</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"además"</span><span class="p">,</span> <span class="n">fold_form</span><span class="p">(</span><span class="n">decomposed</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"además"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code>(False, True)
+</code></pre></div>
+</div>
+</div>
+</div>
 <h2 id="is_number">Numbers<a class="headerlink" href="#is_number" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:is_number] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">is_number</span><span class="p">(</span><span class="n">word</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">NUMBER_PATTERN</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">is_number</span><span class="p">(</span><span class="n">word</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">NUMBER_PATTERN</span><span class="p">)</span>
 </code></pre></div>
 <p>Checks whether a word is a number by a pattern matched against the whole lower-cased word; a language passes its own (ordinals, Roman numerals).</p>
 <table>
@@ -2318,14 +2410,14 @@
 </table>
 <!-- --8<-- [end:is_number] -->
 
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Code</label><label for="__tabbed_2_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Code</label><label for="__tabbed_3_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">anyts.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_number</span>
 
-<span class="n">is_number</span><span class="p">(</span><span class="s2">"2020"</span><span class="p">),</span> <span class="n">is_number</span><span class="p">(</span><span class="s2">"10%"</span><span class="p">),</span> <span class="n">is_number</span><span class="p">(</span><span class="s2">"3rd"</span><span class="p">),</span> <span class="n">is_number</span><span class="p">(</span><span class="s2">"XIV"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[ivxlcdm]+"</span><span class="p">))</span>
+<span class="n">is_number</span><span class="p">(</span><span class="s2">"2020"</span><span class="p">),</span> <span class="n">is_number</span><span class="p">(</span><span class="s2">"10%"</span><span class="p">),</span> <span class="n">is_number</span><span class="p">(</span><span class="s2">"3rd"</span><span class="p">),</span> <span class="n">is_number</span><span class="p">(</span><span class="s2">"XIV"</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[ivxlcdm]+"</span><span class="p">))</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -2359,7 +2451,7 @@
 </table>
 <!-- --8<-- [end:count_letters] -->
 
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Code</label><label for="__tabbed_3_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Code</label><label for="__tabbed_4_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">anyts.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">count_letters</span>
@@ -2398,7 +2490,7 @@
 </table>
 <!-- --8<-- [end:has_words] -->
 
-<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Code</label><label for="__tabbed_4_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Code</label><label for="__tabbed_5_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">anyts.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">has_words</span>
@@ -2414,7 +2506,7 @@
 </div>
 <h2 id="find_marks">Marks between the words of a text<a class="headerlink" href="#find_marks" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:find_marks] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_marks</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">words</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_marks</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">words</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Finds the punctuation marks between the words of a text: the words are found in the text in their order, a word inside a longer one not counting, and a word with a character of <code>is_punctuation</code> between it and the word before gets its position; a quote, an apostrophe, an invisible separator (the soft hyphen, zero-width characters, the byte order mark) and the hyphen that joins two parts of a word are no marks. A word the text does not hold is passed over. The positions go to <code>ConnectorMatcher.find</code>, whose rules do not read a word across a mark.</p>
 <table>
@@ -2439,12 +2531,18 @@
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Words of the text in their order</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>A text that is not a string and words that are not a list of strings raise <code>SourceTypeError</code>.</p>
 <!-- --8<-- [end:find_marks] -->
 
-<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Code</label><label for="__tabbed_5_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Code</label><label for="__tabbed_6_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">anyts.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_marks</span>
@@ -2460,7 +2558,7 @@
 </div>
 <h2 id="find_paragraph_starts">Paragraph starts between the words of a text<a class="headerlink" href="#find_paragraph_starts" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:find_paragraph_starts] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_paragraph_starts</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">words</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_paragraph_starts</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">words</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Finds the words of a text that start a paragraph: the words are found in the text in their order, as by <code>find_marks</code>, and a word that a line break (<code>LINE_BREAK</code>: <code>\n</code>, <code>\r\n</code>, <code>\r</code>, the vertical tab, the form feed, U+0085, U+2028 or the paragraph separator U+2029) separates from the word before gets its position, or a blank line (<code>BLANK_LINE</code>) with <code>blank_lines</code>, for a text whose lines are wrapped inside its paragraphs. A word the text does not hold is passed over. A library that builds the words of <code>CohesionStats</code> from a string sets their <code>paragraph_start</code> by these positions.</p>
 <table>
@@ -2491,19 +2589,25 @@
 <td style="text-align: left;"><code>False</code></td>
 <td style="text-align: left;">Start the paragraphs after the blank lines alone</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>A text that is not a string and words that are not a list of strings raise <code>SourceTypeError</code>, a <code>blank_lines</code> that is not a <code>bool</code> - <code>ParameterError</code>.</p>
 <!-- --8<-- [end:find_paragraph_starts] -->
 
-<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Code</label><label for="__tabbed_6_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked="checked" id="__tabbed_7_1" name="__tabbed_7" type="radio" /><input id="__tabbed_7_2" name="__tabbed_7" type="radio" /><div class="tabbed-labels"><label for="__tabbed_7_1">Code</label><label for="__tabbed_7_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">anyts.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_paragraph_starts</span>
 
 <span class="n">text</span> <span class="o">=</span> <span class="s2">"It rains.</span><span class="se">\n</span><span class="s2">We stay</span><span class="se">\n</span><span class="s2">home.</span><span class="se">\n\n</span><span class="s2">It stops."</span>
 <span class="n">words</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"It"</span><span class="p">,</span> <span class="s2">"rains"</span><span class="p">,</span> <span class="s2">"We"</span><span class="p">,</span> <span class="s2">"stay"</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"It"</span><span class="p">,</span> <span class="s2">"stops"</span><span class="p">]</span>
-<span class="nb">sorted</span><span class="p">(</span><span class="n">find_paragraph_starts</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">words</span><span class="p">)),</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">find_paragraph_starts</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">words</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+<span class="nb">sorted</span><span class="p">(</span><span class="n">find_paragraph_starts</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">words</span><span class="p">)),</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">find_paragraph_starts</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">words</span><span class="p">,</span> <span class="n">blank_lines</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -2575,7 +2679,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2162,7 +2190,7 @@
 <p>Two plots of the distribution of the words of a text that complement <a href="../zipf/">Zipf's law</a>: the growth of the vocabulary with the length of the text by Heaps' law and the frequency spectrum - how many word types occur exactly once, twice, three times. The functions take the axes <code>ax</code> and return <code>Axes</code>.</p>
 <h2 id="heaps_plot">Heaps' law<a class="headerlink" href="#heaps_plot" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:heaps_plot] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">heaps_plot</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">heaps_plot</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The size of the vocabulary <span class="arithmatex">\(V\)</span> after every word of the text and the fitted curve <span class="arithmatex">\(V(N) = K \cdot N^{\beta}\)</span> of <code>fit_heaps</code> with its parameters in the legend; the curve depends on the order of the words.</p>
 <table>
@@ -2193,6 +2221,12 @@
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels over the defaults: <code>title</code>, <code>xlabel</code>, <code>ylabel</code>, <code>growth</code> (the curve), <code>fit</code> (a format string with <code>k</code> and <code>beta</code>)</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
+</tr>
 </tbody>
 </table>
 <p>Words that are not a list of strings raise <code>SourceTypeError</code>, fewer than two words <code>SourceError</code>; labels that <code>merge_labels</code> refuses and an <code>ax</code> that is not a matplotlib <code>Axes</code> raise <code>ParameterError</code>.</p>
@@ -2200,7 +2234,7 @@
 
 <h2 id="frequency_spectrum_plot">Frequency spectrum<a class="headerlink" href="#frequency_spectrum_plot" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:frequency_spectrum_plot] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">frequency_spectrum_plot</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">frequency_spectrum_plot</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>The number of word types <span class="arithmatex">\(V(m)\)</span> that occur exactly <span class="arithmatex">\(m\)</span> times (<code>calc_frequency_spectrum</code>) in logarithmic coordinates; the left edge is the hapaxes. The spectrum underlies the measures of diversity of Yule, Sichel, Michéa and Honoré, and its shape shows how far the vocabulary of the text is from being exhausted.</p>
 <table>
@@ -2230,6 +2264,12 @@
 <td style="text-align: left;"><code>dict[str, str]</code></td>
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Labels over the defaults: <code>title</code>, <code>xlabel</code>, <code>ylabel</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -2310,7 +2350,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

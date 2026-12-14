@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2184,7 +2212,7 @@
 <p>The labels of the plots and the messages of the errors that a language library passes over the English defaults.</p>
 <h2 id="merge_labels">Labels of a plot<a class="headerlink" href="#merge_labels" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:merge_labels] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">merge_labels</span><span class="p">(</span><span class="n">defaults</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="o">**</span><span class="n">samples</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">merge_labels</span><span class="p">(</span><span class="n">defaults</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">samples</span><span class="p">)</span>
 </code></pre></div>
 <p>Merges the labels given for a plot over its default ones; a label not given keeps its default. A default with fields in braces, such as <code>"Moving average ({window})"</code>, is a format string: a label given for it may use only those fields, with a literal brace doubled (<code>{{</code>), and is tried on sample values of the fields, so that a format spec the values do not take (<code>{window:s}</code> for a number) fails before a figure is created. The other labels are taken as they are.</p>
 <table>
@@ -2208,6 +2236,12 @@
 <td style="text-align: left;"><code>dict[str, str]</code></td>
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Labels given; <code>None</code> - the default ones</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>**samples</code></td>
@@ -2241,9 +2275,9 @@ anyts.exceptions.ParameterError: The label 'title' has unknown fields ['size']; 
 </div>
 <h2 id="check_messages">Messages of the errors<a class="headerlink" href="#check_messages" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:check_messages] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">check_messages</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">defaults</span><span class="o">=</span><span class="n">MESSAGES</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">check_messages</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">defaults</span><span class="o">=</span><span class="n">MESSAGES</span><span class="p">,</span> <span class="n">retired</span><span class="o">=</span><span class="n">RETIRED_MESSAGES</span><span class="p">)</span>
 </code></pre></div>
-<p>Checks the messages of the errors a class of statistics raises: they must be complete, a string for every key of the defaults, so that an error never turns into a <code>KeyError</code>, and a message whose default has fields in braces may use only those fields, with a literal brace doubled (<code>{{</code>). The classes of statistics check the <code>messages</code> of a subclass when it is defined.</p>
+<p>Checks the messages of the errors a class of statistics raises: they must be complete, a string for every key of the defaults, so that an error never turns into a <code>KeyError</code>, and a key the core no longer reads (<code>retired</code>) is accepted, so that the messages of a library made for an older core still pass; a message whose default has fields in braces may use only those fields, with a literal brace doubled (<code>{{</code>). The classes of statistics check the <code>messages</code> of a subclass when it is defined.</p>
 <table>
 <thead>
 <tr>
@@ -2266,9 +2300,15 @@ anyts.exceptions.ParameterError: The label 'title' has unknown fields ['size']; 
 <td style="text-align: left;"><code>MESSAGES</code></td>
 <td style="text-align: left;">Default messages by key</td>
 </tr>
+<tr>
+<td style="text-align: left;"><code>retired</code></td>
+<td style="text-align: left;"><code>Collection[str]</code></td>
+<td style="text-align: left;"><code>RETIRED_MESSAGES</code></td>
+<td style="text-align: left;">Keys the core no longer reads</td>
+</tr>
 </tbody>
 </table>
-<p>Messages that are not a mapping of strings, lack a key or have an unknown one raise <code>ParameterError</code>, and so does a message of a format default that is not a format string or has a field its default lacks.</p>
+<p>Messages that are not a mapping of strings, lack a key or have an unknown one that is not retired raise <code>ParameterError</code>, and so does a message of a format default that is not a format string or has a field its default lacks.</p>
 <!-- --8<-- [end:check_messages] -->
 
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Code</label><label for="__tabbed_2_2">Result</label></div>
@@ -2291,7 +2331,7 @@ anyts.exceptions.ParameterError: The message 'text_type' has unknown fields ['ki
 </div>
 <h2 id="source_type_error">Error of a source<a class="headerlink" href="#source_type_error" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:source_type_error] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">source_type_error</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">source_type_error</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Gives the error of a data source of a wrong type, for a class to raise: the message <code>source_type</code> with the name of the type of the source.</p>
 <table>
@@ -2305,16 +2345,16 @@ anyts.exceptions.ParameterError: The message 'text_type' has unknown fields ['ki
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><code>messages</code></td>
-<td style="text-align: left;"><code>dict[str, str]</code></td>
-<td style="text-align: left;">-</td>
-<td style="text-align: left;">Messages by key, <code>MESSAGES</code> or those of a class</td>
-</tr>
-<tr>
 <td style="text-align: left;"><code>source</code></td>
 <td style="text-align: left;"><code>object</code></td>
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Data source</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages by key, those of a class; <code>MESSAGES</code> by default</td>
 </tr>
 </tbody>
 </table>
@@ -2323,10 +2363,9 @@ anyts.exceptions.ParameterError: The message 'text_type' has unknown fields ['ki
 <div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Code</label><label for="__tabbed_3_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">anyts.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">MESSAGES</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">anyts.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">source_type_error</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">anyts.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">source_type_error</span>
 
-<span class="n">source_type_error</span><span class="p">(</span><span class="n">MESSAGES</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+<span class="n">source_type_error</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -2398,7 +2437,7 @@ anyts.exceptions.ParameterError: The message 'text_type' has unknown fields ['ki
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

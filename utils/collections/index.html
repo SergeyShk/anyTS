@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2223,9 +2251,9 @@
 </div>
 <h2 id="find_phrases">Search of phrases<a class="headerlink" href="#find_phrases" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:find_phrases] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">find_phrases</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="nb">str</span><span class="o">.</span><span class="n">lower</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_phrases</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">phrases</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="n">fold_form</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<p>Finds phrases in a sequence of words and gives their bounds as slices of the words, in order. The words and the phrases are compared by their normalized forms, the lower case by default; at every position the longest phrase is taken, the phrases found do not overlap, and empty phrases are skipped.</p>
+<p>Finds phrases in a sequence of words and gives their bounds as slices of the words, in order. The words and the phrases are compared by their normalized forms, <code>fold_form</code> by default; at every position the longest phrase is taken, the phrases found do not overlap, and empty phrases are skipped.</p>
 <table>
 <thead>
 <tr>
@@ -2251,8 +2279,14 @@
 <tr>
 <td style="text-align: left;"><code>normalize</code></td>
 <td style="text-align: left;"><code>Callable</code></td>
-<td style="text-align: left;"><code>str.lower</code></td>
+<td style="text-align: left;"><code>fold_form</code></td>
 <td style="text-align: left;">Normalized form of a word and of a phrase</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -2275,7 +2309,7 @@
 </div>
 <h2 id="count_words_by_spans">Counts of the words of spans<a class="headerlink" href="#count_words_by_spans" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:count_words_by_spans] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">count_words_by_spans</span><span class="p">(</span><span class="n">starts</span><span class="p">,</span> <span class="n">spans</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">count_words_by_spans</span><span class="p">(</span><span class="n">starts</span><span class="p">,</span> <span class="n">spans</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Counts the words in every span of a text - a sentence, say - by the positions of the first characters of the words and the bounds of the spans, both in order. A word belongs to the span of its first character, and a span without words is skipped.</p>
 <table>
@@ -2299,6 +2333,12 @@
 <td style="text-align: left;"><code>list[tuple[int, int]]</code></td>
 <td style="text-align: left;">-</td>
 <td style="text-align: left;">Spans: the start and the position after the end</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>messages</code></td>
+<td style="text-align: left;"><code>dict[str, str]</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Messages of the errors by key, in place of those of the library</td>
 </tr>
 </tbody>
 </table>
@@ -2382,7 +2422,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

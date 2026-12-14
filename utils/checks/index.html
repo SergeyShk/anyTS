@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -594,6 +594,34 @@
     
   
     Exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and compatibility
   
 
     
@@ -2335,10 +2363,10 @@
 
 
 <h1 id="input-checks">Input checks<a class="headerlink" href="#input-checks" title="Permanent link">&para;</a></h1>
-<p>Input checks shared by the functions and classes of the core; their messages are in English, and a class passes its own <code>message</code> where a library translates the error.</p>
+<p>Input checks shared by the functions and classes of the core; their messages are in English, and a class or a function passes the one of its <code>messages</code> where a library translates the error.</p>
 <h2 id="check_sequence">Sequences<a class="headerlink" href="#check_sequence" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:check_sequence] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">check_sequence</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'words'</span><span class="p">,</span> <span class="n">ordered</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">check_sequence</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'words'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ordered</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Checks that an argument is a sequence and not a text or an iterator: a string would be iterated by characters, and an iterator exhausted by the first pass. A set or a mapping holds every item once, in no order of the text, so it passes only with <code>ordered=False</code>, for a collection such as stop words.</p>
 <table>
@@ -2400,7 +2428,7 @@ anyts.exceptions.SourceTypeError: A list of words is expected, not a string
 </div>
 <h2 id="check_words">Lists of words<a class="headerlink" href="#check_words" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:check_words] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">check_words</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'words'</span><span class="p">,</span> <span class="n">ordered</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">check_words</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'words'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ordered</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Checks that an argument is a list of words: it passes <code>check_sequence</code> and every item is a string.</p>
 <table>
@@ -2461,7 +2489,7 @@ anyts.exceptions.SourceTypeError: The words must be strings, not int
 </div>
 <h2 id="check_word">Words<a class="headerlink" href="#check_word" title="Permanent link">&para;</a></h2>
 <!-- --8<-- [start:check_word] -->
-<div class="signature highlight"><pre><span></span><code><span class="n">check_word</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'word'</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">check_word</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'word'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <p>Checks that an argument of a function of a single word, such as the syllables of a language, is a word, a string.</p>
 <table>
@@ -2485,6 +2513,12 @@ anyts.exceptions.SourceTypeError: The words must be strings, not int
 <td style="text-align: left;"><code>str</code></td>
 <td style="text-align: left;"><code>"word"</code></td>
 <td style="text-align: left;">What is expected, for the message of the error</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>message</code></td>
+<td style="text-align: left;"><code>str</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Message of the error with the fields <code>{type}</code>, the type of the value, and <code>{param}</code>, the <code>what</code>, in place of the English one</td>
 </tr>
 </tbody>
 </table>
@@ -2923,7 +2957,7 @@ anyts.exceptions.SourceTypeError: The normalization must be callable, not str
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   
