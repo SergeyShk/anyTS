@@ -13,7 +13,7 @@ The statistics, the corpus measures, the extractors, the plots and the highlight
 - the records of the command in JSON and its columns in CSV;
 - the class of the exception a call raises.
 
-The fields of a result (`Keyword`, `ZetaScore`, `Highlight`) are added at the end; unpacking a result by position is not covered. The numbers of a statistic may change in a minor version, with a better segmentation, a corrected rule or a new version of a dependency; the release notes say which. The supported Python versions and the bounds of the dependencies change only in a minor version.
+The fields of a result (`Keyword`, `ZetaScore`, `Highlight`) are added at the end; unpacking a result by position is not covered. The numbers of a statistic may change in a minor version, with a better segmentation, a corrected rule or a new version of a dependency; the release notes say which. The supported Python versions and the bounds of the dependencies change only in a minor version, except that a patch may admit a new version of a dependency that leaves the numbers of the core as they are.
 
 Not covered: the names of the data parameters; the texts of the descriptions, of the bands, of the messages and of the help; the table format of the command; the HTML of the report but the documented classes of the highlighting; the order of the records of a dataset; the type annotations; an exception for input that gave a meaningless number. The constants are read-only: changing one is not supported.
 
