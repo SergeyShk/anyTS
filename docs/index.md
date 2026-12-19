@@ -1,6 +1,6 @@
 # Any Texts Statistics (anyTS)
 
-**anyTS** is the language-independent core of the text statistics libraries [ruTS](https://github.com/SergeyShk/ruTS) (Russian) and [esTS](https://github.com/SergeyShk/esTS) (Spanish). It holds the code that does not depend on a language, so that it is written, tested and documented once; a language library adds its segmenter, morphology, parser and rules and re-exports the core under its own names.
+**anyTS** is the language-independent core of the text statistics libraries [ruTS](https://github.com/SergeyShk/ruTS) (Russian), [esTS](https://github.com/SergeyShk/esTS) (Spanish) and [enTS](https://github.com/SergeyShk/enTS) (English). It holds the code that does not depend on a language, so that it is written, tested and documented once; a language library adds its segmenter, morphology, parser and rules and re-exports the core under its own names.
 
 ## Features
 

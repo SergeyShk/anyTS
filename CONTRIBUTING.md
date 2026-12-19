@@ -2,7 +2,7 @@
 
 Bug reports, ideas and pull requests are welcome.
 
-anyTS is the language-independent core of [ruTS](https://github.com/SergeyShk/ruTS) and [esTS](https://github.com/SergeyShk/esTS). A wrong result that comes from a language - a tokenizer, a lemma, a rule of Russian or Spanish - belongs to the issues of that library; the core takes the bugs of the code it holds.
+anyTS is the language-independent core of [ruTS](https://github.com/SergeyShk/ruTS), [esTS](https://github.com/SergeyShk/esTS) and [enTS](https://github.com/SergeyShk/enTS). A wrong result that comes from a language - a tokenizer, a lemma, a rule of Russian, Spanish or English - belongs to the issues of that library; the core takes the bugs of the code it holds.
 
 ## Reporting a bug or proposing an idea
 
