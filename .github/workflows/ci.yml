@@ -109,6 +109,8 @@ jobs:
             pending: false
           - library: esTS
             pending: false
+          - library: enTS
+            pending: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7
