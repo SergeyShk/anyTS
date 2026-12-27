@@ -17,7 +17,7 @@ import pytest
 import anyts
 from anyts import CharNgramsExtractor, SentsExtractor, WordsExtractor, datasets
 from anyts.basic_stats import BasicStats, count_punctuations, dash_pattern
-from anyts.cohesion_stats import CohesionStats, ConnectorMatcher, count_given
+from anyts.cohesion_stats import CohesionStats, ConnectorMatcher, count_given, read_connectors
 from anyts.constants import MESSAGES, RETIRED_MESSAGES
 from anyts.corpus import (
     FrequencyReference,
@@ -25,7 +25,9 @@ from anyts.corpus import (
     bootstrap_median_diff,
     check_comparison_params,
     collocations,
+    compare_corpora,
     compare_features,
+    corpus_features,
     delta,
     delta_profiles,
     dispersion,
@@ -422,6 +424,7 @@ CASES = [
     ),
     ("connector_dict", SourceTypeError, lambda: Matcher(["and"])),
     ("connector_entry", SourceTypeError, lambda: Matcher({"and": "additive"})),
+    ("connectors_line", DataFileError, lambda: read_connectors(__file__, messages=OWN)),
     ("connector_words", SourceTypeError, lambda: Matcher({}).find("and")),
     ("connector_sent_index", ParameterError, lambda: Matcher({}).find(["and"], sent_index=1.5)),
     ("connector_pos_list", SourceTypeError, lambda: Matcher({}).find(["and"], pos="CCONJ")),
@@ -781,6 +784,13 @@ CASES = [
         SourceTypeError,
         lambda: compare_features(pd.DataFrame({"a": ["x"]}), FEATURES, messages=OWN),
     ),
+    (
+        "feature_values",
+        SourceTypeError,
+        lambda: corpus_features([TEXT], len, window=2, messages=OWN),
+    ),
+    ("no_window", SourceError, lambda: corpus_features([TEXT], len, messages=OWN)),
+    ("corpus_error", SourceError, lambda: compare_corpora([TEXT], [], len, messages=OWN)),
     (
         "corpus_labels",
         ParameterError,

@@ -33,10 +33,11 @@ from anyts.cohesion_stats import (
     count_given,
     dice,
     dominant,
+    read_connectors,
 )
 from anyts.constants import COHESION_STATS_DESC, MESSAGES
 from anyts.document import to_document
-from anyts.exceptions import ParameterError, SourceError, SourceTypeError
+from anyts.exceptions import DataFileError, ParameterError, SourceError, SourceTypeError
 from anyts.extractors import SentsExtractor
 from tests.documents import parsed
 
@@ -862,6 +863,22 @@ def test_connectors_read_once_for_a_class():
     assert type(Child.connector_matcher()) is Own
     assert type(Counted.connector_matcher()) is ConnectorMatcher
     assert calls == [Counted, Child]
+    # A dictionary of the call is not kept
+    own = Child.connector_matcher(connectors={"so": ("causal", "primary")})
+    assert type(own) is Own and own.find(["So"]) and not own.find(["however"])
+    assert Child.connector_matcher() is not own
+
+
+def test_read_connectors(tmp_path):
+    path = tmp_path / "connectors.tsv"
+    path.write_text("connector\tclass\tkind\nenfin, là\tadditive\tsecondary\n", encoding="utf-8")
+    connectors = read_connectors(path)
+    assert connectors == {"enfin, là": ("additive", "secondary")} == read_connectors(str(path))
+    with pytest.raises(TypeError):
+        connectors["so"] = ("causal", "primary")
+    path.write_text("connector\tclass\tkind\nso\tcausal\n", encoding="utf-8")
+    with pytest.raises(DataFileError, match=r"^Line 2 of .*connectors\.tsv must be"):
+        read_connectors(path)
 
 
 class Subordinating(ConnectorMatcher):

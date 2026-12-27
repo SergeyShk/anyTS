@@ -204,6 +204,98 @@ The marks of the core are those of `anyts.constants`: quotes, brackets and dashe
     ['He said: "Go home."', 'Then he left the']
     ```
 
+## Features of the windows { #corpus_features }
+
+``` {.python .signature}
+corpus_features(texts, features, *, window=1000, min_words=None, split=split_windows, skip=None, messages=None)
+```
+
+<!-- --8<-- [start:corpus_features] -->
+Splits every text of a corpus into windows and computes their features: the table `compare_features` takes, a row per window with the index `text`, `window` and a column per feature.
+<!-- --8<-- [end:corpus_features] -->
+
+=== "Code"
+
+    ``` python
+    from anyts import DiversityStats
+    from anyts.corpus import corpus_features
+
+
+    def features(text):
+        return DiversityStats(text).get_stats()
+
+
+    texts = ["The cat sees the dog and the dog sees the cat", "It rains and it rains"]
+    corpus_features(texts, features, window=5)[["ttr", "maas_ttr"]].round(3)
+    ```
+
+=== "Result"
+
+    ```
+                 ttr  maas_ttr
+    text window
+    0    0       0.8     0.199
+         1       0.8     0.199
+    1    0       0.6     0.454
+    ```
+
+<!-- --8<-- [start:corpus_features-parameters] -->
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `texts` | `list[str]` | - | Texts of the corpus |
+| `features` | `Callable` | - | Function of the features of a text: numbers by name, `None` for an undefined one |
+| `window` | `int` | `1000` | Size of a window in words; `None` - the whole texts |
+| `min_words` | `int` | `None` | Smallest number of words in a window; `None` - a whole window, or one word without a window |
+| `split` | `Callable` | `split_windows` | Function that splits a text into windows by `window` and `min_words` |
+| `skip` | `Callable` | `None` | Function that tells whether a window is left out |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+
+Texts that are not a list of strings, a function that is not callable and features that are not a mapping of numbers by name raise `SourceTypeError`, a corpus without words or without a window of `min_words` words `SourceError`, a wrong `window` or `min_words` `ParameterError`.
+<!-- --8<-- [end:corpus_features-parameters] -->
+
+## Comparison of the texts { #compare_corpora }
+
+``` {.python .signature}
+compare_corpora(a, b, features, *, window=1000, min_words=None, labels=('A', 'B'), n_bootstrap=1000, seed=0, split=split_windows, skip=None, messages=None)
+```
+
+<!-- --8<-- [start:compare_corpora] -->
+Gives the `compare_features` of the tables of `corpus_features` of two corpora; an error names the corpus. The test and the effect sizes take the windows as independent, while the windows of one text are not: with few texts the p-values are too small.
+<!-- --8<-- [end:compare_corpora] -->
+
+=== "Code"
+
+    ``` python
+    from anyts.corpus import compare_corpora
+
+    short = ["The cat sleeps.", "It rains a lot.", "The dog eats."]
+    long = ["The cat sleeps on the big bed.", "The dog eats meat in the kitchen."]
+    result = compare_corpora(short, long, lambda text: {"chars": len(text)}, window=None)
+    result.loc["chars", ["mean_A", "mean_B", "cliff_delta"]].round(1).tolist()
+    ```
+
+=== "Result"
+
+    ```
+    [14.3, 31.5, -1.0]
+    ```
+
+<!-- --8<-- [start:compare_corpora-parameters] -->
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `a` | `list[str]` | - | Texts of the first corpus |
+| `b` | `list[str]` | - | Texts of the second corpus |
+| `features` | `Callable` | - | Function of the features of a text, as in `corpus_features` |
+| `window` | `int` | `1000` | Size of a window in words; `None` - the whole texts |
+| `min_words` | `int` | `None` | Smallest number of words in a window; `None` - a whole window, or one word without a window |
+| `labels` | `tuple[str, str]` | `('A', 'B')` | Names of the corpora for the columns, two strings that give distinct columns |
+| `n_bootstrap` | `int` | `1000` | Number of bootstrap samples |
+| `seed` | `int` / `Generator` | `0` | Seed of the random number generator, a non-negative integer, or a numpy `Generator`; `None` - a random one |
+| `split` | `Callable` | `split_windows` | Function that splits a text into windows, as in `corpus_features` |
+| `skip` | `Callable` | `None` | Function that tells whether a window is left out |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+<!-- --8<-- [end:compare_corpora-parameters] -->
+
 ## Rhythm of the sentences { #sentence_rhythm }
 
 ``` {.python .signature}

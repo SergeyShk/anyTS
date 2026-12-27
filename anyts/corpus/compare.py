@@ -1,9 +1,9 @@
 import zlib
-from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence, Set
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence, Set
 from itertools import pairwise
 from math import isnan, nan, sqrt
 from numbers import Integral, Number, Real
-from typing import Any
+from typing import Any, Protocol
 
 import numpy as np
 import pandas as pd
@@ -24,6 +24,15 @@ from ..utils import (
 from .kwic import Tokenizer
 
 Values = Sequence[float] | np.ndarray[Any, Any]
+Features = Callable[[str], Mapping[str, float]]
+
+
+class _Splitter(Protocol):
+    """A function that splits a text into windows, as split_windows"""
+
+    def __call__(
+        self, text: str, /, *, window: int | None, min_words: int | None
+    ) -> Sequence[str]: ...
 
 
 COMPARISON_COLUMNS = (
@@ -718,6 +727,177 @@ def _check_windows(window: int | None, min_words: int | None, messages: Mapping[
             raise ParameterError(messages["min_words"])
         if window is not None and min_words > window:
             raise ParameterError(messages["min_words_window"])
+
+
+def corpus_features(
+    texts: Sequence[str],
+    features: Features,
+    *,
+    window: int | None = 1000,
+    min_words: int | None = None,
+    split: _Splitter = split_windows,
+    skip: Callable[[str], bool] | None = None,
+    messages: Mapping[str, str] | None = None,
+) -> pd.DataFrame:
+    """
+    Computing the features of the windows of a corpus
+
+    Description:
+        Every text is split into windows, and the features are computed for every
+        window. The rows are the windows indexed by (number of the text, number of
+        the window), the columns the features; a feature that is None is nan
+
+    Arguments:
+        texts (list[str]): Texts of the corpus
+        features (callable): Function of the features of a text: numbers by name
+        window (int): Size of a window in words; None - the whole texts
+        min_words (int): Smallest number of words in a window; None - a whole
+            window, or one word when window is None
+        split (callable): Function that splits a text into windows by window and
+            min_words; split_windows by default
+        skip (callable): Function that tells whether a window is left out; none
+            is by default
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
+
+    Returns:
+        DataFrame: Features of the windows, the table of compare_features
+
+    Raises:
+        SourceTypeError: If the texts are not a list of strings, a function is not
+            callable, or the features are not a mapping of numbers by name
+        SourceError: If the corpus has no words or no window of enough of them
+        ParameterError: If the size of a window or min_words is not an integer or is
+            below one, or min_words is greater than the window
+
+    Example:
+        >>> from anyts.corpus import corpus_features
+        >>> texts = ["The cat sleeps. The dog eats.", "It rains."]
+        >>> corpus_features(texts, lambda text: {"chars": len(text)}, window=3, min_words=1)
+                     chars
+        text window
+        0    0        15.0
+             1        13.0
+        1    0         9.0
+    """
+    messages = _messages(messages)
+    check_words(texts, "texts", message=messages["words_param"])
+    check_callable(features, "features", message=messages["callable_param"])
+    check_callable(split, "split", message=messages["callable_param"])
+    if skip is not None:
+        check_callable(skip, "skip", message=messages["callable_param"])
+    _check_windows(window, min_words, messages)
+    rows = {}
+    for text_index, text in enumerate(texts):
+        for window_index, chunk in enumerate(split(text, window=window, min_words=min_words)):
+            if skip is None or not skip(chunk):
+                rows[text_index, window_index] = _feature_row(features(chunk), messages)
+    if not rows:
+        least = min_words or window or 1
+        if least == 1 or not any(split(text, window=None, min_words=1) for text in texts):
+            raise SourceError(messages["no_words"])
+        param = "window" if min_words is None else "min_words"
+        raise SourceError(messages["no_window"].format(min_words=least, param=param))
+    table = pd.DataFrame.from_dict(rows, orient="index").astype(float)
+    table.index = pd.MultiIndex.from_tuples(table.index, names=["text", "window"])
+    return table
+
+
+def _feature_row(found: object, messages: Mapping[str, str]) -> dict[str, float]:
+    """Features of a window as numbers by name"""
+    if not isinstance(found, Mapping):
+        raise SourceTypeError(messages["feature_values"].format(value=type(found).__name__))
+    row = {}
+    for name, value in found.items():
+        try:
+            if isinstance(value, str):
+                raise TypeError
+            row[name] = nan if value is None else float(value)
+        except (TypeError, ValueError):
+            problem = f"{name!r}: {value!r}"
+            raise SourceTypeError(messages["feature_values"].format(value=problem)) from None
+    return row
+
+
+def compare_corpora(
+    a: Sequence[str],
+    b: Sequence[str],
+    features: Features,
+    *,
+    window: int | None = 1000,
+    min_words: int | None = None,
+    labels: tuple[str, str] = ("A", "B"),
+    n_bootstrap: int = 1000,
+    seed: int | np.random.Generator | None = 0,
+    split: _Splitter = split_windows,
+    skip: Callable[[str], bool] | None = None,
+    messages: Mapping[str, str] | None = None,
+) -> pd.DataFrame:
+    """
+    Comparing two corpora by every feature of a text
+
+    Description:
+        The compare_features of the tables of corpus_features of both corpora. The
+        test and the effect sizes take the windows as independent, while the windows
+        of one text are not: with few texts the p-values are too small
+
+    Arguments:
+        a (list[str]): Texts of the first corpus
+        b (list[str]): Texts of the second corpus
+        features (callable): Function of the features of a text: numbers by name
+        window (int): Size of a window in words; None - the whole texts
+        min_words (int): Smallest number of words in a window; None - a whole
+            window, or one word when window is None
+        labels (tuple[str, str]): Names of the corpora for the columns (mean_<a>, ...)
+        n_bootstrap (int): Number of bootstrap samples
+        seed (int|Generator): Seed of the random number generator or the generator
+            itself; None - a random one
+        split (callable): Function that splits a text into windows, as in corpus_features
+        skip (callable): Function that tells whether a window is left out
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
+
+    Returns:
+        DataFrame: Features × statistics of the comparison (COMPARISON_COLUMNS
+            with the names of the corpora in the columns)
+
+    Raises:
+        SourceTypeError: If the texts are not a list of strings, a function is not
+            callable, or the features are not a mapping of numbers by name
+        SourceError: If one of the corpora has no words or no window of enough of them
+        ParameterError: If the names of the corpora are not two strings that give
+            distinct columns, or the number of samples, the seed, the size of a window
+            or min_words is set incorrectly
+
+    Example:
+        >>> from anyts.corpus import compare_corpora
+        >>> short = ["The cat sleeps.", "It rains a lot.", "The dog eats."]
+        >>> long = ["The cat sleeps on the big bed.", "The dog eats meat in the kitchen."]
+        >>> result = compare_corpora(short, long, lambda text: {"chars": len(text)}, window=None)
+        >>> result.loc["chars", ["mean_A", "mean_B", "cliff_delta"]].tolist()
+        [14.333333333333334, 31.5, -1.0]
+    """
+    messages = _messages(messages)
+    check_comparison_params(labels=labels, n_bootstrap=n_bootstrap, seed=seed, messages=messages)
+    check_words(a, "a", message=messages["words_param"])
+    check_words(b, "b", message=messages["words_param"])
+    tables = []
+    for label, texts in zip(labels, (a, b), strict=True):
+        try:
+            tables.append(
+                corpus_features(
+                    texts,
+                    features,
+                    window=window,
+                    min_words=min_words,
+                    split=split,
+                    skip=skip,
+                    messages=messages,
+                )
+            )
+        except SourceError as error:
+            raise SourceError(messages["corpus_error"].format(name=label, error=error)) from error
+    return compare_features(
+        *tables, labels=labels, n_bootstrap=n_bootstrap, seed=seed, messages=messages
+    )
 
 
 def sentence_rhythm(

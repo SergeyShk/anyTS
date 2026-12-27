@@ -486,6 +486,23 @@ Words that are not a list of strings and parts of speech that are not a list of 
 `is_subordinator(connector, pos=None)` checks whether an occurrence of a connector ties its clause or phrase to its own sentence: a connector of `subordinators`, or a one-word connector whose part of speech `pos` is `SCONJ` or `ADP`, but none of `parcellation`. The clause of a subordinating conjunction and the phrase of a preposition belong to the sentence of the connector wherever it stands, so a subordinator opening a sentence (*when he came, ...*, *despite the rain, ...*) does not link it to the ones before. A connector that is not a `Connector` raises `SourceTypeError`.
 <!-- --8<-- [end:ConnectorMatcher-is_subordinator] -->
 
+## Dictionary from a file { #read_connectors }
+
+``` {.python .signature}
+read_connectors(path, *, messages=None)
+```
+
+<!-- --8<-- [start:read_connectors] -->
+Reads a dictionary of connectors from a table: the lines of a UTF-8 file after its heading are a connector, its class and its kind, separated by tabs. The dictionary is read-only.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `path` | `str` / `Path` | - | Path to the file |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+
+A path that is neither a string nor a `Path` raises `SourceTypeError`, a line of other than three columns `DataFileError`.
+<!-- --8<-- [end:read_connectors] -->
+
 ## For library developers { #hooks }
 
 <details class="library-hooks" markdown>
@@ -500,7 +517,7 @@ A language library subclasses `CohesionStats`. By default the words are the `Tre
 | `analyze(source)` | method | Words of the sentences of a source as `CohesionWord`: the word, its lemma, its part of speech, whether it is a noun, a pronoun, a demonstrative, an argument and a content word, its tense, mood and aspect, whether a punctuation mark stands before it (`break_before`, which the rules of the connectors do not read through), whether no connector starts at it (`connector_blocked`, by a rule of the parse such as an *if* of an indirect question), whether a paragraph starts at it (`paragraph_start`) and the text of the multiword token it opens (`token`: *del* of *de* and *el*, an empty string for the other words of the token), since the connectors are found in the text of the tokens, so a connector ending in the first word of a token is not found in it (*por culpa de* in *por culpa del*); by default the words of the tree with a letter or a digit, sentence by sentence, with the features of `word_info`; the default marks the words after a punctuation mark in their sentence, except a quote, an apostrophe, an invisible separator and the hyphen that joins two parts of a word, and the words after a line break, or after a blank line with `blank_lines`, among the words of the sentences; a library that reads the words another way overrides it, `find_paragraph_starts` with `blank_lines` giving the paragraph starts of a string |
 | `word_info(word)` | method | Features of a `TreeWord` of the tree; by default the lemma is that of the word folded by `fold_form`, its form without one, a noun is `NOUN` or `PROPN`, a pronoun `PRON` or a possessive, demonstrative or personal determiner, a demonstrative carries `PronType=Dem`, an argument is `NOUN`, `PROPN` or `PRON`, a content word one of `anyts.constants.CONTENT_UD_POS` and no demonstrative, and the tense, the mood and the aspect are the features `Tense`, `Mood` and `Aspect`; a library sets `connector_blocked` where its parse rules a connector out |
 | `load_connectors()` | class method | Dictionary of the connectors of the language, class and kind by connector; empty by default |
-| `connector_matcher()` | class method | Matcher of that dictionary, built once for a class and shared by its instances and by searches outside the statistics |
+| `connector_matcher(*, connectors=None)` | class method | Matcher of that dictionary, built once for a class and shared by its instances and by searches outside the statistics; over `connectors` a new one |
 | `connector_matcher_class` | class attribute | Class that finds the connectors with the context rules of the language; `ConnectorMatcher` by default. A matcher with other classes or kinds gives other `connectors_*` attributes, so the subclass sets its own `stats_desc` too; a class that is not a subclass of `ConnectorMatcher` raises `ParameterError` when the class is defined |
 | `requires_pos`, `requires_lemmas` | class attributes | Whether the source must carry parts of speech and lemmas, which the default `word_info` reads; both by default. A source without them raises `SourceError` (`no_pos`, `no_lemmas`), and a library whose `word_info` annotates the words itself, such as with its own lemmatizer, turns them off and keeps `analyze` |
 | `temporal_features` | class attribute | Features of the verbs whose repetitions make the temporal cohesion: a tuple of one or more distinct ones of `tense`, `mood` and `aspect` (`TEMPORAL_FEATURES`), checked when the class is defined; `tense` and `aspect` by default, as in Coh-Metrix |
