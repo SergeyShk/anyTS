@@ -97,15 +97,15 @@ A library names its input in the attribute `language` of its classes of statisti
     from anyts.morph_stats import MorphStats
 
 
-    class EnglishMorphStats(MorphStats):
-        language = english
+    class SpanishMorphStats(MorphStats):
+        language = spanish
 
 
-    EnglishMorphStats.annotations, EnglishMorphStats("The Cat sleeps").get_stats("pos")
+    SpanishMorphStats.annotations, SpanishMorphStats("Salió del Prado").get_stats("pos")
     ```
 
 === "Result"
 
     ```
-    (('upos', 'feats'), {'pos': {'PROPN': 2, 'X': 1}})
+    (('upos', 'feats'), {'pos': {'PROPN': 2, 'X': 2}})
     ```

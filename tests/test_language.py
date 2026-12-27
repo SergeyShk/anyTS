@@ -186,7 +186,7 @@ def library(language):
 
     class Basic(BasicStats):
         def count_syllables(self, word):
-            return sum(char in "aeiou" for char in word.lower())
+            return sum(char in "aeiouó" for char in word.lower())
 
     class Readability(ReadabilityStats):
         basic_stats_class = Basic
@@ -224,7 +224,7 @@ def library(language):
     for cls in (Text, *classes.values()):
         cls.language = language
     page = type("Page", (Report,), {"stats_classes": classes, "language": language})
-    page.highlight_class, page.highlight_params = Text, {"complex_syl_factor": 6}
+    page.highlight_class, page.highlight_params = Text, {"complex_syl_factor": 5}
     return type("Library", (Command,), {"stats_classes": classes, "report_class": page})
 
 
@@ -233,9 +233,9 @@ def test_classes_of_a_library(library, language, raw):
     """A class annotates a string and a Document alike, as far as it reads them"""
     source = language.get_document(TEXT) if raw else TEXT
     classes = library.stats_classes
-    assert classes["basic"](source).n_words == classes["readability"](source).bs.n_words == 5
+    assert classes["basic"](source).n_words == classes["readability"](source).bs.n_words == 4
     assert language.analyzer.calls == 0
-    assert classes["morph"](source).get_stats("pos") == {"pos": {"X": 6}}
+    assert classes["morph"](source).get_stats("pos") == {"pos": {"X": 5}}
     assert (language.analyzer.calls, language.parser.calls) == (1, 0)
     assert classes["syntax"](source).get_stats()
     assert language.parser.calls == 1
@@ -245,13 +245,13 @@ def test_classes_of_a_library(library, language, raw):
     ("layers", "counts", "calls"),
     [
         (None, {"long": 2}, (0, 0)),
-        ("tagged", {"tagged": 5}, (1, 0)),
+        ("tagged", {"tagged": 4}, (1, 0)),
         ({"roots", "long"}, {"roots": 2, "long": 2}, (1, 1)),
-        ("all", {"roots": 2, "tagged": 5, "long": 2}, (1, 1)),
+        ("all", {"roots": 2, "tagged": 4, "long": 2}, (1, 1)),
     ],
 )
 def test_layers_of_a_library(library, language, layers, counts, calls):
-    text = library.report_class.highlight_class(TEXT, layers=layers, complex_syl_factor=6)
+    text = library.report_class.highlight_class(TEXT, layers=layers, complex_syl_factor=5)
     assert text.counts == counts
     assert (language.analyzer.calls, language.parser.calls) == calls
 
@@ -282,7 +282,7 @@ def test_report_annotates_for_its_highlighting(library, language):
         highlight_params: ClassVar[dict[str, object]] = {"layers": ["tagged"]}
 
     classes = {"basic": library.stats_classes["basic"]}
-    assert Tagged(TEXT, stats_classes=classes).to_html().count("anyts-hl-tagged") > 5
+    assert Tagged(TEXT, stats_classes=classes).to_html().count("anyts-hl-tagged") > 4
     assert (language.analyzer.calls, language.parser.calls) == (1, 0)
 
     class Plain(Tagged):
