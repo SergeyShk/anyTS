@@ -37,7 +37,7 @@ The parameters `segmenter` and `messages` are attributes of the object, and its 
             document.set_columns(head=heads, deprel=["dep" if head else "root" for head in heads])
 
 
-    english = Language(Segmenter("en"), Analyzer, Parser)
+    spanish = Language(Segmenter("es"), Analyzer, Parser)
     ```
 
 ## Methods
@@ -59,16 +59,16 @@ A text that is not a string and a source that is neither a string nor a `Documen
 === "Code"
 
     ``` python
-    list(english.iter_text_words("The cat's asleep."))
-    document = english.parse_document("The cat sleeps.")
-    [(word.form, word.upos, word.deprel) for word in english.get_tree(document).words]
+    list(spanish.iter_text_words("Salió del cine."))
+    document = spanish.parse_document("Salió del cine.")
+    [(word.form, word.upos, word.deprel) for word in spanish.get_tree(document).words]
     ```
 
 === "Result"
 
     ```
-    [(0, 3, 'The'), (4, 9, "cat's"), (10, 16, 'asleep')]
-    [('The', 'PROPN', 'root'), ('cat', 'X', 'dep'), ('sleeps', 'X', 'dep'), ('.', 'X', 'dep')]
+    [(0, 5, 'Salió'), (6, 9, 'del'), (10, 14, 'cine')]
+    [('Salió', 'PROPN', 'root'), ('de', 'X', 'dep'), ('el', 'X', 'dep'), ('cine', 'X', 'dep'), ('.', 'X', 'dep')]
     ```
 
 ## For library developers { #hooks }

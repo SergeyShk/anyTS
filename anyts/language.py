@@ -81,11 +81,11 @@ class Language(Generic[AnalyzerT, ParserT]):
         ...     def annotate(self, document):
         ...         heads = [word.index for word in document.words]
         ...         document.set_columns(head=heads, deprel=["dep" if i else "root" for i in heads])
-        >>> english = Language(Segmenter("en"), Analyzer, Parser)
-        >>> list(english.iter_text_words("The cat's asleep."))
-        [(0, 3, 'The'), (4, 9, "cat's"), (10, 16, 'asleep')]
-        >>> [(word.form, word.upos) for word in english.annotate_document("It's late").words]
-        [('It', 'X'), ("'s", 'X'), ('late', 'X')]
+        >>> spanish = Language(Segmenter("es"), Analyzer, Parser)
+        >>> list(spanish.iter_text_words("Salió del cine."))
+        [(0, 5, 'Salió'), (6, 9, 'del'), (10, 14, 'cine')]
+        >>> [(word.form, word.upos) for word in spanish.annotate_document("Salió del cine").words]
+        [('Salió', 'X'), ('de', 'X'), ('el', 'X'), ('cine', 'X')]
     """
 
     def __init__(
