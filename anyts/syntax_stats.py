@@ -36,8 +36,6 @@ from .utils import (
     _is_finite_verb,
     _is_infinitive,
     _messages,
-    _takes_word,
-    _takes_words,
     check_callable,
     check_sequence,
     check_tree_word,
@@ -46,6 +44,8 @@ from .utils import (
     has_words,
     safe_divide,
     safe_mean,
+    takes_word,
+    takes_words,
     unchecked,
 )
 
@@ -1023,7 +1023,7 @@ def _multiset_similarity(first: Counter[Hashable], second: Counter[Hashable]) ->
     return sum((first & second).values()) / union if union else 1.0
 
 
-@_takes_words
+@takes_words
 def get_words(
     words: Iterable[TreeWord], *, messages: Mapping[str, str] | None = None
 ) -> list[TreeWord]:
@@ -1050,7 +1050,7 @@ def get_words(
 _get_words = unchecked(get_words)
 
 
-@_takes_word
+@takes_word
 def is_root(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is the head of its sentence
@@ -1071,7 +1071,7 @@ def is_root(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> boo
 _is_root = unchecked(is_root)
 
 
-@_takes_word
+@takes_word
 def base_dep(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> str:
     """
     Getting the syntactic relation of a word without its subtype
@@ -1103,7 +1103,7 @@ def _base_relation(relation: str) -> str:
     return relation.split(":")[0]
 
 
-@_takes_word
+@takes_word
 def get_children(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> list[TreeWord]:
     """
     Getting the dependent words of a word
@@ -1124,7 +1124,7 @@ def get_children(word: TreeWord, *, messages: Mapping[str, str] | None = None) -
 _get_children = unchecked(get_children)
 
 
-@_takes_word
+@takes_word
 def count_children(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> int:
     """
     Counting the dependent words of a word
@@ -1145,7 +1145,7 @@ def count_children(word: TreeWord, *, messages: Mapping[str, str] | None = None)
 _count_children = unchecked(count_children)
 
 
-@_takes_word
+@takes_word
 def subtree_len(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> int:
     """
     Computing the length of the subtree of a word in words
@@ -1170,7 +1170,7 @@ def subtree_len(word: TreeWord, *, messages: Mapping[str, str] | None = None) ->
 _subtree_len = unchecked(subtree_len)
 
 
-@_takes_word
+@takes_word
 def get_subtree(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> list[TreeWord]:
     """
     Getting the subtree of a word
@@ -1207,7 +1207,7 @@ def _subtree(word: TreeWord, skip: Collection[str] = ()) -> Iterator[TreeWord]:
                 words.append(child)
 
 
-@_takes_word
+@takes_word
 def phrase_len(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> int:
     """
     Computing the length of the phrase of a word in words
@@ -1231,7 +1231,7 @@ def phrase_len(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> 
 _phrase_len = unchecked(phrase_len)
 
 
-@_takes_word
+@takes_word
 def get_phrase(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> list[TreeWord]:
     """
     Getting the phrase of a word
@@ -1256,7 +1256,7 @@ def get_phrase(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> 
     return sorted(_subtree(word, PHRASE_SKIPPED_DEPS), key=lambda found: found.index)
 
 
-@_takes_words
+@takes_words
 def calc_dependency_distances(
     words: Iterable[TreeWord], *, messages: Mapping[str, str] | None = None
 ) -> list[int]:
@@ -1294,7 +1294,7 @@ def calc_dependency_distances(
 _calc_dependency_distances = unchecked(calc_dependency_distances)
 
 
-@_takes_words
+@takes_words
 def calc_tree_depth(
     words: Iterable[TreeWord], *, messages: Mapping[str, str] | None = None
 ) -> int:
@@ -1356,7 +1356,7 @@ def _word_parents(words: Sequence[TreeWord]) -> list[int | None]:
     return parents
 
 
-@_takes_word
+@takes_word
 def predicate_form(
     word: TreeWord,
     *,
@@ -1427,7 +1427,7 @@ def _verb_form(word: TreeWord) -> str:
     return word.feats.get("VerbForm", "").split(",")[0]
 
 
-@_takes_word
+@takes_word
 def calc_valency(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> int:
     """
     Computing the valency of a word
@@ -1452,7 +1452,7 @@ def calc_valency(word: TreeWord, *, messages: Mapping[str, str] | None = None) -
 _calc_valency = unchecked(calc_valency)
 
 
-@_takes_words
+@takes_words
 def calc_coordination_chains(
     words: Iterable[TreeWord], *, messages: Mapping[str, str] | None = None
 ) -> list[int]:
@@ -1511,7 +1511,7 @@ def _chain_sizes(nodes: Iterable[int], links: Iterable[tuple[int, int]]) -> list
     return list(chains.values())
 
 
-@_takes_word
+@takes_word
 def is_predicate(
     word: TreeWord,
     *,
@@ -1559,7 +1559,7 @@ def is_predicate(
 _is_predicate = unchecked(is_predicate)
 
 
-@_takes_word
+@takes_word
 def is_participle_clause(
     word: TreeWord,
     *,
@@ -1603,7 +1603,7 @@ def is_participle_clause(
 _is_participle_clause = unchecked(is_participle_clause)
 
 
-@_takes_word
+@takes_word
 def is_parenthetical_parataxis(
     word: TreeWord, *, messages: Mapping[str, str] | None = None
 ) -> bool:
@@ -1633,7 +1633,7 @@ def is_parenthetical_parataxis(
 _is_parenthetical_parataxis = unchecked(is_parenthetical_parataxis)
 
 
-@_takes_word
+@takes_word
 def is_clause_head(
     word: TreeWord,
     *,
@@ -1790,7 +1790,7 @@ def _climb_to_clause(
     return False, _is_word(word)
 
 
-@_takes_word
+@takes_word
 def is_infinitive_clause(
     word: TreeWord,
     *,
@@ -1961,7 +1961,7 @@ def _in_periphrasis(
     return False
 
 
-@_takes_word
+@takes_word
 def is_subordinate_clause_head(
     word: TreeWord,
     *,
@@ -2041,7 +2041,7 @@ def _subordinate_clause_head(
     return dep == "xcomp" or (not _is_root(first) and dep in SUBORDINATE_CLAUSE_DEPS)
 
 
-@_takes_word
+@takes_word
 def is_infinitive_clause_head(
     word: TreeWord,
     *,
@@ -2227,7 +2227,7 @@ def _has_mark(word: TreeWord, is_subordinating_mark: Callable[[TreeWord], bool])
     )
 
 
-@_takes_word
+@takes_word
 def is_subordinating_mark(
     word: TreeWord,
     *,
@@ -2279,7 +2279,7 @@ def _is_subordinating_mark(word: TreeWord, marks: Collection[str]) -> bool:
     return fold_form(" ".join(part.form for part in (word, *fixed))) in marks
 
 
-@_takes_word
+@takes_word
 def is_passive(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is a passive verb form
@@ -2308,7 +2308,7 @@ def is_passive(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> 
 _is_passive = unchecked(is_passive)
 
 
-@_takes_word
+@takes_word
 def has_agent(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word has an agent
@@ -2332,7 +2332,7 @@ def has_agent(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> b
 _has_agent = unchecked(has_agent)
 
 
-@_takes_word
+@takes_word
 def is_agentless(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is a passive form with no agent
@@ -2353,7 +2353,7 @@ def is_agentless(word: TreeWord, *, messages: Mapping[str, str] | None = None) -
     return _is_passive(word) and not _has_agent(word)
 
 
-@_takes_word
+@takes_word
 def count_noun_modifiers(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> int:
     """
     Counting the modifiers of a noun phrase
@@ -2378,7 +2378,7 @@ def count_noun_modifiers(word: TreeWord, *, messages: Mapping[str, str] | None =
 _count_noun_modifiers = unchecked(count_noun_modifiers)
 
 
-@_takes_word
+@takes_word
 def is_prep_complement(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is a complement with a preposition
@@ -2563,7 +2563,7 @@ def calc_multiset_similarity(
     return _mean_multiset_similarity([Counter(iter(sent)) for sent in sents])
 
 
-@_takes_words
+@takes_words
 def calc_modifier_chains(
     words: Iterable[TreeWord],
     is_modifier: Callable[[TreeWord], bool],

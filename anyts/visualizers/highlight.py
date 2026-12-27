@@ -19,7 +19,6 @@ from ..utils import (
     _check_word_list,
     _is_mark_gap,
     _messages,
-    _takes_words,
     check_callable,
     check_integer,
     check_messages,
@@ -28,6 +27,7 @@ from ..utils import (
     fold_form,
     has_words,
     in_order,
+    takes_words,
 )
 
 if TYPE_CHECKING:
@@ -565,7 +565,7 @@ def group_words_by_sents(words: Sequence[Word], sents: Sequence[Sent]) -> list[l
     return groups
 
 
-@_takes_words
+@takes_words
 def tokens_span(
     words: Iterable[TreeWord], *, messages: Mapping[str, str] | None = None
 ) -> tuple[int, int]:

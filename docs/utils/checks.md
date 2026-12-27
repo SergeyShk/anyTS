@@ -253,6 +253,56 @@ A value that is not a `TreeWord` raises `SourceTypeError`.
     anyts.exceptions.SourceTypeError: A TreeWord is expected, not str
     ```
 
+## Functions of the tree { #takes_word }
+
+<!-- --8<-- [start:takes_word] -->
+``` {.python .signature}
+takes_word(function, *, messages=None)
+```
+
+Decorator of a function whose first argument is a word of the tree of a document: another value raises `SourceTypeError`.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `function` | `Callable` | - | Function of a word of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library; an argument `messages` of the function takes precedence |
+<!-- --8<-- [end:takes_word] -->
+
+<!-- --8<-- [start:takes_words] -->
+``` {.python .signature}
+takes_words(function, *, messages=None)
+```
+
+The same for a function of a sequence of words: a value that is not iterable and an item that is no word of the tree raise `SourceTypeError`. An iterator is read once, and the function gets a list.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `function` | `Callable` | - | Function of words of the tree |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, as in `takes_word` |
+<!-- --8<-- [end:takes_words] -->
+
+=== "Code"
+
+    ``` python
+    from anyts.utils import takes_word
+
+
+    @takes_word
+    def is_noun(word):
+        return word.upos == "NOUN"
+
+
+    is_noun("cat")
+    ```
+
+=== "Result"
+
+    ```
+    Traceback (most recent call last):
+      ...
+    anyts.exceptions.SourceTypeError: A TreeWord is expected, not str
+    ```
+
 ## Functions without the check { #unchecked }
 
 <!-- --8<-- [start:unchecked] -->

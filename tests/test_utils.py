@@ -1,9 +1,14 @@
 import math
+import os
 import re
 import string
+import subprocess
 import sys
+import threading
+import time
 import unicodedata
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pandas as pd
@@ -504,6 +509,121 @@ def test_check_tree_word():
         check_tree_word("cat")
     with pytest.raises(SourceTypeError, match=r"^Own: int$"):
         check_tree_word(5, message="Own: {type}")
+
+
+def test_takes_word():
+    from anyts.utils import takes_word, takes_words, unchecked
+
+    word = get_tree(to_document("cat")).words[0]
+
+    @takes_word
+    def form(word, *, upper=False):
+        return word.form.upper() if upper else word.form
+
+    @takes_words
+    def forms(words):
+        return [word.form for word in words]
+
+    assert (form(word), form(word, upper=True), forms(iter([word]))) == ("cat", "CAT", ["cat"])
+    with pytest.raises(SourceTypeError, match=r"^A TreeWord is expected, not str$"):
+        form("cat")
+    with pytest.raises(SourceTypeError, match=r"^A TreeWord is expected, not str$"):
+        forms([word, "cat"])
+    with pytest.raises(SourceTypeError, match="words"):
+        forms(5)
+    assert unchecked(form) is not form and unchecked(forms)([]) == []
+
+
+def test_messages_of_takes_word():
+    from anyts.utils import takes_word, takes_words
+
+    def form(word, *, messages=None):
+        return word.form
+
+    own = {"tree_word_type": "Не слово: {type}", "list_param": "Не список: {type}"}
+    with pytest.raises(SourceTypeError, match=r"^Не слово: str$"):
+        takes_word(form, messages=own)("cat")
+    with pytest.raises(SourceTypeError, match=r"^Не список: int$"):
+        takes_words(form, messages=own)(5)
+    # The messages of a call come first
+    with pytest.raises(SourceTypeError, match=r"^No word$"):
+        takes_word(form, messages=own)("cat", messages={"tree_word_type": "No word"})
+
+
+def test_word_cache():
+    from anyts.utils import word_cache
+
+    calls = []
+
+    @word_cache(2)
+    def size(word):
+        calls.append(word)
+        return len(word)
+
+    assert [size("cat"), size("cat"), size("dog")] == [3, 3, 3]
+    assert calls == ["cat", "dog"] and size.cache_info().hits == 1
+    size.cache_clear()
+    assert size("cat") == 3 and calls == ["cat", "dog", "cat"]
+    with pytest.raises(SourceTypeError, match=r"^The word must be a string, not list$"):
+        size(["cat"])
+    with pytest.raises(SourceTypeError, match=r"^Не строка: list$"):
+        word_cache(2, message="Не строка: {type}")(len)(["cat"])
+
+
+def test_load_once():
+    from anyts.utils import load_once
+
+    loads = []
+    barrier = threading.Barrier(8)
+
+    @load_once
+    def load(name):
+        loads.append(name)
+        time.sleep(0.01)
+        return [name]
+
+    def first_use(name):
+        barrier.wait()
+        return load(name)
+
+    with ThreadPoolExecutor(8) as pool:
+        first, *others = pool.map(first_use, ["a"] * 8)
+    assert all(other is first for other in others)
+    assert load("b") == load(name="b") == ["b"]
+    assert loads == ["a", "b", "b"]
+    load.cache_clear()
+    assert load("a") is not first
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="no fork")
+def test_load_once_in_a_fork():
+    # A process forked while another thread loads the resource loads its own
+    script = """
+import os, threading
+from anyts.utils import load_once
+
+started, go = threading.Event(), threading.Event()
+
+@load_once
+def load():
+    if threading.current_thread() is not threading.main_thread():
+        started.set()
+        go.wait()
+    return 1
+
+thread = threading.Thread(target=load)
+thread.start()
+started.wait()
+child = os.fork()
+if not child:
+    os._exit(load())
+go.set()
+thread.join()
+print(os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]))
+"""
+    command = [sys.executable, "-W", "ignore", "-c", script]
+    done = subprocess.run(command, capture_output=True, text=True, timeout=60, check=True)
+    assert done.stdout == "1\n"
 
 
 def test_unchecked():
