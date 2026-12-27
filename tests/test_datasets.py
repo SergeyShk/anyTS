@@ -1187,6 +1187,11 @@ def test_dataset_not_found(tmp_path, monkeypatch):
     with pytest.raises(DatasetNotFoundError) as error:
         Corpus(data_dir=tmp_path / "other").check_data()
     assert "library download" not in str(error.value)
+    # A relative directory of the library is the same one
+    monkeypatch.chdir(tmp_path.parent)
+    monkeypatch.setattr(Corpus, "default_dir", Path(tmp_path.name))
+    with pytest.raises(DatasetNotFoundError, match="command library download corpus"):
+        Corpus().check_data()
 
 
 def test_dataset_of_another_version(tmp_path):
@@ -1199,6 +1204,15 @@ def test_dataset_of_another_version(tmp_path):
     # The versions are told by the file, which a dataset of many files does not name
     with pytest.raises(DatasetNotFoundError) as error:
         Files(data_dir=tmp_path).check_data()
+    assert "corpus_v2" not in str(error.value)
+
+
+def test_archive_without_a_version(tmp_path, monkeypatch):
+    monkeypatch.setattr(Corpus, "archive", "Corpus2011.zip")
+    (tmp_path / "corpus_v2").mkdir()
+    (tmp_path / "corpus_v2" / "a.txt").write_text("other", encoding="utf-8")
+    with pytest.raises(DatasetNotFoundError) as error:
+        Corpus(data_dir=tmp_path).check_data()
     assert "corpus_v2" not in str(error.value)
 
 

@@ -107,13 +107,13 @@ Literature(*, data_dir=None)
 ```
 
 <!-- --8<-- [start:Literature] -->
-The base of a collection of literary works, an [`ArchiveDataset`](#ArchiveDataset) whose directory has the list of the works, `metadata.tsv`, and the text of every work in its file. Iterating over it gives the records in the order of the list, a text read when its record is reached; a record is a `dict` with the keys `id`, `genre`, `author`, `title`, `year_from`, `year_to`, `country`, `text` and `file`. The attributes `genres` and `authors` are the genres and the names of the authors by the names of their folders.
+The base of a collection of literary works, an [`ArchiveDataset`](#ArchiveDataset) whose directory has the list of the works, `metadata.tsv`, and the text of every work in its file; `filepath` is that directory. Iterating over it gives the records in the order of the list, a text read when its record is reached; a record is a `dict` with the keys `id`, `genre`, `author`, `title`, `year_from`, `year_to`, `country`, `text` and `file`. The attributes `genres` and `authors` are the genres and the names of the authors by the names of their folders.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `data_dir` | `str` / `Path` | `None` | Directory of the data; the directory of the library by default |
 
-`get_records` and `get_texts` give the records and the texts alone, filtered by keyword: `genre` - one of `genres`; `author` - a name, whole or with initials; `title` and `country` - a substring, regardless of case, accents and punctuation; `year_from` and `year_to` - bounds of the years of the first publication; `min_len` and `max_len` - bounds of the length of the text in characters; `limit` - the number of records. An unknown genre and a filter of a wrong type or with its bounds in the wrong order raise `ParameterError`, and reading a collection that is not downloaded `DatasetNotFoundError`.
+`get_records` and `get_texts` give the records and the texts alone, filtered by keyword: `genre` - one of `genres`; `author` - words of the name, such as the surname alone, or the name with initials; `title` and `country` - a substring, regardless of case, accents and punctuation; `year_from` and `year_to` - bounds of the years of the first publication; `min_len` and `max_len` - bounds of the length of the text in characters; `limit` - the number of records. An unknown genre and a filter of a wrong type or with its bounds in the wrong order raise `ParameterError`, and reading a collection that is not downloaded `DatasetNotFoundError`.
 <!-- --8<-- [end:Literature] -->
 
 ## Fetching an archive { #fetch_archive }
@@ -366,7 +366,8 @@ A subclass of `ArchiveDataset` describes its archive and reads the files (`__ite
 | `name`, `meta` | class attribute | Name of the dataset and the reference information about it |
 | `url`, `archive`, `checksum` | class attribute | Address, name and SHA-256 checksum of the archive; the archive of a dataset with versions is `<name>_v<N>` with an extension |
 | `filename` | class attribute | Name of the file of the dataset in its directory; empty by default, for a dataset of many files, whose `filepath` is the directory |
-| `is_complete()` | method | Whether the files are in place: the file `filename` by default |
+| `dirpath` | property | Directory the files are read from, that of the extracted archive by default; a library returns another one for the files its earlier version left there |
+| `is_complete()` | method | Whether the files are in place: the file `filename` of `dirpath` by default |
 | `default_dir` | class attribute | Directory of the data by default; without it `data_dir` must be given |
 | `command` | class attribute | Command that downloads the dataset into the default directory, for the message of `DatasetNotFoundError`; none by default |
 | `user_agent` | class attribute | User-Agent header of the request, the name of the library |

@@ -348,7 +348,8 @@ class LexicalStats(Stats):
             unique (bool): Count the distinct lemmas instead of the words
 
         Returns:
-            dict[int, float]: Share of the words with a lemma of the top N for every bound N
+            dict[int, float]: Share of the words with a lemma of the top N for every bound N,
+                NaN if the bands count no word
 
         Raises:
             ParameterError: If the bounds are not a list of integers, or a bound is out
@@ -370,7 +371,9 @@ class LexicalStats(Stats):
         ]
         ranks = list(dict(counted).values()) if unique else [rank for _, rank in counted]
         return {
-            band: safe_divide(sum(1 for rank in ranks if rank and rank <= band), len(ranks))
+            band: safe_divide(
+                sum(1 for rank in ranks if rank and rank <= band), len(ranks), default=nan
+            )
             for band in bands
         }
 
