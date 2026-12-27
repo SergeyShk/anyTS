@@ -133,8 +133,9 @@ class StyleStats(Stats):
         compound_prepositions_list (tuple[str]): Compound prepositions
         parentheticals_list (tuple[str]): Parenthetical expressions
         cliches_list (tuple[str]): Cliches
-        annotations (tuple[str, ...]): Columns of the document nouns reads, the parts of
-            speech and the lemmas; the language annotates them on the first use of nouns
+        annotations (tuple[str, ...]): Columns of the document that nouns, and doc_flags if
+            overridden, read: the parts of speech and the lemmas; the language annotates
+            them on the first use
         stats_desc (dict[str, str]): Metrics of get_stats and their descriptions for
             print_stats
 
@@ -185,8 +186,9 @@ class StyleStats(Stats):
         self.words = words_extractor.extract(document.text) if words_extractor else self.forms
         if not self.words:
             raise SourceError(messages["no_words"])
-        self._flags_document = document
-        self._nouns_document = document
+        self._flags_document: Document | None = document
+        annotated = self.language is not None and self.annotations
+        self._nouns_document: Document | None = document if annotated else None
         self._extracted = words_extractor is not None
         self.stopwords = in_order(stopwords) if stopwords is not None else None
         self.nausea_stopwords = (
@@ -201,7 +203,8 @@ class StyleStats(Stats):
         Getting the document of a data source
 
         Description:
-            That of Stats without the columns of annotations, which only nouns reads
+            That of Stats without the columns of annotations, which are annotated on the
+            first use
 
         Arguments:
             source (str|Document): Data source
@@ -280,7 +283,7 @@ class StyleStats(Stats):
             a parse in context gives them by position, for the words of doc_words
 
         Arguments:
-            document (Document): Document of anySeg
+            document (Document): Document of anySeg with the columns of annotations
 
         Returns:
             WordFlags: Flags of the words, read on the first use of a metric that needs them
@@ -377,8 +380,8 @@ class StyleStats(Stats):
 
         Description:
             The words tagged NOUN of the document, which the language annotates when they are
-            first read (find_nouns); none without a language, so the share of the verbal nouns
-            is nan
+            first read (find_nouns); none without a language or with empty annotations, so the
+            share of the verbal nouns is nan
 
         Returns:
             list[tuple[str, str]]: Word forms of the nouns folded by fold_form with their
@@ -402,16 +405,23 @@ class StyleStats(Stats):
     def _nouns(self) -> tuple[tuple[str, str], ...]:
         """Nouns of nouns, on first use; the document is dropped then"""
         document = self._nouns_document
-        del self._nouns_document
-        if self.language is None:
-            return ()
-        return tuple(find_nouns(self._annotated(document), messages=self.messages))
+        if document is not None:
+            # Stored before the document is dropped, for the other threads
+            self._nouns = tuple(find_nouns(self._annotated(document), messages=self.messages))
+            self._nouns_document = None
+        nouns: tuple[tuple[str, str], ...] = vars(self).get("_nouns", ())
+        return nouns
 
     @cached_property
     def _flags(self) -> WordFlags:
         """Flags of the forms from doc_flags, on first use; the document is dropped then"""
-        flags = _hook_flags(self, self.doc_flags(self._flags_document), len(self.forms))
-        del self._flags_document
+        document = self._flags_document
+        if document is not None:
+            if type(self).doc_flags is not StyleStats.doc_flags:
+                document = self._annotated(document)
+            self._flags = _hook_flags(self, self.doc_flags(document), len(self.forms))
+            self._flags_document = None
+        flags: WordFlags = vars(self)["_flags"]
         return flags
 
     @property

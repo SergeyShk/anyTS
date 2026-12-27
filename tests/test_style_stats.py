@@ -1,6 +1,7 @@
 import unicodedata
 from math import isnan, sqrt
 from typing import ClassVar
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -307,6 +308,47 @@ def test_nouns_of_the_language(tagged):
     assert analyzer.calls == 2
 
 
+def test_nouns_after_an_error(tagged):
+    """An analyzer that fails once is asked again"""
+    style = tagged("A decision")
+    with (
+        mock.patch.object(Tagger, "annotate", side_effect=OSError("no dictionary")),
+        pytest.raises(OSError, match="no dictionary"),
+    ):
+        style.nouns()
+    assert style.nouns() == [("decision", "decision-1")]
+
+
+def test_flags_of_the_annotation(tagged):
+    """The flags of a library are read from the same columns in the class and in its parts"""
+
+    class Flagged(tagged):
+        def doc_flags(self, document, /):
+            return WordFlags(water=[word.upos == "NOUN" for word in document.words])
+
+    text = "The decision of the board"
+    style = Flagged(text)
+    assert (style.water, style.verbal_nouns) == (20, 100)
+    assert tagged.language.analyzer.calls == 1
+    assert list(Flagged.by_parts(text)["water"]) == [20]
+
+
+@pytest.mark.parametrize("name", ["_nouns", "_flags"])
+def test_document_is_dropped(tagged, name):
+    """The document is held until its first use, and only for what reads it"""
+
+    class Own(tagged):
+        annotations = ()
+
+    style = tagged("A decision")
+    first = getattr(style, name)
+    assert getattr(style, f"{name}_document") is None
+    # A thread that met the first use while another one finished it gets the same
+    assert getattr(tagged, name).func(style) is first
+    assert Own("A decision")._nouns_document is EnglishStyle("A decision")._nouns_document is None
+    assert Own("A decision").nouns() == []
+
+
 def test_find_nouns():
     words = ["The", "Cat’s", "5", "%", ".", "Paws"]
     pos = ["DET", "NOUN", "NUM", "NOUN", "NOUN", "NOUN"]
@@ -349,6 +391,15 @@ def test_parenthetical_spans():
     assert EnglishStyle(TEXT).parenthetical_spans() == [(0, 2), (13, 14), (18, 20)]
     assert First(TEXT).markers()["parentheticals"] == ("in fact",)
     assert First(TEXT).parentheticals == pytest.approx(100 / 25)
+
+    class Private(EnglishStyle):
+        """A library of the core 1.0 overrides the private name"""
+
+        def _parenthetical_spans(self):
+            return super()._parenthetical_spans()[:1]
+
+    assert Private(TEXT).markers()["parentheticals"] == ("in fact",)
+    assert Private(TEXT).parentheticals == pytest.approx(100 / 25)
 
 
 def test_defaults_of_the_base():
@@ -655,4 +706,4 @@ def test_flags_on_first_use():
     style.get_stats()
     style.markers()
     assert Counted.calls == 1
-    assert not hasattr(style, "_flags_document")
+    assert style._flags_document is None

@@ -88,7 +88,7 @@ A text that is not a string and a source that is neither a string nor a `Documen
 ## Classes of a library
 
 <!-- --8<-- [start:Language-classes] -->
-A library names its input in the attribute `language` of its classes of statistics, of its report and of its highlighting, and their `parse` takes the document from it, with the columns that are read: the `annotations` of a class of statistics, those of all the classes of a report or a command, the `layer_annotations` of the layers turned on. A report and a command without a `language` take that of their classes. A text is thus annotated once and only as far as it is read.
+A library names its input in the attribute `language` of its classes of statistics, of its report and of its highlighting, and their `parse` takes the document from it, with the columns that are read: the `annotations` of a class of statistics, those of all the classes of a report or a command, the `layer_annotations` of the layers turned on; `StyleStats` takes them later, when a metric first needs them. A report and a command without a `language` take that of their classes. A text is thus annotated once and only as far as it is read.
 <!-- --8<-- [end:Language-classes] -->
 
 === "Code"
