@@ -445,6 +445,24 @@ def test_parameters_of_the_common_layers():
             Marks(text, **{name: "the"})
 
 
+def test_parameters_a_subclass_sets_first():
+    class Long(Marks):
+        def __init__(self, source, *, complex_syl_factor=2, stopwords=("cat",)):
+            self.complex_syl_factor, self.stopwords = complex_syl_factor, stopwords
+            super().__init__(source)
+
+    ht = Long(text)
+    assert (ht.complex_syl_factor, ht.stopwords, ht.cliches) == (2, ("cat",), None)
+
+
+def test_a_default_layer_the_class_has_not():
+    class Trimmed(Marks):
+        layers_desc: ClassVar[dict[str, str]] = {"subjects": "subject"}
+
+    ht = Trimmed(annotated())
+    assert ht.layers == ("subjects",) and "subject" in ht.to_html()
+
+
 def words_of(text):
     return [Word(m.start(), m.end(), m.group()) for m in re.finditer(r"\w+", text)]
 
