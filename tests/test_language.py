@@ -301,10 +301,16 @@ def test_classes_of_a_library(library, language, name, calls, raw):
 
 
 @pytest.mark.parametrize("readability", [ReadabilityStats, UnadaptedReadabilityStats])
-def test_annotations_of_the_basic_statistics(library, language, readability, tmp_path):
-    """A class of readability annotates what its basic statistics read, once for all the parts"""
-    basic = type("Tagged", (library.stats_classes["basic"],), {"annotations": ("upos",)})
-    cls = type("Readability", (readability,), {"basic_stats_class": basic, "language": language})
+@pytest.mark.parametrize("annotated", ["basic", "readability"])
+def test_annotations_of_a_readability(library, language, readability, annotated, tmp_path):
+    """A class of readability annotates what it and its basic statistics read, once for all the
+    parts"""
+    basic, cls = library.stats_classes["basic"], readability
+    if annotated == "basic":
+        basic = type("Tagged", (basic,), {"annotations": ("upos",)})
+    else:
+        cls = type("Tagged", (cls,), {"annotations": ("upos",)})
+    cls = type("Readability", (cls,), {"basic_stats_class": basic, "language": language})
     assert len(cls.by_parts(TEXT)) == 2
     assert language.analyzer.calls == 1
     classes = {"basic": basic, "readability": cls}
