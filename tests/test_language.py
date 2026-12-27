@@ -9,7 +9,7 @@ from anyseg import Segmenter
 from anyts.exceptions import SourceError, SourceTypeError
 from anyts.language import Language
 
-TEXT = "The cat's asleep. It snores."
+TEXT = "Salió del cine. Nieva."
 
 
 class Analyzer:
@@ -39,18 +39,18 @@ class Parser:
 
 @pytest.fixture(params=[False, True], ids=["fills", "returns"])
 def language(request):
-    return Language(Segmenter("en"), lambda: Analyzer(returns=request.param), Parser)
+    return Language(Segmenter("es"), lambda: Analyzer(returns=request.param), Parser)
 
 
 def test_strings(language):
     tokens = list(language.iter_tokens(TEXT))
-    assert [token for *_, token in tokens] == ["The", "cat's", "asleep", ".", "It", "snores", "."]
+    assert [token for *_, token in tokens] == ["Salió", "del", "cine", ".", "Nieva", "."]
     assert all(TEXT[start:end] == token for start, end, token in tokens)
     words = [word for *_, word in language.iter_text_words(TEXT)]
-    assert words == ["The", "cat's", "asleep", "It", "snores"]
+    assert words == ["Salió", "del", "cine", "Nieva"]
     assert list(language.iter_text_sents(TEXT)) == [
-        (0, 17, "The cat's asleep."),
-        (18, 28, "It snores."),
+        (0, 15, "Salió del cine."),
+        (16, 22, "Nieva."),
     ]
 
 
@@ -62,12 +62,12 @@ def test_forms_of_a_library():
         def word_form(self, token):
             return token.removesuffix(".")
 
-    language = Marked(Segmenter("en"), Analyzer, Parser)
-    text = "The ca\u0301t met Mr. Smith # 5"
+    language = Marked(Segmenter("es"), Analyzer, Parser)
+    text = "El ga\u0301to vio al Sr. Pérez # 5"
     tokens = [token for *_, token in language.iter_tokens(text)]
-    assert tokens == ["The", "cat", "met", "Mr.", "Smith", "5"]
+    assert tokens == ["El", "gato", "vio", "al", "Sr.", "Pérez", "5"]
     words = list(language.iter_text_words(text))
-    assert words[1] == (4, 8, "cat") and words[3] == (13, 16, "Mr")
+    assert words[1] == (3, 8, "gato") and words[4] == (16, 19, "Sr")
 
 
 def test_annotate_document(language):
@@ -86,7 +86,7 @@ def test_annotate_document(language):
 
 @pytest.mark.parametrize("column", ["upos", "lemma"])
 def test_annotation_of_the_user_is_kept(language, column):
-    document = language.get_document("Yes")
+    document = language.get_document("Sí")
     document.set_columns(**{column: ["INTJ"]})
     assert language.annotate_document(document) is document
 
@@ -105,7 +105,7 @@ def test_parse_document(language):
 
 
 def test_get_tree(language):
-    tree = language.get_tree(language.parse_document("The cat sleeps"))
+    tree = language.get_tree(language.parse_document("El gato duerme"))
     assert [word.deprel for word in tree.words] == ["root", "dep", "dep"]
     assert language.get_tree(language.get_document("")).words == ()
     with pytest.raises(SourceError, match="no dependency parse"):
@@ -121,7 +121,7 @@ def test_errors(language):
             getattr(language, method)(["cat"])
     for args in ((None, Parser), (Analyzer, "parser")):
         with pytest.raises(SourceTypeError, match="must be callable"):
-            Language(Segmenter("en"), *args)
+            Language(Segmenter("es"), *args)
 
 
 def test_messages():
@@ -144,7 +144,7 @@ def test_loaded_once_in_threads():
         time.sleep(0.01)
         return Analyzer()
 
-    language = Language(Segmenter("en"), load, Parser)
+    language = Language(Segmenter("es"), load, Parser)
     assert not loads
     barrier = threading.Barrier(8)
 

@@ -666,11 +666,8 @@ def load_once(function: Callable[_Params, _Resource]) -> _Loader[_Params, _Resou
         True
     """
     loaded: dict[Any, _Resource] = {}
-    lock = threading.Lock()
-    # A fork during a load leaves the lock taken in the child, where nothing would release it;
-    # Windows has no fork
-    at_fork = getattr(os, "register_at_fork", dict)
-    at_fork(after_in_child=lock._at_fork_reinit)  # type: ignore[attr-defined]
+    # By process: a lock taken during a fork stays taken in the child
+    locks: dict[int, threading.RLock] = {}
 
     @wraps(function, updated=())
     def load(*args: _Params.args, **kwargs: _Params.kwargs) -> _Resource:
@@ -679,7 +676,7 @@ def load_once(function: Callable[_Params, _Resource]) -> _Loader[_Params, _Resou
             return loaded[key]
         except KeyError:
             pass
-        with lock:
+        with locks.setdefault(os.getpid(), threading.RLock()):
             if key not in loaded:
                 loaded[key] = function(*args, **kwargs)
             return loaded[key]
