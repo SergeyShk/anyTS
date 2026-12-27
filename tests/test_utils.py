@@ -548,6 +548,8 @@ def test_messages_of_takes_word():
     # The messages of a call come first
     with pytest.raises(SourceTypeError, match=r"^No word$"):
         takes_word(form, messages=own)("cat", messages={"tree_word_type": "No word"})
+    with pytest.raises(SourceTypeError, match=r"^Не слово: str$"):
+        takes_word(form, messages=own)("cat", messages={"list_param": "No list"})
 
 
 def test_word_cache():
@@ -590,9 +592,20 @@ def test_load_once():
         first, *others = pool.map(first_use, ["a"] * 8)
     assert all(other is first for other in others)
     assert load("b") == load(name="b") == ["b"]
-    assert loads == ["a", "b", "b"]
+    assert load(name="c") == ["c"]
+    assert loads == ["a", "b", "b", "c"]
     load.cache_clear()
     assert load("a") is not first
+
+
+def test_load_once_calls_itself():
+    from anyts.utils import load_once
+
+    @load_once
+    def load(size):
+        return {"cat"} if size == "small" else load("small") | {"dog"}
+
+    assert load("large") == {"cat", "dog"}
 
 
 @pytest.mark.skipif(not hasattr(os, "fork"), reason="no fork")
@@ -609,7 +622,7 @@ def load():
     if threading.current_thread() is not threading.main_thread():
         started.set()
         go.wait()
-    return 1
+    return 7
 
 thread = threading.Thread(target=load)
 thread.start()
@@ -623,7 +636,7 @@ print(os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]))
 """
     command = [sys.executable, "-W", "ignore", "-c", script]
     done = subprocess.run(command, capture_output=True, text=True, timeout=60, check=True)
-    assert done.stdout == "1\n"
+    assert done.stdout == "7\n"
 
 
 def test_unchecked():

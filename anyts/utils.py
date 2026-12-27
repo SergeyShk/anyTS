@@ -504,6 +504,22 @@ def is_document(value: object) -> TypeGuard[Document]:
     return document is not None and isinstance(value, document)
 
 
+def _messages(messages: Mapping[str, str] | None) -> Mapping[str, str]:
+    """Messages of the errors of a function: MESSAGES with those given over them, the given ones
+    as they are when complete, as those of a class"""
+    if messages is None:
+        return MESSAGES
+    if not isinstance(messages, Mapping) or MESSAGES.keys() <= messages.keys():
+        return messages
+    return {**MESSAGES, **messages}
+
+
+def _call_message(key: str, params: Mapping[str, Any], own: Mapping[str, str]) -> str:
+    """Message of a key: that of the argument messages of a call, or of own without it"""
+    message: str = (params.get("messages") or own).get(key, own[key])
+    return message
+
+
 def takes_word(
     function: _WordFunction, *, messages: Mapping[str, str] | None = None
 ) -> _WordFunction:
@@ -516,8 +532,8 @@ def takes_word(
 
     Arguments:
         function (Callable): Function whose first argument is a word of the tree
-        messages (dict[str, str]): Messages of the errors by key; an argument messages of
-            the function takes precedence, MESSAGES by default
+        messages (dict[str, str]): Messages of the errors by key; those of an argument
+            messages of the function take precedence, MESSAGES by default
 
     Returns:
         Callable: Function with the check
@@ -533,10 +549,11 @@ def takes_word(
         anyts.exceptions.SourceTypeError: A TreeWord is expected, not str
     """
 
+    own = _messages(messages)
+
     @wraps(function)
     def checked(word: object, *args: Any, **kwargs: Any) -> Any:
-        given = _messages(kwargs.get("messages") or messages)
-        check_tree_word(word, message=given["tree_word_type"])
+        check_tree_word(word, message=_call_message("tree_word_type", kwargs, own))
         return function(word, *args, **kwargs)
 
     checked.__unchecked__ = function  # type: ignore[attr-defined]
@@ -571,15 +588,18 @@ def takes_words(
         anyts.exceptions.SourceTypeError: A TreeWord is expected, not str
     """
 
+    own = _messages(messages)
+
     @wraps(function)
     def checked(words: object, *args: Any, **kwargs: Any) -> Any:
-        given = _messages(kwargs.get("messages") or messages)
         if not isinstance(words, Iterable):
             kind = type(words).__name__
-            raise SourceTypeError(given["list_param"].format(param="words", type=kind))
+            message = _call_message("list_param", kwargs, own)
+            raise SourceTypeError(message.format(param="words", type=kind))
         items = list(words)
+        message = _call_message("tree_word_type", kwargs, own)
         for word in items:
-            check_tree_word(word, message=given["tree_word_type"])
+            check_tree_word(word, message=message)
         return function(items, *args, **kwargs)
 
     checked.__unchecked__ = function  # type: ignore[attr-defined]
@@ -1506,16 +1526,6 @@ def make_lazy(name: str, modules: Mapping[str, str]) -> None:
             )
     vars(package)["_MODULES"] = dict(modules)
     package.__class__ = LazyPackage
-
-
-def _messages(messages: Mapping[str, str] | None) -> Mapping[str, str]:
-    """Messages of the errors of a function: MESSAGES with those given over them, the given ones
-    as they are when complete, as those of a class"""
-    if messages is None:
-        return MESSAGES
-    if not isinstance(messages, Mapping) or MESSAGES.keys() <= messages.keys():
-        return messages
-    return {**MESSAGES, **messages}
 
 
 def _check_word_list(

@@ -84,10 +84,15 @@ def test_annotate_document(language):
     assert language.analyzer.calls == calls
 
 
-@pytest.mark.parametrize("column", ["upos", "lemma"])
-def test_annotation_of_the_user_is_kept(language, column):
+def test_annotation_of_the_user(language):
+    """A document with both columns is kept, one with a single column gets the other"""
     document = language.get_document("Sí")
-    document.set_columns(**{column: ["INTJ"]})
+    document.set_columns(upos=["INTJ"])
+    annotated = language.annotate_document(document)
+    assert (annotated.column("upos"), annotated.column("lemma")) == (["X"], ["sí"])
+    document.set_columns(upos=[None], lemma=["sí"])
+    assert language.annotate_document(document).column("upos") == ["X"]
+    document.set_columns(upos=["INTJ"])
     assert language.annotate_document(document) is document
 
 
@@ -102,6 +107,18 @@ def test_parse_document(language):
     calls = language.parser.calls
     assert language.parse_document(annotated) is parsed
     assert language.parser.calls == calls
+    # A sentence of one word has only the head 0
+    document = language.parse_document("Sí")
+    assert language.parse_document(document) is document
+
+
+def test_a_document_is_analyzed_once(language):
+    raw = language.get_document(TEXT)
+    annotated = language.annotate_document(raw)
+    parsed = language.parse_document(raw)
+    assert language.analyzer.calls == 1
+    assert not any(annotated.column("deprel"))
+    assert parsed.column("lemma") == annotated.column("lemma")
 
 
 def test_get_tree(language):

@@ -230,8 +230,8 @@ class Language(Generic[AnalyzerT, ParserT]):
 
         Description:
             The document of get_document with the lemmas, the parts of speech and the features
-            of the analyzer. A Document with parts of speech or lemmas is returned as it is,
-            one without them is annotated as a copy
+            of the analyzer. A Document with parts of speech and lemmas is returned as it
+            is, one without either is annotated as a copy, whatever it has of them
 
         Arguments:
             source (str|Document): Data source
@@ -245,7 +245,7 @@ class Language(Generic[AnalyzerT, ParserT]):
         document = self.get_document(source)
         if isinstance(source, str):
             return self._annotated(document)
-        if any(document.column("upos")) or any(document.column("lemma")):
+        if any(document.column("upos")) and any(document.column("lemma")):
             return document
         return self._annotated_copy(document)
 
@@ -269,7 +269,7 @@ class Language(Generic[AnalyzerT, ParserT]):
         """
         document = self.get_document(source)
         if isinstance(source, str):
-            return self._parsed(document)
+            return self._parsed(self._annotated(document))
         if any(head is not None for head in document.column("head")):
             return document
         return self._parsed_copy(document)
@@ -302,7 +302,6 @@ class Language(Generic[AnalyzerT, ParserT]):
         return document if annotated is None else annotated
 
     def _parsed(self, document: Document) -> Document:
-        document = self._annotated(document)
         self.parser.annotate(document)
         return document
 
@@ -310,4 +309,4 @@ class Language(Generic[AnalyzerT, ParserT]):
         return self._annotated(copy(document))
 
     def _copy_parsed(self, document: Document) -> Document:
-        return self._parsed(copy(document))
+        return self._parsed(copy(self._annotated_copy(document)))
