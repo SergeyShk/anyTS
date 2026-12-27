@@ -424,11 +424,11 @@ A language library subclasses `StyleStats`; by default the hooks know no languag
 | `expand_phrases(text, phrases)` | method | Variants of the phrases in the forms of a text (the forms of a verb, contractions), each with its phrase |
 | `is_phrase_match(text, phrase, start, end)` | method | Whether an occurrence of a compound preposition, a parenthetical phrase or a cliche, the words `text[start:end]`, counts in its context by a rule of the library; every one by default |
 | `parenthetical_spans()` | method | Bounds of the parenthetical expressions in the forms, those of `find_parentheticals` by default; overridden where `is_phrase_match`, which is not told the list of a phrase, does not serve |
-| `nouns()` | method | Word forms of the nouns with their lemmas: those of `find_nouns` in the document annotated by `language`; none without a language, so the share of the verbal nouns is `nan` |
+| `nouns()` | method | Word forms of the nouns with their lemmas: those of `find_nouns` in the document annotated by `language`; none without a language or with empty `annotations`, so the share of the verbal nouns is `nan` |
 | `is_verbal_noun(lemma)` | method | Whether the lemma of a noun is a verbal noun |
 | `level_scales` | class attribute | Norms of the services by metric for `describe` |
 | `stats_desc`, `stats_headers` | class attributes | Metrics of `get_stats` with their descriptions (`anyts.constants.STYLE_STATS_DESC` by default), headers of the columns for `print_stats` |
-| `language`, `annotations` | class attributes | From `Stats`; the columns of `annotations`, the parts of speech and the lemmas, are annotated when `nouns` first reads them, not by `parse` |
+| `language`, `annotations` | class attributes | From `Stats`; the columns of `annotations`, the parts of speech and the lemmas, are annotated when `nouns` or an overridden `doc_flags` first needs them, not by `parse`; a library that finds the nouns and the flags by analyses of its own sets them to `()` |
 | `parse(source)`, `parts_document(source)` | methods | Document of the source and the one whose parts `by_parts` counts, from `Stats` |
 | `messages` | class attribute | Messages of the errors by key; `MESSAGES` by default |
 <!-- --8<-- [end:StyleStats-hooks] -->
