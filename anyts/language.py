@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from copy import copy
 from functools import lru_cache
 from typing import TYPE_CHECKING, Generic, Protocol, TypeVar
@@ -23,6 +23,9 @@ class _Annotator(Protocol):
 
 # The columns of a document the parser fills
 _TREE_COLUMNS = frozenset(("head", "deprel", "deps"))
+
+# The columns the analyzer fills for every word
+_MORPHOLOGY = ("upos", "lemma")
 
 
 AnalyzerT = TypeVar("AnalyzerT", bound=_Annotator)
@@ -217,7 +220,8 @@ class Language(Generic[AnalyzerT, ParserT]):
         Description:
             A string is segmented, a Document is returned as it is. With annotations, the
             document has them: it is that of parse_document for a column of the tree (head,
-            deprel, deps) and that of annotate_document for the others
+            deprel, deps) and that of annotate_document for the others, where a Document
+            needs only the columns read
 
         Arguments:
             source (str|Document): Data source
@@ -233,7 +237,8 @@ class Language(Generic[AnalyzerT, ParserT]):
         if not _TREE_COLUMNS.isdisjoint(annotations):
             return self.parse_document(source)
         if annotations:
-            return self.annotate_document(source)
+            columns = [column for column in _MORPHOLOGY if column in annotations]
+            return self._with_morphology(source, columns or ["upos"])
         if isinstance(source, str):
             return self.segmenter.segment(source)
         return to_document(source, messages=self.messages)
@@ -244,8 +249,8 @@ class Language(Generic[AnalyzerT, ParserT]):
 
         Description:
             The document of get_document with the lemmas, the parts of speech and the features
-            of the analyzer. A Document with parts of speech or lemmas is returned as it is,
-            one without them is annotated as a copy
+            of the analyzer. A Document with parts of speech and lemmas is returned as it
+            is, one without either is annotated as a copy, whatever it has of them
 
         Arguments:
             source (str|Document): Data source
@@ -256,12 +261,7 @@ class Language(Generic[AnalyzerT, ParserT]):
         Raises:
             SourceTypeError: If the source is neither a string nor a Document
         """
-        document = self.get_document(source)
-        if isinstance(source, str):
-            return self._annotated(document)
-        if any(document.column("upos")) or any(document.column("lemma")):
-            return document
-        return self._annotated_copy(document)
+        return self._with_morphology(source, _MORPHOLOGY)
 
     def parse_document(self, source: str | Document) -> Document:
         """
@@ -283,7 +283,7 @@ class Language(Generic[AnalyzerT, ParserT]):
         """
         document = self.get_document(source)
         if isinstance(source, str):
-            return self._parsed(document)
+            return self._parsed(self._annotated(document))
         if any(head is not None for head in document.column("head")):
             return document
         return self._parsed_copy(document)
@@ -311,12 +311,19 @@ class Language(Generic[AnalyzerT, ParserT]):
             raise SourceError(self.messages["no_parse"])
         return tree
 
+    def _with_morphology(self, source: str | Document, columns: Iterable[str]) -> Document:
+        document = self.get_document(source)
+        if isinstance(source, str):
+            return self._annotated(document)
+        if all(any(document.column(column)) for column in columns):
+            return document
+        return self._annotated_copy(document)
+
     def _annotated(self, document: Document) -> Document:
         annotated = self.analyzer.annotate(document)
         return document if annotated is None else annotated
 
     def _parsed(self, document: Document) -> Document:
-        document = self._annotated(document)
         self.parser.annotate(document)
         return document
 
@@ -324,4 +331,4 @@ class Language(Generic[AnalyzerT, ParserT]):
         return self._annotated(copy(document))
 
     def _copy_parsed(self, document: Document) -> Document:
-        return self._parsed(copy(document))
+        return self._parsed(copy(self._annotated_copy(document)))

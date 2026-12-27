@@ -265,7 +265,7 @@ Decorator of a function whose first argument is a word of the tree of a document
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `function` | `Callable` | - | Function of a word of the tree |
-| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library; an argument `messages` of the function takes precedence |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library; those of an argument `messages` of the function take precedence |
 <!-- --8<-- [end:takes_word] -->
 
 <!-- --8<-- [start:takes_words] -->
