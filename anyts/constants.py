@@ -494,6 +494,18 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "replace_directory": "Cannot replace the directory {path}: {error}",
         "filter_value": "The {field} must be a string, not {type}",
         "text_len_order": "The minimum length of the text is greater than the maximum one",
+        "year_order": "The earliest year is greater than the latest one",
+        "unknown_pos": "Unknown part of speech: {pos}. Available parts of speech: {available}",
+        "unknown_genre": "Unknown genre: {genre}. Available genres: {available}",
+        "no_dataset": "The dataset {name} is not found or is incomplete in {path}",
+        "dataset_versions": "The directory has {found}, but this version of the library reads {expected}",
+        "dataset_download": (
+            "Download it in Python:\n>>> from {module} import {cls}\n>>> {cls}({arguments}).download()"
+        ),
+        "dataset_command": (
+            "Download it with the command {command} or in Python:\n"
+            ">>> from {module} import {cls}\n>>> {cls}().download()"
+        ),
         "path_type": "The path must be a string or a Path, not {type}",
         "create_directory": "Cannot create the directory {path}: {error}",
         "no_file_name": "The address {url} names no file: give the name of the file",

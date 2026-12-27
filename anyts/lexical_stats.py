@@ -115,6 +115,7 @@ class LexicalStats(Stats):
         dictionary_keys: Keys of the words in the frequency dictionary
         rank: Rank of a lemma in the list of the most frequent lemmas
         top_size: Size of the list of the most frequent lemmas
+        in_bands: Whether the frequency bands count a word
         band_coverage: Shares of the words or of the lemmas by frequency bands
 
     Class attributes:
@@ -263,6 +264,20 @@ class LexicalStats(Stats):
         """
         return max(FREQUENCY_BANDS)
 
+    def in_bands(self, word: str, rank: int | None, /) -> bool:
+        """
+        Checking whether the frequency bands count a word
+
+        Arguments:
+            word (str): Word as the text writes it
+            rank (int): Rank of its lemma, None out of the list
+
+        Returns:
+            bool: True by default; a library leaves out the words a list of lemmas does not
+                hold, such as the abbreviations
+        """
+        return True
+
     @cached_property
     def keys(self) -> tuple[str, ...]:
         return self.dictionary_keys()
@@ -325,6 +340,9 @@ class LexicalStats(Stats):
         """
         Getting the shares of the words by the frequency bands of the list
 
+        Description:
+            Of the words of in_bands, all of them by default
+
         Arguments:
             bands (list[int]): Bounds of the bands - the sizes of the top lists
             unique (bool): Count the distinct lemmas instead of the words
@@ -345,7 +363,12 @@ class LexicalStats(Stats):
             value: object = band
             if isinstance(value, bool) or not isinstance(value, Integral) or not 1 <= band <= size:
                 raise ParameterError(messages["band_bound"].format(size=size, band=repr(band)))
-        ranks = [self.rank(lemma) for lemma in set(self.lemmas)] if unique else list(self.ranks)
+        counted = [
+            (lemma, rank)
+            for word, lemma, rank in zip(self.words, self.lemmas, self.ranks, strict=True)
+            if self.in_bands(word, rank)
+        ]
+        ranks = list(dict(counted).values()) if unique else [rank for _, rank in counted]
         return {
             band: safe_divide(sum(1 for rank in ranks if rank and rank <= band), len(ranks))
             for band in bands

@@ -215,6 +215,7 @@ A language library subclasses `LexicalStats`:
 | `dictionary_keys()` | method | Keys of the words in the dictionary; the lemmas by default, or for instance a proper noun by its form |
 | `rank(lemma)` | method | Rank of a lemma in the list of the most frequent lemmas, `None` out of it; no list by default |
 | `top_size()` | method | Size of the list, the upper bound of `band_coverage`; 10000 by default |
+| `in_bands(word, rank)` | method | Whether the bands count a word with the rank of its lemma, `None` out of the list; every word by default, and a library leaves out what its list does not hold, such as the abbreviations |
 | `stats_desc`, `stats_headers` | class attributes | Statistics of `get_stats` with their descriptions (`anyts.constants.LEXICAL_STATS_DESC` by default), headers of the columns for `print_stats` |
 | `messages` | class attribute | Messages of the errors by key; `MESSAGES` by default |
 
