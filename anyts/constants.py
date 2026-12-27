@@ -479,6 +479,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "feature_names": "The names of the features must be distinct",
         "feature_numeric": "The feature {name} must be numeric",
         "feature_values": "The features must give a mapping of numbers by name, not {value}",
+        "corpus_text": "An item of {param} must be a text, not {type}: give the texts as strings",
         "no_window": "The data source has no window of {min_words} words or more: decrease {param}",
         "corpus_error": "Corpus {name}: {error}",
         "corpus_labels": "The names of the corpora must be two strings that give distinct columns",

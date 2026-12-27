@@ -794,6 +794,7 @@ CASES = [
         SourceTypeError,
         lambda: corpus_features([TEXT], len, window=2, messages=OWN),
     ),
+    ("corpus_text", SourceTypeError, lambda: corpus_features([[TEXT]], len, messages=OWN)),
     ("no_window", SourceError, lambda: corpus_features([TEXT], len, messages=OWN)),
     ("corpus_error", SourceError, lambda: compare_corpora([TEXT], [], len, messages=OWN)),
     (

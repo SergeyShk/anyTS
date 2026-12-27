@@ -863,10 +863,6 @@ def test_connectors_read_once_for_a_class():
     assert type(Child.connector_matcher()) is Own
     assert type(Counted.connector_matcher()) is ConnectorMatcher
     assert calls == [Counted, Child]
-    # A dictionary of the call is not kept
-    own = Child.connector_matcher(connectors={"so": ("causal", "primary")})
-    assert type(own) is Own and own.find(["So"]) and not own.find(["however"])
-    assert Child.connector_matcher() is not own
 
 
 def test_read_connectors(tmp_path):

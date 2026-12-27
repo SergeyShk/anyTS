@@ -3,7 +3,7 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, S
 from itertools import pairwise
 from math import isnan, nan, sqrt
 from numbers import Integral, Number, Real
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 import numpy as np
 import pandas as pd
@@ -24,7 +24,7 @@ from ..utils import (
 from .kwic import Tokenizer
 
 Values = Sequence[float] | np.ndarray[Any, Any]
-Features = Callable[[str], Mapping[str, float]]
+Features = Callable[[str], Mapping[str, float | None]]
 
 
 class _Splitter(Protocol):
@@ -780,7 +780,7 @@ def corpus_features(
         1    0         9.0
     """
     messages = _messages(messages)
-    check_words(texts, "texts", message=messages["words_param"])
+    _check_corpus(texts, "texts", messages)
     check_callable(features, "features", message=messages["callable_param"])
     check_callable(split, "split", message=messages["callable_param"])
     if skip is not None:
@@ -793,13 +793,24 @@ def corpus_features(
                 rows[text_index, window_index] = _feature_row(features(chunk), messages)
     if not rows:
         least = min_words or window or 1
-        if least == 1 or not any(split(text, window=None, min_words=1) for text in texts):
+        whole = (chunk for text in texts for chunk in split(text, window=None, min_words=1))
+        if least == 1 or all(skip is not None and skip(chunk) for chunk in whole):
             raise SourceError(messages["no_words"])
         param = "window" if min_words is None else "min_words"
         raise SourceError(messages["no_window"].format(min_words=least, param=param))
     table = pd.DataFrame.from_dict(rows, orient="index").astype(float)
     table.index = pd.MultiIndex.from_tuples(table.index, names=["text", "window"])
     return table
+
+
+def _check_corpus(texts: object, name: str, messages: Mapping[str, str]) -> None:
+    """Checking that a corpus is a list of texts, not of their words"""
+    check_sequence(texts, name, message=messages["words_param"])
+    for text in cast(Sequence[object], texts):
+        if not isinstance(text, str):
+            raise SourceTypeError(
+                messages["corpus_text"].format(param=name, type=type(text).__name__)
+            )
 
 
 def _feature_row(found: object, messages: Mapping[str, str]) -> dict[str, float]:
@@ -836,9 +847,7 @@ def compare_corpora(
     Comparing two corpora by every feature of a text
 
     Description:
-        The compare_features of the tables of corpus_features of both corpora. The
-        test and the effect sizes take the windows as independent, while the windows
-        of one text are not: with few texts the p-values are too small
+        The compare_features of the tables of corpus_features of both corpora
 
     Arguments:
         a (list[str]): Texts of the first corpus
@@ -877,8 +886,8 @@ def compare_corpora(
     """
     messages = _messages(messages)
     check_comparison_params(labels=labels, n_bootstrap=n_bootstrap, seed=seed, messages=messages)
-    check_words(a, "a", message=messages["words_param"])
-    check_words(b, "b", message=messages["words_param"])
+    _check_corpus(a, "a", messages)
+    _check_corpus(b, "b", messages)
     tables = []
     for label, texts in zip(labels, (a, b), strict=True):
         try:

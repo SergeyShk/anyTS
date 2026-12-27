@@ -657,6 +657,12 @@ def test_corpus_features_of_a_splitter():
             "has no window of 6 words or more: decrease min_words$",
         ),
         (["1 2"], {"window": None, "skip": str.isascii}, "has no words$"),
+        (["1 2 3 4", "5 6"], {"window": 2, "skip": str.isascii}, "has no words$"),
+        (
+            ["1 2", "я"],
+            {"window": 2, "skip": str.isascii},
+            "has no window of 2 words or more: decrease window$",
+        ),
     ],
 )
 def test_corpus_features_without_windows(texts, params, message):
@@ -699,8 +705,27 @@ def test_compare_corpora():
     tables = (corpus_features(texts, lengths, window=None) for texts in (short, long))
     pd.testing.assert_frame_equal(result, compare_features(*tables, **params))
     assert result.loc["letters", "mean_short"] < result.loc["letters", "mean_long"]
-    split = compare_corpora(short, long, lengths, window=2, min_words=1, **params)
-    assert split.loc["letters", ["n_short", "n_long"]].tolist() == [3, 4]
+    result = compare_corpora(short, long, lengths, window=2, min_words=1, **params)
+    assert result.loc["letters", ["n_short", "n_long"]].tolist() == [3, 4]
+
+
+def test_compare_corpora_passes_the_hooks():
+    def halves(text, *, window, min_words):
+        return text.split(",")
+
+    texts = ["a b,c", "d,e"]
+    result = compare_corpora(texts, texts, lengths, split=halves, skip="c".__eq__, n_bootstrap=5)
+    assert result.loc["letters", ["n_A", "n_B"]].tolist() == [3, 3]
+    with pytest.raises(SourceError, match=r"^Corpus A: Нет окна$"):
+        compare_corpora(texts, texts, lengths, messages={"no_window": "Нет окна"})
+
+
+def test_a_corpus_of_words():
+    message = "^An item of {} must be a text, not list: give the texts as strings$"
+    with pytest.raises(SourceTypeError, match=message.format("texts")):
+        corpus_features([["One", "two"]], lengths)
+    with pytest.raises(SourceTypeError, match=message.format("b")):
+        compare_corpora(CORPUS, [["One", "two"]], lengths)
 
 
 def test_compare_corpora_checks_before_the_features():

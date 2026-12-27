@@ -222,21 +222,21 @@ Splits every text of a corpus into windows and computes their features: the tabl
 
 
     def features(text):
-        return DiversityStats(text).get_stats()
+        return DiversityStats(text.lower().split()).get_stats()
 
 
     texts = ["The cat sees the dog and the dog sees the cat", "It rains and it rains"]
-    corpus_features(texts, features, window=5)[["ttr", "maas_ttr"]].round(3)
+    corpus_features(texts, features, window=5)[["ttr", "mttr"]].round(3)
     ```
 
 === "Result"
 
     ```
-                 ttr  maas_ttr
+                 ttr   mttr
     text window
-    0    0       0.8     0.199
-         1       0.8     0.199
-    1    0       0.6     0.454
+    0    0       0.8  0.198
+         1       0.8  0.198
+    1    0       0.6  0.454
     ```
 
 <!-- --8<-- [start:corpus_features-parameters] -->
@@ -260,7 +260,7 @@ compare_corpora(a, b, features, *, window=1000, min_words=None, labels=('A', 'B'
 ```
 
 <!-- --8<-- [start:compare_corpora] -->
-Gives the `compare_features` of the tables of `corpus_features` of two corpora; an error names the corpus. The test and the effect sizes take the windows as independent, while the windows of one text are not: with few texts the p-values are too small.
+Gives the `compare_features` of the tables of `corpus_features` of two corpora.
 <!-- --8<-- [end:compare_corpora] -->
 
 === "Code"
@@ -294,6 +294,8 @@ Gives the `compare_features` of the tables of `corpus_features` of two corpora; 
 | `split` | `Callable` | `split_windows` | Function that splits a text into windows, as in `corpus_features` |
 | `skip` | `Callable` | `None` | Function that tells whether a window is left out |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+
+The errors are those of `corpus_features`, a `SourceError` with the name of the corpus, and those of `check_comparison_params`, raised before the features are computed.
 <!-- --8<-- [end:compare_corpora-parameters] -->
 
 ## Rhythm of the sentences { #sentence_rhythm }

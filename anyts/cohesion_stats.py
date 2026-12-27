@@ -1037,26 +1037,17 @@ class CohesionStats(Stats):
         return {}
 
     @classmethod
-    def connector_matcher(
-        cls, *, connectors: Mapping[str, tuple[str, str]] | None = None
-    ) -> ConnectorMatcher:
+    def connector_matcher(cls) -> ConnectorMatcher:
         """
-        Getting the matcher of a dictionary of connectors
+        Getting the matcher of the dictionary of the connectors of the class
 
         Description:
             connector_matcher_class over load_connectors, built once for a class
-            and shared by its instances and by searches outside the statistics;
-            over a dictionary of the call it is built every time
-
-        Arguments:
-            connectors (dict[str, tuple[str, str]]): Class and kind by connector;
-                load_connectors by default
+            and shared by its instances and by searches outside the statistics
 
         Returns:
             ConnectorMatcher: Matcher of the dictionary
         """
-        if connectors is not None:
-            return cls.connector_matcher_class(connectors)
         matcher = cls.__dict__.get("_connector_matcher")
         if matcher is None:
             matcher = cls.connector_matcher_class(cls.load_connectors())
