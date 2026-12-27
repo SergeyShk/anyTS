@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from functools import partial
-from math import floor, isfinite, nan, sqrt
+from math import floor, isfinite, isnan, nan, sqrt
 from numbers import Real
 from statistics import median
 from string import ascii_lowercase
@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from .basic_stats import BasicStats, _check_extractors
 from .constants import (
     GRADE_AGE_LEVELS,
+    LEVEL_NORM_BANDS,
     LIX_LEVELS,
     LIX_LONG_WORD_LETTER_FACTOR,
     MESSAGES,
@@ -26,7 +27,7 @@ from .constants import (
     RIX_LEVELS,
     SMOG_COMPLEX_SYL_FACTOR,
 )
-from .exceptions import ParameterError, SourceError, SourceTypeError
+from .exceptions import ParameterError, SourceError, SourceTypeError, UnknownStatError
 from .extractors import SentsExtractor, WordsExtractor
 from .stats import Stats, _check_scale, _check_scales
 from .stats import scale_level as scale_level
@@ -34,6 +35,7 @@ from .utils import (
     _messages,
     check_bool,
     check_callable,
+    check_count_params,
     check_integer,
     check_number,
     is_document,
@@ -42,6 +44,9 @@ from .utils import (
 
 if TYPE_CHECKING:
     from anyseg import Document
+
+# Norms of the features by the genre and the first year of a school stage
+LevelNorms = Mapping[str, Mapping[int, Mapping[str, tuple[float, float]]]]
 
 
 class ReadabilityStats(Stats):
@@ -678,15 +683,6 @@ def _check_levels(
     return stages
 
 
-def _check_counts(messages: Mapping[str, str] | None, **counts: int) -> None:
-    """Checking that the counts of a formula are integers, not negative, by their parameters"""
-    messages = _messages(messages)
-    for what, count in counts.items():
-        check_integer(count, what, message=messages["integer_param"])
-        if count < 0:
-            raise ParameterError(messages["negative_param"].format(param=what))
-
-
 def calc_flesch_reading_ease(
     n_syllables: int,
     n_words: int,
@@ -725,7 +721,9 @@ def calc_flesch_reading_ease(
     Raises:
         ParameterError: If a count is not an integer or is negative
     """
-    _check_counts(messages, n_syllables=n_syllables, n_words=n_words, n_sents=n_sents)
+    check_count_params(
+        messages=messages, n_syllables=n_syllables, n_words=n_words, n_sents=n_sents
+    )
     return (
         c
         - safe_divide(a * n_words, n_sents, default=nan)
@@ -772,7 +770,9 @@ def calc_flesch_kincaid_grade(
     Raises:
         ParameterError: If a count is not an integer or is negative
     """
-    _check_counts(messages, n_syllables=n_syllables, n_words=n_words, n_sents=n_sents)
+    check_count_params(
+        messages=messages, n_syllables=n_syllables, n_words=n_words, n_sents=n_sents
+    )
     return (
         safe_divide(a * n_words, n_sents, default=nan)
         + safe_divide(b * n_syllables, n_words, default=nan)
@@ -818,7 +818,7 @@ def calc_coleman_liau_index(
     Raises:
         ParameterError: If a count is not an integer or is negative
     """
-    _check_counts(messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents)
+    check_count_params(messages=messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents)
     return (
         safe_divide(a * n_letters, n_words, default=nan) * 100
         - safe_divide(b * n_sents, n_words, default=nan) * 100
@@ -864,7 +864,7 @@ def calc_automated_readability_index(
     Raises:
         ParameterError: If a count is not an integer or is negative
     """
-    _check_counts(messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents)
+    check_count_params(messages=messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents)
     return (
         safe_divide(a * n_letters, n_words, default=nan)
         + safe_divide(b * n_words, n_sents, default=nan)
@@ -909,7 +909,7 @@ def calc_smog_index(
     Raises:
         ParameterError: If a count is not an integer or is negative
     """
-    _check_counts(messages, n_complex=n_complex, n_sents=n_sents)
+    check_count_params(messages=messages, n_complex=n_complex, n_sents=n_sents)
     return a * sqrt(safe_divide(b * n_complex, n_sents, default=nan)) + c
 
 
@@ -946,7 +946,7 @@ def calc_gunning_fog_index(
     Raises:
         ParameterError: If a count is not an integer or is negative
     """
-    _check_counts(messages, n_complex=n_complex, n_words=n_words, n_sents=n_sents)
+    check_count_params(messages=messages, n_complex=n_complex, n_words=n_words, n_sents=n_sents)
     return a * (
         safe_divide(n_words, n_sents, default=nan)
         + safe_divide(100 * n_complex, n_words, default=nan)
@@ -981,7 +981,9 @@ def calc_lix(
     Raises:
         ParameterError: If a count is not an integer or is negative
     """
-    _check_counts(messages, n_long_words=n_long_words, n_words=n_words, n_sents=n_sents)
+    check_count_params(
+        messages=messages, n_long_words=n_long_words, n_words=n_words, n_sents=n_sents
+    )
     return safe_divide(n_words, n_sents, default=nan) + safe_divide(
         100 * n_long_words, n_words, default=nan
     )
@@ -1014,7 +1016,7 @@ def calc_rix(
     Raises:
         ParameterError: If a count is not an integer or is negative
     """
-    _check_counts(messages, n_long_words=n_long_words, n_sents=n_sents)
+    check_count_params(messages=messages, n_long_words=n_long_words, n_sents=n_sents)
     return safe_divide(n_long_words, n_sents, default=nan)
 
 
@@ -1189,6 +1191,114 @@ def grade_to_age(
             return f"{education} ({age})"
     education, age = above
     return f"{education} ({age})"
+
+
+def level_norms(
+    grade: float,
+    norms: LevelNorms,
+    genre: str,
+    *,
+    levels: Iterable[tuple[int, int, str, str]] = GRADE_AGE_LEVELS,
+    messages: Mapping[str, str] | None = None,
+) -> dict[str, tuple[float, float]] | None:
+    """
+    Getting the norms of the features of a text for the school stage of a grade
+
+    Description:
+        The stage is the one of grade_to_age. The norms are the usual ranges of the
+        features of a text, such as the quartiles in the texts for the readers of a stage
+
+    Arguments:
+        grade (float): Grade of the reader
+        norms (dict[str, dict[int, dict[str, tuple[float, float]]]]): Genre - the first
+            year of a stage of levels - the feature - its lower and upper norm
+        genre (str): Genre of the norms
+        levels (list[tuple[int, int, str, str]]): Stages, as in grade_to_age
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
+
+    Returns:
+        dict[str, tuple[float, float]]|None: Norm of every feature, a copy; None for a
+            stage without norms
+
+    Raises:
+        ParameterError: If the grade is not a finite number, the genre is not in the norms
+            or the stages are wrong (grade_to_age)
+
+    Example:
+        >>> from anyts.readability_stats import level_norms
+        >>> norms = {"fiction": {1: {"words_per_sent": (8.5, 15.0)}}}
+        >>> level_norms(3, norms, "fiction"), level_norms(7, norms, "fiction")
+        ({'words_per_sent': (8.5, 15.0)}, None)
+    """
+    messages = _messages(messages)
+    check_number(grade, "grade", message=messages["number_param"])
+    if not isinstance(genre, str) or genre not in norms:
+        raise ParameterError(
+            messages["unknown_genre"].format(genre=genre, available=", ".join(norms))
+        )
+    year = floor(grade + 0.5)
+    for first, last, _, _ in _check_levels(levels, POSTGRADUATE_LEVEL, "levels", messages):
+        if year <= last:
+            stage = norms[genre].get(first)
+            return None if stage is None else dict(stage)
+    return None
+
+
+def describe_level_norm(
+    stat: str,
+    value: float,
+    grade: float,
+    norms: LevelNorms,
+    genre: str,
+    *,
+    bands: tuple[str, str, str] = LEVEL_NORM_BANDS,
+    levels: Iterable[tuple[int, int, str, str]] = GRADE_AGE_LEVELS,
+    messages: Mapping[str, str] | None = None,
+) -> str | None:
+    """
+    Reading a feature of a text by the norms of a school stage
+
+    Arguments:
+        stat (str): Name of a feature of the norms
+        value (float): Value of the feature
+        grade (float): Grade of the reader
+        norms (dict[str, dict[int, dict[str, tuple[float, float]]]]): Norms of level_norms
+        genre (str): Genre of the norms
+        bands (tuple[str, str, str]): Readings below, within and above the norm
+        levels (list[tuple[int, int, str, str]]): Stages, as in grade_to_age
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
+
+    Returns:
+        str|None: Band of the norm; None for a stage without a norm of the feature or an
+            undefined value
+
+    Raises:
+        UnknownStatError: If no stage has a norm of the feature
+        ParameterError: If the value is not a number, or a parameter of level_norms is wrong
+
+    Example:
+        >>> from anyts.readability_stats import describe_level_norm
+        >>> norms = {"fiction": {1: {"words_per_sent": (8.5, 15.0)}}}
+        >>> describe_level_norm("words_per_sent", 6.0, 3, norms, "fiction")
+        'below the norm of the stage'
+    """
+    messages = _messages(messages)
+    stats = dict.fromkeys(
+        name for stages in norms.values() for stage in stages.values() for name in stage
+    )
+    if not isinstance(stat, str) or stat not in stats:
+        raise UnknownStatError(messages["unknown_stat"].format(stat=stat, stats=tuple(stats)))
+    number: object = value
+    if isinstance(number, bool) or not isinstance(number, Real):
+        raise ParameterError(
+            messages["number_param"].format(param="value", type=type(value).__name__)
+        )
+    norm = level_norms(grade, norms, genre, levels=levels, messages=messages)
+    if norm is None or stat not in norm or isnan(value):
+        return None
+    low, high = norm[stat]
+    below, within, above = bands
+    return below if value < low else above if value > high else within
 
 
 def calc_reading_time(

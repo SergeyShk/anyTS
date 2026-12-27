@@ -356,6 +356,39 @@ A value that is not a finite real number - a `bool`, a string, `None`, `nan`, an
     anyts.exceptions.ParameterError: The confidence level must be a finite number, not nan
     ```
 
+## Counts of a formula { #check_count_params }
+
+<!-- --8<-- [start:check_count_params] -->
+``` {.python .signature}
+check_count_params(*, messages=None, **counts)
+```
+
+Checks the counts a formula takes, such as those of the words and the sentences of a text, given by the names of their parameters.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+| `counts` | `int` | - | Counts by the names of their parameters |
+
+A count that is not an integer or is negative raises `ParameterError`.
+<!-- --8<-- [end:check_count_params] -->
+
+=== "Code"
+
+    ``` python
+    from anyts.utils import check_count_params
+
+    check_count_params(n_words=100, n_sents=-1)
+    ```
+
+=== "Result"
+
+    ```
+    Traceback (most recent call last):
+      ...
+    anyts.exceptions.ParameterError: The n_sents cannot be negative
+    ```
+
 ## Functions { #check_callable }
 
 <!-- --8<-- [start:check_callable] -->

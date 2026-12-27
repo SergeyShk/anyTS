@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, NoReturn
 from ..constants import ALLITERATION_MIN_WORD_LEN, ALLITERATION_THRESHOLD, MESSAGES
 from ..document import _is_shared, _parsed, _sharing_document, to_document
 from ..exceptions import ParameterError, SourceError, SourceTypeError
-from ..syntax_stats import _get_words
+from ..syntax_stats import _get_words, _modifier_chains
 from ..utils import (
     LINE_BREAK,
     _check_word_list,
@@ -990,6 +990,46 @@ def find_split_predicate_highlights(
         start, end = tokens_span([verb, noun], messages=messages)
         highlights.append(Highlight(start, end, "split_predicates", note(verb, noun)))
     return highlights
+
+
+@takes_words
+def find_chain_highlights(
+    words: Iterable[TreeWord],
+    is_modifier: Callable[[TreeWord], bool],
+    layer: str,
+    *,
+    note: Callable[[int], str] | None = None,
+    messages: Mapping[str, str] | None = None,
+) -> list[Highlight]:
+    """
+    Finding the chains of nested modifiers
+
+    Description:
+        The chains calc_modifier_chains counts; a fragment covers the head of the chain and
+        all its modifiers: the growth of the efficiency of the use of resources
+
+    Arguments:
+        words (list[TreeWord]): Words of the tree
+        is_modifier (Callable[[TreeWord], bool]): Whether a word is a modifier of the chain
+        layer (str): Name of the layer
+        note (Callable[[int], str]): Note of a chain by its length; the length in English if
+            not set
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
+
+    Returns:
+        list[Highlight]: Fragments of the layer in the order of the words
+
+    Raises:
+        SourceTypeError: If a word is not a TreeWord, or is_modifier or note is not callable
+    """
+    messages = _messages(messages)
+    check_callable(is_modifier, "is_modifier", message=messages["callable_param"])
+    _check_hooks(messages, (note, "note"))
+    note = note or (lambda length: f"chain of {length} modifiers")
+    return [
+        Highlight(*tokens_span([chain[0].head or chain[0], *chain]), layer, note(length))
+        for chain, length in _modifier_chains(words, is_modifier)
+    ]
 
 
 def calc_alliteration_runs(

@@ -5,11 +5,12 @@ from typing import ClassVar
 import numpy as np
 import pandas as pd
 import pytest
-from anyseg import Document
+from anyseg import Document, Segmenter
 
 from anyts.constants import MESSAGES, STYLE_STATS_DESC
 from anyts.exceptions import ParameterError, SourceError, SourceTypeError, UnknownStatError
 from anyts.extractors import WordsExtractor
+from anyts.language import Language
 from anyts.style_stats import (
     StyleStats,
     WordFlags,
@@ -23,8 +24,10 @@ from anyts.style_stats import (
     calc_zipf_naturalness,
     check_params,
     find_nausea_words,
+    find_nouns,
     find_parentheticals,
 )
+from tests.documents import parsed
 
 STOPWORDS = frozenset({"the", "and", "a", "of", "in", "it", "is", "to"})
 
@@ -252,6 +255,100 @@ def test_nausea_words_and_keywords(style):
         "decision": 8.0,
         "the report": 8.0,
     }
+
+
+class Tagger:
+    """Nouns are the words of NOUNS, and the sentence of a word is a feature of its lemma"""
+
+    calls = 0
+
+    def annotate(self, document):
+        self.calls += 1
+        words = document.words
+        document.set_columns(
+            upos=["NOUN" if word.form.lower() in {*NOUNS, "%"} else "X" for word in words],
+            lemma=[f"{word.form.lower()}-{len(document.sentences)}" for word in words],
+        )
+
+
+@pytest.fixture
+def tagged():
+    class Tagged(StyleStats):
+        language = Language(Segmenter("es"), Tagger, Tagger)
+
+        def is_verbal_noun(self, lemma):
+            return lemma.startswith("decision")
+
+    return Tagged
+
+
+def test_nouns_of_the_language(tagged):
+    """The document is annotated when the nouns are first read, once"""
+    analyzer = tagged.language.analyzer
+    text = "Report of a 5 % Decision. The report"
+    style = tagged(text)
+    assert style.words[0] == "report" and style.water == style.cliches == 0
+    assert analyzer.calls == 0
+    nouns = [("report", "report-2"), ("decision", "decision-2"), ("report", "report-2")]
+    assert style.nouns() == nouns
+    assert style.verbal_nouns == pytest.approx(100 / 3)
+    assert style.markers()["verbal_nouns"] == ("decision",)
+    style.nouns().clear()
+    assert style.nouns() == nouns
+    assert analyzer.calls == 1
+    # A document without annotation is annotated as a copy, one with it is read as it is
+    raw = tagged.language.get_document(text)
+    assert tagged(raw).nouns() == nouns and not any(raw.column("upos"))
+    assert analyzer.calls == 2
+    raw.set_columns(upos=["NOUN"] * len(raw.words))
+    assert tagged(raw).nouns() == nouns
+    raw.set_columns(lemma=["x"] * len(raw.words))
+    assert tagged(raw).nouns()[:2] == [("report", "x"), ("of", "x")]
+    assert analyzer.calls == 2
+
+
+def test_find_nouns():
+    words = ["The", "Cat’s", "5", "%", ".", "Paws"]
+    pos = ["DET", "NOUN", "NUM", "NOUN", "NOUN", "NOUN"]
+    lemmas = ["the", "cat", "5", "%", ".", ""]
+    assert find_nouns(parsed(words, pos=pos, lemmas=lemmas)) == [("cat’s", "cat"), ("paws", "")]
+    # Marks alone need no annotation
+    assert find_nouns(parsed(["%", "."])) == []
+    for document, message in (
+        (parsed(words, lemmas=lemmas), "The data source has no parts of speech"),
+        (parsed(words, pos=pos), "The data source has no lemmas"),
+    ):
+        with pytest.raises(SourceError, match=message):
+            find_nouns(document)
+    with pytest.raises(SourceTypeError, match=r"^A Document of anySeg is expected, not str$"):
+        find_nouns("The cat")
+
+
+def test_nouns_of_the_parts(tagged):
+    """The nouns of a part have their analysis in the whole text"""
+    counted = []
+
+    class Counted(tagged):
+        def is_verbal_noun(self, lemma):
+            counted.append(lemma)
+            return True
+
+    table = Counted.by_parts("The report. A decision")
+    assert list(table["verbal_nouns"]) == [100, 100]
+    assert counted == ["report-2", "decision-2"]
+    assert tagged.language.analyzer.calls == 1
+
+
+def test_parenthetical_spans():
+    """A library may find the parenthetical expressions in its own way"""
+
+    class First(EnglishStyle):
+        def parenthetical_spans(self):
+            return super().parenthetical_spans()[:1]
+
+    assert EnglishStyle(TEXT).parenthetical_spans() == [(0, 2), (13, 14), (18, 20)]
+    assert First(TEXT).markers()["parentheticals"] == ("in fact",)
+    assert First(TEXT).parentheticals == pytest.approx(100 / 25)
 
 
 def test_defaults_of_the_base():
