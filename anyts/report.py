@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from .constants import MESSAGES, REPORT_TEXTS, STATS_TITLES
 from .exceptions import AnyTSError, MissingDependencyError, ParameterError
-from .stats import Stats, _parts_dataframe, _read_columns
+from .stats import Stats, _parts_dataframe, _read_columns, _shared_language
 from .utils import check_bool, check_messages
 from .visualizers._axes import check_viz
 
@@ -75,10 +75,10 @@ class Report:
         titles (dict[str, str]): Headings of the classes by name; STATS_TITLES by default,
             and the name of a class without one
         language (Language|None): Input of the language, which gives parse the document of
-            the source; None by default
+            the source; that of the classes by default
         sentence_columns (tuple[tuple[str, str], ...]): Statistics of every sentence in
             the table of the sentences, as names of a class and of a statistic, a key
-            of its flat statistics among them; those of the classes the report has. The
+            of its flat statistics among them; those the classes of the report count. The
             characters, the words, the syllables, the reading ease and the water by default
         max_sentences (int): Sentences of the table, those with the highest values of
             its first statistic for a longer text; 100 by default
@@ -189,12 +189,13 @@ class Report:
         Returns:
             Document: Document of anySeg
         """
-        if self.language is not None:
+        language = _shared_language(self.language, self.classes.values())
+        if language is not None:
             columns = _read_columns(self.classes.values())
             if self.highlight_class is not None and "highlight" in self.sections:
                 layers = self.highlight_class._layer_names(self.highlight_params.get("layers"))
                 columns |= self.highlight_class._layer_columns(layers)
-            return self.language.get_document(source, annotations=columns)
+            return language.get_document(source, annotations=columns)
         from .document import to_document
 
         return to_document(source)
@@ -314,7 +315,11 @@ class Report:
             str: Fragment of HTML
         """
         texts = self.texts
-        columns = [(name, stat) for name, stat in self.sentence_columns if name in self.stats]
+        columns = [
+            (name, stat)
+            for name, stat in self.sentence_columns
+            if name in self.stats and stat in self.stats[name]._flat(self._values[name])
+        ]
         if not columns:
             return ""
         first_name = columns[0][0]

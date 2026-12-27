@@ -6,8 +6,15 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Generic, Protocol, TypeVar
 
 from .document import get_tree, to_document
-from .exceptions import SourceError
-from .utils import _messages, check_callable, check_word, is_punctuation, load_once
+from .exceptions import ParameterError, SourceError
+from .utils import (
+    _messages,
+    _unknown_columns,
+    check_callable,
+    check_word,
+    is_punctuation,
+    load_once,
+)
 
 if TYPE_CHECKING:
     from anyseg import Document, Segmenter
@@ -218,10 +225,12 @@ class Language(Generic[AnalyzerT, ParserT]):
         Getting the document of a data source
 
         Description:
-            A string is segmented, a Document is returned as it is. With annotations, the
-            document has them: it is that of parse_document for a column of the tree (head,
-            deprel, deps) and that of annotate_document for the others, where a Document
-            needs only the columns read
+            A string is segmented, a Document is returned as it is. With annotations, a
+            string is parsed for a column of the tree (head, deprel, deps) and annotated
+            for the others. A Document is returned as it is with a tree in the first case,
+            and in the second with those of the parts of speech and the lemmas that are
+            read (the parts of speech for the features alone); one without them is annotated
+            as by parse_document or annotate_document
 
         Arguments:
             source (str|Document): Data source
@@ -233,7 +242,11 @@ class Language(Generic[AnalyzerT, ParserT]):
 
         Raises:
             SourceTypeError: If the source is neither a string nor a Document
+            ParameterError: If the annotations are not a list of columns of a document
         """
+        unknown = _unknown_columns(annotations)
+        if unknown:
+            raise ParameterError(self.messages["annotations"].format(columns=unknown))
         if not _TREE_COLUMNS.isdisjoint(annotations):
             return self.parse_document(source)
         if annotations:

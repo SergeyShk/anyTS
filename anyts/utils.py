@@ -479,6 +479,18 @@ def count_words_by_spans(
     return [length for length in lengths if length]
 
 
+# The columns a document of anySeg may have
+_COLUMNS = frozenset(("lemma", "upos", "xpos", "feats", "head", "deprel", "deps", "misc"))
+
+
+def _unknown_columns(columns: object) -> str:
+    """What of the names of columns a document has not; a value that is not a list of names
+    is given whole"""
+    if isinstance(columns, str) or not isinstance(columns, Collection):
+        return repr(columns)
+    return ", ".join(repr(column) for column in columns if column not in _COLUMNS)
+
+
 def is_document(value: object) -> TypeGuard[Document]:
     """
     Checking whether a value is a Document object of anySeg

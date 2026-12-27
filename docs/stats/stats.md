@@ -175,7 +175,7 @@ A class of statistics subclasses `Stats`:
 | Hook | Kind | Description |
 | :--- | :--- | :---------- |
 | `language` | class attribute | [Input of the language](https://sergeyshk.github.io/anyTS/language/) that segments and annotates a source; none by default |
-| `annotations` | class attribute | Columns of the document the class reads (`upos`, `lemma`, `feats`, `deprel`...), which `language` annotates; none by default |
+| `annotations` | class attribute | Columns of the document the class reads (`upos`, `lemma`, `feats`, `deprel`...), which `language` annotates, checked when the class is defined; none by default |
 | `parse(source)` | method | Document of anySeg of a string or a `Document`, from `language`; without one, [`to_document`](https://sergeyshk.github.io/anyTS/document/#to_document). The classes that read a text take their words and sentences from it |
 | `stats_desc` | class attribute | Statistics of the class with their descriptions; each is an attribute or a property of the object |
 | `stat_names()` | method | Names of the statistics of `get_stats`; the keys of `stats_desc` by default |

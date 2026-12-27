@@ -19,6 +19,7 @@ from ..utils import (
     _check_word_list,
     _is_mark_gap,
     _messages,
+    _unknown_columns,
     check_callable,
     check_integer,
     check_messages,
@@ -40,8 +41,6 @@ if TYPE_CHECKING:
 
 # Control characters HTML cannot hold, the tab and the line breaks (LINE_BREAK) aside
 _CONTROL = re.compile(r"[\x00-\x08\x0e-\x1f\x7f-\x84\x86-\x9f]")
-# The columns of the words of a document a layer may need
-_COLUMNS = frozenset(("lemma", "upos", "xpos", "feats", "head", "deprel", "deps", "misc"))
 # What a column of a document gives a layer, for the message of an unavailable layer
 _ANNOTATION_NAMES = {
     "head": "dependency parse",
@@ -216,20 +215,22 @@ class HighlightedText:
     messages: ClassVar[Mapping[str, str]] = MESSAGES
     language: ClassVar[Language[Any, Any] | None] = None
 
+    # Kept as given; None in a library that has not the layer or gives no default
+    long_sent_word_factor: Any = None
+    complex_syl_factor: Any = None
+    stopwords: Collection[str] | None = None
+    cliches: Collection[str] | None = None
+    alliteration_threshold: Any = None
+
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         check_messages(cls.messages)
         for layer, columns in cls.layer_annotations.items():
-            valid = isinstance(columns, Sequence) and not isinstance(columns, str)
-            unknown = (
-                [repr(column) for column in columns if column not in _COLUMNS]
-                if valid
-                else [repr(columns)]
-            )
+            unknown = _unknown_columns(columns)
             if unknown:
                 raise ParameterError(
                     cls.messages["layer_columns"].format(
-                        layer=layer, cls=cls.__name__, columns=", ".join(unknown)
+                        layer=layer, cls=cls.__name__, columns=unknown
                     )
                 )
 
@@ -245,21 +246,22 @@ class HighlightedText:
         alliteration_threshold: float | None = None,
     ):
         messages = self.messages
+        # Only those given: a subclass may have set its own before
         if long_sent_word_factor is not None:
             _check_factor(long_sent_word_factor, "long_sent_word_factor", messages)
+            self.long_sent_word_factor = long_sent_word_factor
         if complex_syl_factor is not None:
             _check_factor(complex_syl_factor, "complex_syl_factor", messages)
+            self.complex_syl_factor = complex_syl_factor
+        if stopwords is not None:
+            check_words(stopwords, "stopwords", ordered=False, message=messages["words_param"])
+            self.stopwords = in_order(stopwords)
+        if cliches is not None:
+            check_words(cliches, "cliches", ordered=False, message=messages["words_param"])
+            self.cliches = in_order(cliches)
         if alliteration_threshold is not None:
             _check_threshold(alliteration_threshold, messages)
-        for value, name in ((stopwords, "stopwords"), (cliches, "cliches")):
-            if value is not None:
-                check_words(value, name, ordered=False, message=messages["words_param"])
-        # None only in a library without the layer, so that find reads them as numbers
-        self.long_sent_word_factor: Any = long_sent_word_factor
-        self.complex_syl_factor: Any = complex_syl_factor
-        self.alliteration_threshold: Any = alliteration_threshold
-        self.stopwords = None if stopwords is None else in_order(stopwords)
-        self.cliches = None if cliches is None else in_order(cliches)
+            self.alliteration_threshold = alliteration_threshold
         asked = self._layer_names(layers)
         self.annotations = self._layer_columns(asked)
         document = _parsed(self, source)
@@ -389,7 +391,7 @@ class HighlightedText:
             ParameterError: If a layer is unknown or the layers are not a list of names
         """
         if layers is None:
-            return tuple(cls.default_layers)
+            return tuple(layer for layer in cls.default_layers if layer in cls.layers_desc)
         if layers == "all":
             return tuple(cls.layers_desc)
         try:

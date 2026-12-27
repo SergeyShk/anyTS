@@ -15,7 +15,7 @@ from .exceptions import (
     SourceTypeError,
     UnknownStatError,
 )
-from .utils import _messages, check_bool, check_messages, check_number
+from .utils import _messages, _unknown_columns, check_bool, check_messages, check_number
 
 if TYPE_CHECKING:
     from anyseg import Document
@@ -64,8 +64,8 @@ class Stats:
 
     Raises:
         ParameterError: When a class is defined, if its messages are incomplete,
-            or its scales are not pairs of a finite lower bound and a band with
-            the bounds descending
+            its annotations are not a list of columns of a document, or its scales
+            are not pairs of a finite lower bound and a band with the bounds descending
 
     Example:
         >>> from anyts.stats import Stats
@@ -95,6 +95,9 @@ class Stats:
         super().__init_subclass__(**kwargs)
         check_messages(cls.messages)
         _check_scales(cls.level_scales, f"level_scales of {cls.__name__}")
+        unknown = _unknown_columns(cls.annotations)
+        if unknown:
+            raise ParameterError(cls.messages["annotations"].format(columns=unknown))
 
     def parse(self, source: str | Document, /) -> Document:
         """
@@ -115,7 +118,7 @@ class Stats:
             SourceTypeError: If the source is neither a string nor a Document object
         """
         if self.language is not None:
-            return self.language.get_document(source, annotations=self.annotations)
+            return self.language.get_document(source, annotations=_read_columns([type(self)]))
         from .document import to_document
 
         return to_document(source, messages=self.messages)
@@ -428,8 +431,22 @@ def _format(value: Any) -> str:
 
 
 def _read_columns(classes: Iterable[type[Stats]]) -> frozenset[str]:
-    """The columns of a document the classes read (annotations)"""
-    return frozenset(column for cls in classes for column in cls.annotations)
+    """The columns of a document the classes read (annotations), those of the basic statistics of
+    a class of readability among them"""
+    columns: set[str] = set()
+    for cls in classes:
+        basic: type[Stats] | None = getattr(cls, "basic_stats_class", None)
+        columns.update(cls.annotations, () if basic is None else basic.annotations)
+    return frozenset(columns)
+
+
+def _shared_language(
+    language: Language[Any, Any] | None, classes: Iterable[type[Stats]]
+) -> Language[Any, Any] | None:
+    """The language of a report or of a command: its own, or without it that of its classes"""
+    if language is not None:
+        return language
+    return next((cls.language for cls in classes if cls.language is not None), None)
 
 
 def _check_scales(scales: object, what: str) -> None:

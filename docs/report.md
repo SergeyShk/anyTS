@@ -98,11 +98,11 @@ A report of a library subclasses `Report`:
 | :--- | :--- | :---------- |
 | `stats_classes` | class attribute | Classes of statistics by name; none by default |
 | `titles` | class attribute | Headings of the classes by name, `STATS_TITLES` by default; a class without one has its name |
-| `sentence_columns` | class attribute | Statistics of every sentence, as pairs of the name of a class and of a statistic, a key of its flat statistics among them; by default the characters, the words, the syllables, the reading ease and the water, of the classes the report has |
+| `sentence_columns` | class attribute | Statistics of every sentence, as pairs of the name of a class and of a statistic, a key of its flat statistics among them; those the classes of the report count; by default the characters, the words, the syllables, the reading ease and the water |
 | `max_sentences` | class attribute | Sentences of the table at most, those with the highest values of its first statistic for a longer text; 100 by default |
 | `highlight_class` | class attribute | Highlighting of the text (`HighlightedText`), with its default layers; none by default |
 | `highlight_params` | class attribute | Parameters of `highlight_class`, `dict[str, Any]`; none by default |
-| `language` | class attribute | [Input of the language](https://sergeyshk.github.io/anyTS/language/) that segments and annotates a source; none by default |
+| `language` | class attribute | [Input of the language](https://sergeyshk.github.io/anyTS/language/) that segments and annotates a source; that of the classes by default |
 | `visualizer_labels` | class attribute | Labels of the plots by visualizer, over `VISUALIZER_LABELS`; none by default |
 | `texts` | class attribute | Headings and labels by key, `REPORT_TEXTS` by default, the language of the page `lang` among them: complete, as the messages of a class of statistics |
 | `messages` | class attribute | Messages of the errors of the report by key, `MESSAGES` by default: complete |

@@ -309,6 +309,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "unknown_layer": "Unknown layer of the highlighting: {layer}. Available layers: {available}",
         "layer_unavailable": "The layer {layer} is not available",
         "layer_annotations": "The layer {layer} needs a document with the annotations: {annotations}",
+        "annotations": "The annotations must be a list of columns of a document, not {columns}",
         "layer_columns": "The layer {layer} of {cls} needs columns a document has not: {columns}",
         "fragment_layer": "A fragment of the layer {found} is found for {layer}",
         "fragment_outside": (

@@ -608,6 +608,11 @@ CASES = [
     ("fragment_layer", ParameterError, lambda: OtherLayer(TEXT)),
     ("hook_document", SourceTypeError, lambda: hooked(Layers, parse=lambda self, s: s)(TEXT)),
     (
+        "annotations",
+        ParameterError,
+        lambda: type("Columns", (MorphStats,), {"annotations": ("upos"), "messages": OWN}),
+    ),
+    (
         "layer_columns",
         ParameterError,
         lambda: type("Columns", (Layers,), {"layer_annotations": {"parsed": ("DEP",)}}),

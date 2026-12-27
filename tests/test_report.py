@@ -13,6 +13,7 @@ from anyts.exceptions import ParameterError, SourceError
 from anyts.morph_stats import MorphStats
 from anyts.readability_stats import ReadabilityStats
 from anyts.report import Report, escape
+from anyts.stats import Stats
 from anyts.style_stats import StyleStats
 from anyts.visualizers import sentence_lengths
 from anyts.visualizers.highlight import Highlight, HighlightedText
@@ -641,3 +642,22 @@ def test_the_statistics_of_a_report_keep_their_tree():
     report = Trees(document)
     cats, sleep = report.stats["syntax"].sents[0]
     assert cats.head is sleep
+
+
+def test_a_sentence_statistic_the_class_has_not():
+    """The default columns leave out what a class of the name does not count"""
+
+    class Size(Stats):
+        stats_desc: ClassVar[dict[str, str]] = {"n_words": "Words", "n_tokens": "Tokens"}
+
+        def __init__(self, source):
+            document = self.parse(source)
+            self.n_words, self.n_tokens = len(document.words), len(document.tokens)
+
+    page = Report(TEXT, stats_classes={"basic": Size}).to_html()
+    head = page[page.index(REPORT_TEXTS["sentences"]) :]
+    assert head[: head.index("</tr>")].count("<th>") == 3
+    assert (
+        REPORT_TEXTS["sentences"]
+        not in Report(TEXT, stats_classes={"readability": Size}).to_html()
+    )

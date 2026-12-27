@@ -9,13 +9,17 @@ from anyseg import Segmenter
 
 from anyts.basic_stats import BasicStats
 from anyts.cli import Command
+from anyts.cohesion_stats import CohesionStats
 from anyts.exceptions import ParameterError, SourceError, SourceTypeError
 from anyts.language import Language
+from anyts.lexical_stats import LexicalStats
 from anyts.morph_stats import MorphStats
 from anyts.readability_stats import ReadabilityStats
 from anyts.report import Report
 from anyts.syntax_stats import SyntaxStats
+from anyts.unadapted_readability_stats import UnadaptedReadabilityStats
 from anyts.visualizers.highlight import Highlight, HighlightedText
+from tests.test_lexical_stats import Dictionary
 
 TEXT = "Salió del cine. Nieva."
 
@@ -213,6 +217,15 @@ def test_annotations_of_the_user(language, annotations, kept):
     assert (language.get_document(document, annotations=annotations) is document) == kept
 
 
+@pytest.mark.parametrize("annotations", ["deprel", ["DEPREL", "upos"], None])
+def test_annotations_are_columns(language, annotations):
+    with pytest.raises(ParameterError, match="must be a list of columns of a document, not "):
+        language.get_document(TEXT, annotations=annotations)
+    with pytest.raises(ParameterError, match="must be a list of columns of a document, not "):
+        type("Syntax", (SyntaxStats,), {"annotations": annotations})
+    assert language.analyzer.calls == 0
+
+
 @pytest.fixture
 def library(language):
     """The classes of a library whose attribute language is the fixture"""
@@ -223,6 +236,9 @@ def library(language):
 
     class Readability(ReadabilityStats):
         basic_stats_class = Basic
+
+    class Lexical(LexicalStats):
+        freq_dict_class = Dictionary
 
     class Text(HighlightedText):
         layers_desc: ClassVar[dict[str, str]] = {
@@ -249,10 +265,14 @@ def library(language):
                 if layer == "tagged" or len(word.text) >= self.complex_syl_factor
             ]
 
-    classes = {"basic": Basic, "readability": Readability}
+    classes = {"basic": Basic, "readability": Readability, "lexical": Lexical}
     classes |= {
         name: type(cls.__name__, (cls,), {})
-        for name, cls in (("morph", MorphStats), ("syntax", SyntaxStats))
+        for name, cls in (
+            ("morph", MorphStats),
+            ("syntax", SyntaxStats),
+            ("cohesion", CohesionStats),
+        )
     }
     for cls in (Text, *classes.values()):
         cls.language = language
@@ -261,17 +281,42 @@ def library(language):
     return type("Library", (Command,), {"stats_classes": classes, "report_class": page})
 
 
+CALLS = {
+    "basic": (0, 0),
+    "readability": (0, 0),
+    "morph": (1, 0),
+    "lexical": (1, 0),
+    "cohesion": (1, 0),
+    "syntax": (1, 1),
+}
+
+
 @pytest.mark.parametrize("raw", [False, True])
-def test_classes_of_a_library(library, language, raw):
+@pytest.mark.parametrize(("name", "calls"), CALLS.items())
+def test_classes_of_a_library(library, language, name, calls, raw):
     """A class annotates a string and a Document alike, as far as it reads them"""
     source = language.get_document(TEXT) if raw else TEXT
-    classes = library.stats_classes
-    assert classes["basic"](source).n_words == classes["readability"](source).bs.n_words == 4
-    assert language.analyzer.calls == 0
-    assert classes["morph"](source).get_stats("pos") == {"pos": {"X": 5}}
-    assert (language.analyzer.calls, language.parser.calls) == (1, 0)
-    assert classes["syntax"](source).get_stats()
-    assert language.parser.calls == 1
+    assert library.stats_classes[name](source).get_stats()
+    assert (language.analyzer.calls, language.parser.calls) == calls
+
+
+@pytest.mark.parametrize("readability", [ReadabilityStats, UnadaptedReadabilityStats])
+def test_annotations_of_the_basic_statistics(library, language, readability, tmp_path):
+    """A class of readability annotates what its basic statistics read, once for all the parts"""
+    basic = type("Tagged", (library.stats_classes["basic"],), {"annotations": ("upos",)})
+    cls = type("Readability", (readability,), {"basic_stats_class": basic, "language": language})
+    assert len(cls.by_parts(TEXT)) == 2
+    assert language.analyzer.calls == 1
+    classes = {"basic": basic, "readability": cls}
+    file = tmp_path / "text.txt"
+    file.write_text(TEXT, encoding="utf-8")
+    page = type("Page", (library.report_class,), {"stats_classes": classes})
+    command = type("Line", (Command,), {"stats_classes": classes, "report_class": page})
+    for args in (["stats", "--parts", "sentences"], ["report"]):
+        language.analyzer.calls = 0
+        output = tmp_path / args[0]
+        assert command().run([*args, "-s", "readability", "-o", str(output), str(file)]) == 0
+        assert language.analyzer.calls == 1
 
 
 @pytest.mark.parametrize(
@@ -308,6 +353,27 @@ def test_command_annotates_once(library, language, tmp_path, names, calls):
         assert output.stat().st_size
         assert (language.analyzer.calls, language.parser.calls) == calls
         language.analyzer.calls = language.parser.calls = 0
+
+
+def test_command_leaves_the_annotation_to_the_report(library, language, tmp_path):
+    """The layers of the report need more than its classes"""
+    library.report_class.highlight_params = {"layers": ["roots"]}
+    file = tmp_path / "text.txt"
+    file.write_text(TEXT, encoding="utf-8")
+    assert library().run(["report", "-s", "morph", "-o", str(tmp_path / "page"), str(file)]) == 0
+    assert (language.analyzer.calls, language.parser.calls) == (1, 1)
+
+
+def test_language_of_the_classes(library, tmp_path, capsys):
+    """A report and a command without a language take that of their classes"""
+    text = "Vino la Sra. García a las 5."
+    classes = {"basic": library.stats_classes["basic"]}
+    assert Report(text, stats_classes=classes).stats["basic"].n_sents == 1
+    file = tmp_path / "text.txt"
+    file.write_text(text, encoding="utf-8")
+    command = type("Line", (Command,), {"stats_classes": classes})()
+    assert command.run(["stats", "-f", "json", str(file)]) == 0
+    assert '"n_sents": 1,' in capsys.readouterr().out
 
 
 def test_report_annotates_for_its_highlighting(library, language):
