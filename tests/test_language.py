@@ -2,12 +2,20 @@ import copy
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from typing import ClassVar
 
 import pytest
 from anyseg import Segmenter
 
-from anyts.exceptions import SourceError, SourceTypeError
+from anyts.basic_stats import BasicStats
+from anyts.cli import Command
+from anyts.exceptions import ParameterError, SourceError, SourceTypeError
 from anyts.language import Language
+from anyts.morph_stats import MorphStats
+from anyts.readability_stats import ReadabilityStats
+from anyts.report import Report
+from anyts.syntax_stats import SyntaxStats
+from anyts.visualizers.highlight import Highlight, HighlightedText
 
 TEXT = "The cat's asleep. It snores."
 
@@ -156,3 +164,129 @@ def test_loaded_once_in_threads():
         first, *others = pool.map(first_use, range(8))
     assert all(other is first for other in others)
     assert len(loads) == 1
+
+
+@pytest.mark.parametrize(
+    ("annotations", "calls"),
+    [((), (0, 0)), (("upos",), (1, 0)), (("feats", "misc"), (1, 0)), (("upos", "deprel"), (1, 1))],
+)
+@pytest.mark.parametrize("raw", [False, True])
+def test_annotations_read(language, annotations, calls, raw):
+    source = language.get_document(TEXT) if raw else TEXT
+    document = language.get_document(source, annotations=annotations)
+    assert (language.analyzer.calls, language.parser.calls) == calls
+    assert any(document.column("deprel")) == bool(calls[1])
+    if raw:
+        assert not any(source.column("upos"))
+
+
+@pytest.fixture
+def library(language):
+    """The classes of a library whose attribute language is the fixture"""
+
+    class Basic(BasicStats):
+        def count_syllables(self, word):
+            return sum(char in "aeiou" for char in word.lower())
+
+    class Readability(ReadabilityStats):
+        basic_stats_class = Basic
+
+    class Text(HighlightedText):
+        layers_desc: ClassVar[dict[str, str]] = {
+            "roots": "root",
+            "tagged": "tagged",
+            "long": "long",
+        }
+        default_layers = ("long",)
+        layer_annotations: ClassVar[dict[str, tuple[str, ...]]] = {
+            "roots": ("deprel",),
+            "tagged": ("upos",),
+        }
+
+        def find(self, layer, words, sents, document):
+            if layer == "roots":
+                return [
+                    Highlight(token.start, token.end, layer)
+                    for token in document.tokens
+                    if token.words[0].deprel == "root"
+                ]
+            return [
+                Highlight(word.start, word.end, layer)
+                for word in words
+                if layer == "tagged" or len(word.text) >= self.complex_syl_factor
+            ]
+
+    classes = {"basic": Basic, "readability": Readability}
+    classes |= {
+        name: type(cls.__name__, (cls,), {})
+        for name, cls in (("morph", MorphStats), ("syntax", SyntaxStats))
+    }
+    for cls in (Text, *classes.values()):
+        cls.language = language
+    page = type("Page", (Report,), {"stats_classes": classes, "language": language})
+    page.highlight_class, page.highlight_params = Text, {"complex_syl_factor": 6}
+    return type("Library", (Command,), {"stats_classes": classes, "report_class": page})
+
+
+@pytest.mark.parametrize("raw", [False, True])
+def test_classes_of_a_library(library, language, raw):
+    """A class annotates a string and a Document alike, as far as it reads them"""
+    source = language.get_document(TEXT) if raw else TEXT
+    classes = library.stats_classes
+    assert classes["basic"](source).n_words == classes["readability"](source).bs.n_words == 5
+    assert language.analyzer.calls == 0
+    assert classes["morph"](source).get_stats("pos") == {"pos": {"X": 6}}
+    assert (language.analyzer.calls, language.parser.calls) == (1, 0)
+    assert classes["syntax"](source).get_stats()
+    assert language.parser.calls == 1
+
+
+@pytest.mark.parametrize(
+    ("layers", "counts", "calls"),
+    [
+        (None, {"long": 2}, (0, 0)),
+        ("tagged", {"tagged": 5}, (1, 0)),
+        ({"roots", "long"}, {"roots": 2, "long": 2}, (1, 1)),
+        ("all", {"roots": 2, "tagged": 5, "long": 2}, (1, 1)),
+    ],
+)
+def test_layers_of_a_library(library, language, layers, counts, calls):
+    text = library.report_class.highlight_class(TEXT, layers=layers, complex_syl_factor=6)
+    assert text.counts == counts
+    assert (language.analyzer.calls, language.parser.calls) == calls
+
+
+def test_an_unknown_layer_annotates_nothing(library, language):
+    with pytest.raises(ParameterError, match="Unknown layer"):
+        library.report_class.highlight_class(TEXT, layers=["roots", "rhymes"])
+    assert language.analyzer.calls == 0
+
+
+@pytest.mark.parametrize(
+    ("names", "calls"),
+    [("basic", (0, 0)), ("basic,morph", (1, 0)), ("morph,syntax", (1, 1)), ("syntax", (1, 1))],
+)
+def test_command_annotates_once(library, language, tmp_path, names, calls):
+    file = tmp_path / "text.txt"
+    file.write_text(TEXT, encoding="utf-8")
+    for command in ("stats", "report"):
+        output = tmp_path / command
+        assert library().run([command, "-s", names, "-o", str(output), str(file)]) == 0
+        assert output.stat().st_size
+        assert (language.analyzer.calls, language.parser.calls) == calls
+        language.analyzer.calls = language.parser.calls = 0
+
+
+def test_report_annotates_for_its_highlighting(library, language):
+    class Tagged(library.report_class):
+        highlight_params: ClassVar[dict[str, object]] = {"layers": ["tagged"]}
+
+    classes = {"basic": library.stats_classes["basic"]}
+    assert Tagged(TEXT, stats_classes=classes).to_html().count("anyts-hl-tagged") > 5
+    assert (language.analyzer.calls, language.parser.calls) == (1, 0)
+
+    class Plain(Tagged):
+        sections = ("statistics",)
+
+    Plain(TEXT, stats_classes=classes)
+    assert language.analyzer.calls == 1

@@ -1,7 +1,7 @@
 # Text highlighting
 
 ``` {.python .signature}
-HighlightedText(source, *, layers=None)
+HighlightedText(source, *, layers=None, long_sent_word_factor=None, complex_syl_factor=None, stopwords=None, cliches=None, alliteration_threshold=None)
 ```
 
 <!-- --8<-- [start:HighlightedText] -->
@@ -9,9 +9,9 @@ Highlighting of a text by layers, in the manner of the style checkers: every lay
 
 Raises:
 
-- `SourceTypeError` - a source that is neither a string nor a `Document`, a `parse` that returns no `Document`;
+- `SourceTypeError` - a source that is neither a string nor a `Document`, a `parse` that returns no `Document`, stopwords or cliches that are not a list or a set of strings;
 - `SourceError` - a source without words;
-- `ParameterError` - layers that are not a name or a list of names, a layer that is unknown or one that needs an annotation the source lacks.
+- `ParameterError` - layers that are not a name or a list of names, a layer that is unknown or one that needs an annotation the source lacks, a number of words or syllables that is not an integer of at least one, a threshold outside the interval (0, 1].
 <!-- --8<-- [end:HighlightedText] -->
 
 A layer of the long sentences in a subclass.
@@ -53,6 +53,11 @@ A layer of the long sentences in a subclass.
 | :-------- | :--- | :------ | :---------- |
 | `source` | `str` / `Document` | - | Data source |
 | `layers` | `list[str]` / `str` | `None` | Layers of the highlighting; if not given, the default layers the source allows; `"all"` - every layer allowed |
+| `long_sent_word_factor` | `int` | `None` | Minimum number of words of a long sentence |
+| `complex_syl_factor` | `int` | `None` | Minimum number of syllables of a complex word |
+| `stopwords` | `list[str]` / `set[str]` | `None` | Words of water |
+| `cliches` | `list[str]` / `set[str]` | `None` | Cliches |
+| `alliteration_threshold` | `float` | `None` | Probability below which a repetition of a consonant is alliteration |
 <!-- --8<-- [end:HighlightedText-parameters] -->
 
 ## Attributes
@@ -62,6 +67,7 @@ A layer of the long sentences in a subclass.
 | :-------- | :--- | :---------- |
 | `text` | `str` | Text of the data source |
 | `layers` | `tuple[str]` | Layers turned on, in the order of drawing |
+| `annotations` | `frozenset[str]` | Columns of the document the layers asked for need |
 | `highlights` | `tuple[Highlight]` | Highlighted fragments, sorted by their start and then by descending end |
 | `counts` | `dict[str, int]` | Number of fragments of every layer |
 <!-- --8<-- [end:HighlightedText-attributes] -->
@@ -360,12 +366,13 @@ The core has no layers of its own: a language library subclasses `HighlightedTex
 | `layer_styles` | class attribute | The CSS declarations of every layer, `dict[str, str]`; the text of a layer with a background keeps a dark colour on it |
 | `css_prefix` | class attribute | The prefix of the CSS classes, `str` |
 | `find(layer, words, sents, document)` | method | The fragments of a layer: a list of `Highlight` from the words and the sentences of the text and its document; the layers share the tree of the document (`get_tree`), whose words it keeps none of |
-| `parse(source)` | method | Document of the source, `to_document` by default; a library sets it to segment and annotate a string in its language |
+| `language` | class attribute | [Input of the language](https://sergeyshk.github.io/anyTS/language/) that segments and annotates a source; none by default |
+| `parse(source)` | method | Document of the source: that of `language` with the columns of `annotations`, set before it, or `to_document` without a language |
 | `doc_words(document)` | method | The words of the document; by default `get_doc_words` |
 | `annotation_names` | class attribute | Names of the columns in the message of a layer a source does not allow, `dict[str, str]`; English by default |
 | `messages` | class attribute | Messages of the errors by key; `MESSAGES` by default |
 
-The words and the sentences are those of the document of `parse` (`doc_words`, `iter_doc_sents`), so a blank line always ends a sentence; a sentence holds the words that start in it. `find` runs in `__init__`: a subclass stores its own parameters, checked by `check_params`, before calling the `__init__` of the base, and may find its layers with the finders of the layers. A fragment of another layer, an empty one or one outside the text raises `ParameterError`, and so does, when the class is defined, a layer that needs a column a document has not; a `find` that does not return `Highlight` objects and a `parse` that returns no `Document`, `SourceTypeError`.
+The words and the sentences are those of the document of `parse` (`doc_words`, `iter_doc_sents`), so a blank line always ends a sentence; a sentence holds the words that start in it. `find` runs in `__init__`: the parameters of the common layers are its attributes by then, those not given `None`; a subclass passes its defaults to the `__init__` of the base, stores its own parameters before calling it, and may find its layers with the finders of the layers. A fragment of another layer, an empty one or one outside the text raises `ParameterError`, and so does, when the class is defined, a layer that needs a column a document has not; a `find` that does not return `Highlight` objects and a `parse` that returns no `Document`, `SourceTypeError`.
 <!-- --8<-- [end:HighlightedText-hooks] -->
 
 In the core the layers are empty and `css_prefix` is `anyts`.

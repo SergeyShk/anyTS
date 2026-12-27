@@ -210,7 +210,7 @@ A language library subclasses `LexicalStats`:
 | Hook | Kind | Description |
 | :--- | :--- | :---------- |
 | `analyze(source)` | method | The words of a source as `LexicalWord`: the word, its lemma and whether it is a content word, a proper noun and an abbreviation (`proper` and `abbreviation`, `False` by default). By default the words of Universal Dependencies of the document of `parse` with a letter or a digit, numbers (`is_number` of `anyts.utils`) left out, the lemma of the column `lemma` or the word itself, the content words by the parts of speech of `CONTENT_UD_POS` (`ADJ`, `ADV`, `NOUN`, `PROPN`, `VERB`), the proper nouns by `PROPN` and the abbreviations by `Abbr=Yes` of the column `feats`; a library with its own lemmas or content words overrides it |
-| `parse(source)` | method | Document of the source, from `Stats`; a library sets it to annotate a string in its language |
+| `parse(source)` | method | Document of the source, from `Stats`: `language` annotates a string |
 | `freq_dict_class` | class attribute | Class of the frequency dictionary, made without arguments when none is given; a dictionary of another class is refused, and without the class a dictionary must be given |
 | `dictionary_keys()` | method | Keys of the words in the dictionary; the lemmas by default, or for instance a proper noun by its form |
 | `rank(lemma)` | method | Rank of a lemma in the list of the most frequent lemmas, `None` out of it; no list by default |

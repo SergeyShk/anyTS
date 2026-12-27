@@ -722,6 +722,22 @@ CLI_TEXTS: Mapping[str, str] = MappingProxyType(
         ),
     }
 )
+# Headings of the classes of statistics in the report by the name of the class
+STATS_TITLES: Mapping[str, str] = MappingProxyType(
+    {
+        "basic": "Basic statistics",
+        "readability": "Readability metrics",
+        "unadapted_readability": "Formulas of other languages",
+        "diversity": "Lexical diversity metrics",
+        "morph": "Morphological statistics",
+        "lexical": "Lexical sophistication statistics",
+        "style": "Style metrics",
+        "phon": "Phonostatistics",
+        "cohesion": "Cohesion statistics",
+        "syntax": "Syntactic statistics",
+        "verse": "Verse statistics",
+    }
+)
 # Headings and labels of the HTML report of a text by key; a language library passes its own
 # over these
 REPORT_TEXTS: Mapping[str, str] = MappingProxyType(

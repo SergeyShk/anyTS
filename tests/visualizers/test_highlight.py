@@ -236,8 +236,6 @@ def test_layer_requirements_listed():
 
     with pytest.raises(ParameterError, match=r"the annotations: dependency parse$"):
         Tree(text, layers="subjects")
-    with pytest.raises(ParameterError, match=r"^The layer long_sents is not available$"):
-        Marks._select_layers(["long_sents"], [])
 
 
 def test_highlights_sorted():
@@ -429,6 +427,22 @@ def test_check_params():
     ]:
         with pytest.raises(ParameterError, match=message):
             check_params(*args)
+
+
+def test_parameters_of_the_common_layers():
+    ht = Marks(text)
+    assert ht.long_sent_word_factor is ht.complex_syl_factor is ht.alliteration_threshold is None
+    assert ht.stopwords is ht.cliches is None
+    params = {"long_sent_word_factor": 30, "complex_syl_factor": 4, "alliteration_threshold": 0.01}
+    ht = Marks(text, stopwords={"the", "a"}, cliches=["in fact"], **params)
+    assert (ht.stopwords, ht.cliches) == (("a", "the"), ("in fact",))
+    assert {name: getattr(ht, name) for name in params} == params
+    for name in params:
+        with pytest.raises(ParameterError):
+            Marks(text, **{name: 0})
+    for name in ("stopwords", "cliches"):
+        with pytest.raises(SourceTypeError, match=f"^The {name} must be a list of strings"):
+            Marks(text, **{name: "the"})
 
 
 def words_of(text):

@@ -133,12 +133,12 @@ The other methods - `to_dataframe` and `describe` - are those of the [statistics
 <summary>Language hooks of a subclass</summary>
 
 <!-- --8<-- [start:MorphStats-hooks] -->
-A language library subclasses `MorphStats`. By default the words and their features are the columns of the document of `parse`, which the library sets to annotate a string:
+A language library subclasses `MorphStats`. By default the words and their features are the columns of the document of `parse`:
 
 | Hook | Kind | Description |
 | :--- | :--- | :---------- |
 | `analyze(source)` | method | Words of a source as `MorphWord`: the word, its part of speech and its features of Universal Dependencies by name; by default the words of Universal Dependencies of the document of `parse` with a letter or a digit, with the columns `upos` and `feats`, one dictionary for the words of one set of features; a library that reads the features another way overrides it. The object checks and reads a mapping of features once for all the words that share it, so an override that gives the words of one form one mapping is faster |
-| `parse(source)` | method | Document of the source, from `Stats`; a library sets it to annotate a string in its language |
+| `parse(source)` | method | Document of the source, from `Stats`: `language` annotates a string |
 | `feature_names` | class attribute | Feature of Universal Dependencies by statistic, `MORPH_FEATURES` by default; a statistic is an identifier other than `pos`, `tags`, `words` and the names of the class, since it becomes an attribute of the object |
 | `stats_desc` | class attribute | `pos` and the statistics of `feature_names` with their names, in the order of `get_stats`; `MORPH_STATS_DESC` by default |
 | `values_desc` | class attribute | Descriptions of the values by statistic for `print_stats` and `value_desc`, `MORPH_VALUES_DESC` by default; a value without one is printed as it is |

@@ -598,10 +598,10 @@ def _read_basic_stats(
 
 
 def _basic_parse(stats: Any, source: str | Document) -> Document:
-    """Document of a source by parse of the basic_stats_class of a class of readability, which
-    reads only the class, or by that of Stats"""
+    """Document of a source by parse of the basic_stats_class of a class of readability without
+    a language, which reads only the class, or by that of Stats"""
     basic: type[BasicStats] | None = stats.basic_stats_class
-    if basic is None:
+    if basic is None or stats.language is not None:
         return Stats.parse(stats, source)
     return basic.__new__(basic).parse(source)
 

@@ -99,6 +99,7 @@ class MorphStats(Stats):
         {'pos': {'DET': 1, 'NOUN': 1, 'VERB': 1}, 'number': {'Plur': 1}}
     """
 
+    annotations: ClassVar[tuple[str, ...]] = ("upos", "feats")
     feature_names: ClassVar[Mapping[str, str]] = MORPH_FEATURES
     stats_desc: ClassVar[Mapping[str, str]] = MORPH_STATS_DESC
     values_desc: ClassVar[Mapping[str, Mapping[str, str]]] = MORPH_VALUES_DESC

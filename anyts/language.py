@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from copy import copy
 from functools import lru_cache
 from typing import TYPE_CHECKING, Generic, Protocol, TypeVar
@@ -19,6 +19,10 @@ class _Annotator(Protocol):
     """A morphological analyzer or a dependency parser of Language"""
 
     def annotate(self, document: Document, /) -> Document | None: ...
+
+
+# The columns of a document the parser fills
+_TREE_COLUMNS = frozenset(("head", "deprel", "deps"))
 
 
 AnalyzerT = TypeVar("AnalyzerT", bound=_Annotator)
@@ -204,15 +208,21 @@ class Language(Generic[AnalyzerT, ParserT]):
         check_word(text, "text", message=self.messages["text_type"])
         return ((span.start, span.end, span.text) for span in self.segmenter.sentenize(text))
 
-    def get_document(self, source: str | Document) -> Document:
+    def get_document(
+        self, source: str | Document, *, annotations: Collection[str] = ()
+    ) -> Document:
         """
         Getting the document of a data source
 
         Description:
-            A string is segmented, a Document is returned as it is
+            A string is segmented, a Document is returned as it is. With annotations, the
+            document has them: it is that of parse_document for a column of the tree (head,
+            deprel, deps) and that of annotate_document for the others
 
         Arguments:
             source (str|Document): Data source
+            annotations (list[str]): Columns of the document that are read, as those of
+                Stats.annotations
 
         Returns:
             Document: Document of anySeg
@@ -220,6 +230,10 @@ class Language(Generic[AnalyzerT, ParserT]):
         Raises:
             SourceTypeError: If the source is neither a string nor a Document
         """
+        if not _TREE_COLUMNS.isdisjoint(annotations):
+            return self.parse_document(source)
+        if annotations:
+            return self.annotate_document(source)
         if isinstance(source, str):
             return self.segmenter.segment(source)
         return to_document(source, messages=self.messages)

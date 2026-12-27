@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from numbers import Integral, Real
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
+from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, NoReturn
 
 from ..constants import ALLITERATION_MIN_WORD_LEN, ALLITERATION_THRESHOLD, MESSAGES
 from ..document import _is_shared, _parsed, _sharing_document, to_document
@@ -23,6 +23,7 @@ from ..utils import (
     check_integer,
     check_messages,
     check_number,
+    check_words,
     find_phrases,
     fold_form,
     has_words,
@@ -35,6 +36,7 @@ if TYPE_CHECKING:
 
     from ..cohesion_stats import Connector, ConnectorMatcher
     from ..document import TreeWord
+    from ..language import Language
 
 # Control characters HTML cannot hold, the tab and the line breaks (LINE_BREAK) aside
 _CONTROL = re.compile(r"[\x00-\x08\x0e-\x1f\x7f-\x84\x86-\x9f]")
@@ -158,10 +160,12 @@ class HighlightedText:
                 (deprel, upos, lemma...); a layer without them is always available
             layer_styles - the CSS declarations of the layers
             css_prefix - the prefix of the CSS classes
+            language - the input of the language, which gives parse the document
             annotation_names - the names of the columns in the message of an
                 unavailable layer
             messages - the messages of the errors by key
         and implements find, overriding parse and doc_words when needed. The
+        parameters of the common layers are checked and kept for find. The
         words and the sentences are those of the document of parse (doc_words,
         iter_doc_sents); the words of a sentence are those that start in it.
         Fragments of different layers may overlap. The result shows in Jupyter
@@ -172,10 +176,17 @@ class HighlightedText:
         layers (list[str]|str): Layers of the highlighting; the layers of
             default_layers the source allows if not set; "all" - every layer the
             source allows
+        long_sent_word_factor (int): Minimum number of words of a long sentence
+        complex_syl_factor (int): Minimum number of syllables of a complex word
+        stopwords (list[str]|set[str]): Words of water
+        cliches (list[str]|set[str]): Cliches
+        alliteration_threshold (float): Probability threshold of the alliteration
 
     Attributes:
         text (str): Text of the source
         layers (tuple[str]): Layers turned on, in the order of drawing
+        annotations (frozenset[str]): Columns of the document the layers asked for need, set
+            before parse
         highlights (tuple[Highlight]): Highlighted fragments by start, then by descending end
         counts (dict[str, int]): Number of fragments of every layer
 
@@ -189,7 +200,9 @@ class HighlightedText:
             Highlight
         SourceError: If the source has no words
         ParameterError: If a layer is unknown or not allowed by the source, the
-            layers are not a list of names, or find gives a fragment of another
+            layers are not a list of names, a number of words or syllables is not an
+            integer of at least one, the threshold does not lie in the interval (0, 1],
+            or find gives a fragment of another
             layer, an empty one or one outside the text; when a class is defined,
             if a layer needs a column that a document has not
     """
@@ -201,6 +214,7 @@ class HighlightedText:
     css_prefix: ClassVar[str] = "anyts"
     annotation_names: ClassVar[Mapping[str, str]] = MappingProxyType(_ANNOTATION_NAMES)
     messages: ClassVar[Mapping[str, str]] = MESSAGES
+    language: ClassVar[Language[Any, Any] | None] = None
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
@@ -219,21 +233,50 @@ class HighlightedText:
                     )
                 )
 
-    def __init__(self, source: str | Document, *, layers: Sequence[str] | str | None = None):
+    def __init__(
+        self,
+        source: str | Document,
+        *,
+        layers: Iterable[str] | str | None = None,
+        long_sent_word_factor: int | None = None,
+        complex_syl_factor: int | None = None,
+        stopwords: Collection[str] | None = None,
+        cliches: Collection[str] | None = None,
+        alliteration_threshold: float | None = None,
+    ):
+        messages = self.messages
+        if long_sent_word_factor is not None:
+            _check_factor(long_sent_word_factor, "long_sent_word_factor", messages)
+        if complex_syl_factor is not None:
+            _check_factor(complex_syl_factor, "complex_syl_factor", messages)
+        if alliteration_threshold is not None:
+            _check_threshold(alliteration_threshold, messages)
+        for value, name in ((stopwords, "stopwords"), (cliches, "cliches")):
+            if value is not None:
+                check_words(value, name, ordered=False, message=messages["words_param"])
+        # None only in a library without the layer, so that find reads them as numbers
+        self.long_sent_word_factor: Any = long_sent_word_factor
+        self.complex_syl_factor: Any = complex_syl_factor
+        self.alliteration_threshold: Any = alliteration_threshold
+        self.stopwords = None if stopwords is None else in_order(stopwords)
+        self.cliches = None if cliches is None else in_order(cliches)
+        asked = self._layer_names(layers)
+        self.annotations = self._layer_columns(asked)
         document = _parsed(self, source)
         self.text = document.text
         words = self.doc_words(document)
         sents = get_text_sents(iter_doc_sents(document), words)
         if not words:
             raise SourceError(self.messages["no_words"])
-        available = [
+        self.layers = tuple(
             layer
-            for layer in self.layers_desc
+            for layer in asked
             if all(
                 _has_column(document, column) for column in self.layer_annotations.get(layer, ())
             )
-        ]
-        self.layers = self._select_layers(layers, available)
+        )
+        if layers is not None and layers != "all" and self.layers != asked:
+            self._refuse(next(layer for layer in asked if layer not in self.layers))
         highlights = []
         # The layers of a document share its tree, that of a command or a report if it is theirs
         with nullcontext() if _is_shared(document) else _sharing_document(document, release=True):
@@ -271,8 +314,8 @@ class HighlightedText:
         Getting the document of a data source
 
         Description:
-            to_document by default, as Stats.parse; a language library
-            overrides it to segment and annotate a string in its language
+            The document of language with the columns of annotations; without a
+            language to_document, as Stats.parse
 
         Arguments:
             source (str|Document): Data source
@@ -283,6 +326,8 @@ class HighlightedText:
         Raises:
             SourceTypeError: If the source is neither a string nor a Document object
         """
+        if self.language is not None:
+            return self.language.get_document(source, annotations=self.annotations)
         return to_document(source, messages=self.messages)
 
     def doc_words(self, document: Document, /) -> list[Word]:
@@ -329,53 +374,56 @@ class HighlightedText:
         )
 
     @classmethod
-    def _select_layers(
-        cls, layers: Sequence[str] | str | None, available: Sequence[str]
-    ) -> tuple[str, ...]:
+    def _layer_names(cls, layers: Iterable[str] | str | None) -> tuple[str, ...]:
         """
-        Selecting the layers of the highlighting
+        Checking the layers asked for
 
         Arguments:
-            layers (list[str]|str): Layers asked for; the layers of default_layers
-                among the available ones if not set, "all" - every available layer
-            available (list[str]): Layers the data source allows
+            layers (list[str]|str): Layers asked for; the layers of default_layers if not
+                set, "all" - every layer
 
         Returns:
             tuple[str]: Layers in the order of drawing
 
         Raises:
-            ParameterError: If a layer is unknown or not allowed by the source, or
-                the layers are not a list of names
+            ParameterError: If a layer is unknown or the layers are not a list of names
         """
-        messages = cls.messages
         if layers is None:
-            return tuple(layer for layer in cls.default_layers if layer in available)
-        if isinstance(layers, str):
-            if layers == "all":
-                return tuple(available)
-            layers = [layers]
+            return tuple(cls.default_layers)
+        if layers == "all":
+            return tuple(cls.layers_desc)
         try:
-            layers = list(layers)
+            names = [layers] if isinstance(layers, str) else list(layers)
         except TypeError as e:
-            raise ParameterError(messages["layers_type"]) from e
-        for layer in layers:
+            raise ParameterError(cls.messages["layers_type"]) from e
+        for layer in names:
             if not isinstance(layer, str) or layer not in cls.layers_desc:
                 raise ParameterError(
-                    messages["unknown_layer"].format(layer=layer, available=tuple(cls.layers_desc))
-                )
-            if layer not in available:
-                needs = list(
-                    dict.fromkeys(
-                        cls.annotation_names.get(annotation, annotation)
-                        for annotation in cls.layer_annotations.get(layer, ())
+                    cls.messages["unknown_layer"].format(
+                        layer=layer, available=tuple(cls.layers_desc)
                     )
                 )
-                if not needs:
-                    raise ParameterError(messages["layer_unavailable"].format(layer=layer))
-                raise ParameterError(
-                    messages["layer_annotations"].format(layer=layer, annotations=", ".join(needs))
-                )
-        return tuple(layer for layer in cls.layers_desc if layer in layers)
+        return tuple(layer for layer in cls.layers_desc if layer in names)
+
+    @classmethod
+    def _layer_columns(cls, layers: Iterable[str]) -> frozenset[str]:
+        """The columns of the document the layers need (layer_annotations)"""
+        return frozenset(
+            column for layer in layers for column in cls.layer_annotations.get(layer, ())
+        )
+
+    @classmethod
+    def _refuse(cls, layer: str) -> NoReturn:
+        """Raising the error of a layer the document does not allow"""
+        needs = dict.fromkeys(
+            cls.annotation_names.get(annotation, annotation)
+            for annotation in cls.layer_annotations.get(layer, ())
+        )
+        if not needs:
+            raise ParameterError(cls.messages["layer_unavailable"].format(layer=layer))
+        raise ParameterError(
+            cls.messages["layer_annotations"].format(layer=layer, annotations=", ".join(needs))
+        )
 
     @classmethod
     def css(cls) -> str:

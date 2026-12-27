@@ -132,6 +132,7 @@ class LexicalStats(Stats):
             no words
     """
 
+    annotations: ClassVar[tuple[str, ...]] = ("upos", "lemma")
     freq_dict_class: ClassVar[type[Any] | None] = None
     stats_desc: ClassVar[Mapping[str, str]] = LEXICAL_STATS_DESC
 

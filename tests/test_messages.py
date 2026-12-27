@@ -612,7 +612,7 @@ CASES = [
         ParameterError,
         lambda: type("Columns", (Layers,), {"layer_annotations": {"parsed": ("DEP",)}}),
     ),
-    ("layer_unavailable", ParameterError, lambda: Layers._select_layers(["bare"], [])),
+    ("layer_unavailable", ParameterError, lambda: Layers._refuse("bare")),
     (
         "long_sent_word_factor",
         ParameterError,

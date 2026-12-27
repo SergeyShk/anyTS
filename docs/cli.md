@@ -31,7 +31,7 @@ Its command `report` writes the [HTML report](https://sergeyshk.github.io/anyTS/
 Raises `ParameterError` when a subclass is defined with texts that `check_messages` rejects against `CLI_TEXTS`, or with `default_stats` that names a class not in `stats_classes`.
 <!-- --8<-- [end:Command] -->
 
-A library defines its command, with the parse of its classes and the help in its language, and makes `run` the entry point of a script of its package. Here the classes are those of the core, and the parse is `to_document`:
+A library defines its command with its classes and the help in its language, and makes `run` the entry point of a script of its package:
 
 ``` python
 import sys
@@ -39,7 +39,6 @@ import sys
 from anyts.basic_stats import BasicStats
 from anyts.cli import Command
 from anyts.constants import CLI_TEXTS
-from anyts.document import to_document
 
 
 class Vowels(BasicStats):
@@ -51,9 +50,6 @@ class VowelsCommand(Command):
     prog = "vowels"
     stats_classes = {"basic": Vowels}
     texts = {**CLI_TEXTS, "description": "Statistics of English texts"}
-
-    def parse(self, text):
-        return to_document(text)
 
 
 def main():
@@ -85,7 +81,7 @@ A command of a library subclasses `Command`:
 | `version` | class attribute | Version of the library, which `-V`, `--version` prints with those of the core and anySeg; `None` - no such option, by default |
 | `suppliers` | class attribute | Packages whose versions `-V` prints after anySeg, as their distributions by name (`{"ruMorph": "rumorph"}`); none by default |
 | `texts` | class attribute | Texts of the help, of its headings and usage, and of the errors by key, `CLI_TEXTS` by default: complete, as the messages of a class of statistics. The other errors of `argparse`, as an invalid choice, come from its translation by `gettext` |
-| `parse(text)` | method | Document of a text, once for all the classes; `to_document` by default, overridden with the parse of the classes of the library. It may read `args` and `names`, as to parse with a model only for the classes that need it, and raises `SourceError` for a text it cannot parse, so that the other texts are counted |
+| `parse(text)` | method | Document of a text, once for all the classes; that of the `language` of `report_class` with the columns the classes read, or `to_document` without a language. An override may read `args` and `names`, and raises `SourceError` for a text it cannot parse, so that the other texts are counted |
 | `compute(stats_class, document)` | method | Statistics of a class of a document or of its part; `compute` of `report_class` by default, so that a library overrides that of its report and the commands count alike |
 | `report_class` | class attribute | Report of the command `report`, made of the document of `parse` and the classes of `-s`; `Report` by default |
 | `arguments(parser, command)` | method | Adds the options of the library to the parser of the command `stats` or `report`; none by default |
