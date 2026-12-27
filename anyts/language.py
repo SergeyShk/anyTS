@@ -230,8 +230,9 @@ class Language(Generic[AnalyzerT, ParserT]):
 
         Description:
             The document of get_document with the lemmas, the parts of speech and the features
-            of the analyzer. A Document with parts of speech and lemmas is returned as it
-            is, one without either is annotated as a copy, whatever it has of them
+            of the analyzer. A Document with both parts of speech and lemmas is returned
+            as it is; one with only one of them or none is annotated as a copy, where the
+            analyzer replaces the one it has
 
         Arguments:
             source (str|Document): Data source

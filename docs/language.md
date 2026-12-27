@@ -49,7 +49,7 @@ The parameters `segmenter` and `messages` are attributes of the object, and its 
 | `iter_text_words(text)` | Words of a string as triples: the tokens without punctuation marks and symbols (`is_punctuation`), as `word_form` gives them |
 | `iter_text_sents(text)` | Sentences of a string as triples |
 | `get_document(source)` | Document of a data source: a string is segmented, a `Document` is returned as it is |
-| `annotate_document(source)` | The document with its morphology: a `Document` with parts of speech and lemmas is returned as it is, one without either is annotated as a copy, whatever it has of them |
+| `annotate_document(source)` | The document with its morphology: a `Document` with both parts of speech and lemmas is returned as it is; one with only one of them or none is annotated as a copy, where the analyzer replaces the one it has |
 | `parse_document(source)` | The document with its morphology and its tree: a `Document` with a dependency parse is returned as it is, one without it is annotated and parsed as a copy, whatever its lemmas and parts of speech |
 | `get_tree(document)` | [Dependency tree](https://sergeyshk.github.io/anyTS/document/#get_tree) of a parsed document |
 
