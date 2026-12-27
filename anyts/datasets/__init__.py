@@ -168,7 +168,8 @@ class ArchiveDataset(Dataset):
     @property
     def dirpath(self) -> Path:
         """
-        Directory of the extracted files
+        Directory the files are read from: that of the extracted archive; a library may override
+        it for the files an earlier version of the library left elsewhere
         """
         return self.data_dir / _stem(self.archive)
 

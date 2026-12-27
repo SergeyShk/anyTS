@@ -117,6 +117,7 @@ class FreqDict(ArchiveDataset):
             DatasetNotFoundError: If the archive lacks the file of the dictionary
         """
         super().download(force=force)
+        self._path = None
         for load in (_load_entries, _load_min_ipm, _load_word_ipm):
             load.cache_clear()
 
@@ -319,5 +320,5 @@ def _load_word_ipm(cls: type[FreqDict], filepath: Path) -> Mapping[str, float]:
     ipm: dict[str, float] = {}
     for lemma, pos, value, *_ in _rows(filepath):
         key = cls.word_key(cls.fold(lemma), pos)
-        ipm[key] = ipm.get(key, 0.0) + float(value)
+        ipm[key] = round(ipm[key] + float(value), 2) if key in ipm else float(value)
     return MappingProxyType(ipm)

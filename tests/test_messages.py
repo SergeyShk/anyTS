@@ -1271,6 +1271,32 @@ def test_every_message_is_raised():
 
 
 @pytest.mark.parametrize(
+    "call",
+    [
+        lambda: Dictionary(data_dir=5),
+        lambda: hooked(Dictionary, archive="own")(data_dir=scratch()).download(),
+        lambda: Dictionary(data_dir=".").lookup(5),
+        lambda: list(Dictionary(data_dir=".").get_records(min_ipm="1")),
+        lambda: list(Dictionary(data_dir=".").get_records(limit=-1)),
+        *(
+            lambda wrong=wrong: list(Works(data_dir=".").get_records(**wrong))
+            for wrong in (
+                {"author": 5},
+                {"title": 5},
+                {"country": 5},
+                {"year_from": "1884"},
+                {"min_len": 0},
+                {"limit": -1},
+            )
+        ),
+    ],
+)
+def test_datasets_raise_the_messages_of_a_library(call):
+    with pytest.raises((ParameterError, SourceTypeError), match=r"^Own: "):
+        call()
+
+
+@pytest.mark.parametrize(
     ("messages", "match"),
     [
         (["no_words"], "must be a mapping"),

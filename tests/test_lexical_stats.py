@@ -163,6 +163,11 @@ def test_words_out_of_the_bands():
             for band in bands
         }
     assert stats.p_top1000 == stats.band_coverage(bands=[1000])[1000]
+    # A line of initials has no word of the bands
+    initials = Bands("J. B.", freq_dict=Dictionary())
+    assert isnan(initials.p_top1000)
+    assert isnan(initials.p_beyond_top10000)
+    assert isnan(initials.band_coverage(bands=[1000], unique=True)[1000])
 
 
 def test_source_of_a_document():
