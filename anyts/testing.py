@@ -165,7 +165,7 @@ class Pages:
         if not blocks:
             errors.append(f"{self.docs}: no signature block in the pages")
         for page, name, written in blocks:
-            where = page.relative_to(self.docs)
+            where = page.relative_to(self.docs).as_posix()
             target = self.target(page, name)
             if target is None:
                 errors.append(f"{where}: no {name} in {self.package.__name__}")
@@ -191,7 +191,7 @@ class Pages:
             list[str]: Differences, none if the translation is up to date
         """
         if not translation.is_file():
-            return [f"No page {translation.relative_to(self.docs)}"]
+            return [f"No page {translation.relative_to(self.docs).as_posix()}"]
         source, translated = self.text(page), translation.read_text(encoding="utf-8")
         errors = [
             f"{what} on one of the pages only: {sorted(differ)}"
@@ -311,7 +311,7 @@ def _run(code: str, namespace: dict[str, Any]) -> list[tuple[str, Any]]:
             continue
         outputs.append(("print", printed.getvalue()))
         # An object without a readable form, such as a function a decorator returns, shows nothing
-        if value is not None and not re.search(r" at 0x[0-9a-f]+>$", repr(value)):
+        if value is not None and not re.search(r" at 0x[0-9A-Fa-f]+>$", repr(value)):
             outputs.append(("value", value))
     return outputs
 
