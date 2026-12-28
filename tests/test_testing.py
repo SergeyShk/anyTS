@@ -2,6 +2,7 @@ import hashlib
 import sys
 import textwrap
 from pathlib import Path
+from pprint import pformat
 
 import pandas as pd
 import pytest
@@ -239,9 +240,12 @@ README = """# Sample
 ```
 
 ``` python
+>>> values = [1, 2]
 >>> values
 [1,
  2]
+>>> list(range(20))
+[0, 1, ..., 19]
 ```
 
 ```python
@@ -259,6 +263,14 @@ def test_doctest_errors(tmp_path):
     assert len(errors) == 2
     assert 'README.md", line 6' in errors[0]
     assert "Expected:\n    [1,\n     3]" in errors[1]
+    # A block has only the names it defines itself
+    write(path, README.replace("``` python\n>>> values = [1, 2]\n", "``` python\n"))
+    assert ["NameError" in error for error in doctest_errors(path)] == [True]
+
+
+def test_doctest_of_a_missing_dataset(tmp_path):
+    path = write(tmp_path / "README.md", README)
+    assert ["no dataset" in error for error in doctest_errors(path, need_datasets=True)] == [True]
 
 
 EXAMPLES = """# Sample
@@ -340,36 +352,59 @@ def test_example_errors():
     # The tabs of a page in another language
     spanish = EXAMPLES.replace('"Code"', '"Código"').replace('"Result"', '"Resultado"')
     assert example_errors(spanish, tabs=("Código", "Resultado")) == []
-    assert [error.partition(":")[0] for error in example_errors(spanish)] == [
-        "line 9",
-        "line 9",
-        "line 47",
+    assert example_errors(spanish) == [
+        f"line {line}: a block in a tab that is neither Code nor Result"
+        for line in (9, 19, 41, 47, 55)
     ]
 
 
-WIDE = """=== "Code"
+TABS = """=== "Code"
 
     ``` python
-    import pandas as pd
-
-    pd.DataFrame([[0.5] * 20], columns=["column"] * 20)
+{code}
     ```
 
 === "Result"
 
     ```
-{}
+{result}
     ```
 """
 
 
+def tabs(code, result):
+    return TABS.format(code=textwrap.indent(code, "    "), result=textwrap.indent(result, "    "))
+
+
+LONG = "The cat sleeps in the house. " * 5
+# pprint sorts a set that does not fit on a line
+RECORD = {"text": LONG, "id": 1, "forms": {letter * 12 for letter in "abcdefghij"}}
+
+
+@pytest.mark.parametrize(
+    ("value", "result"),
+    [
+        (LONG, repr(LONG)),
+        (LONG, pformat(LONG)),
+        (RECORD, pformat(RECORD, sort_dicts=False)),
+        (RECORD, pformat(RECORD, width=60, sort_dicts=False)),
+    ],
+    ids=["repr", "pprint", "order", "width"],
+)
+def test_forms_of_a_value(value, result):
+    """A page shows a value as repr does, or as pprint of any width without sorting the keys"""
+    assert example_errors(tabs(repr(value), result)) == []
+    assert example_errors(tabs(repr(value), result.replace("house", "yard", 1))) != []
+
+
 def test_wide_table_of_a_page():
-    """A page shows the whole of a table that repr cuts to the width of the terminal"""
+    """A page shows a table as repr does, cut to the width of the terminal, or whole"""
+    code = "import pandas as pd\n\npd.DataFrame([[0.5] * 20], columns=['column'] * 20)"
     table = pd.DataFrame([[0.5] * 20], columns=["column"] * 20)
     assert "..." in repr(table)
-    whole = textwrap.indent(table.to_string(), "    ")
-    assert example_errors(WIDE.format(whole)) == []
-    assert example_errors(WIDE.format(whole.replace("0.5", "0.6"))) != []
+    assert example_errors(tabs(code, repr(table))) == []
+    assert example_errors(tabs(code, table.to_string())) == []
+    assert example_errors(tabs(code, table.to_string().replace("0.5", "0.6"))) != []
 
 
 @pytest.mark.parametrize(
@@ -380,11 +415,18 @@ def test_wide_table_of_a_page():
         ('"a": 2}\n', '"a": 1 / 0}\n', "line 3: ZeroDivisionError: division by zero"),
         ("``` python\n    from", "``` text\n    from", "line 55: a Result without a Python Code"),
         (EXAMPLES, RESULT_FIRST, "line 3: a Result without a Python Code block"),
+        ('int("x")', 'int("x"', "line 9: [('error', \"SyntaxError: '(' was never closed"),
+        (
+            '=== "Result"\n\n    ```\n    any',
+            '=== "Output"\n\n    ```\n    any',
+            "line 55: a block in a",
+        ),
+        ("a string\n    ```\n", "a string\n", "line 55: a block without an end"),
     ],
 )
 def test_example_errors_of_a_page(old, new, error):
     assert old in EXAMPLES
-    assert example_errors(EXAMPLES.replace(old, new))[0].startswith(error)
+    assert any(found.startswith(error) for found in example_errors(EXAMPLES.replace(old, new)))
 
 
 def test_public_callables(package):

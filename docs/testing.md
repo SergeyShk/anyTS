@@ -32,7 +32,8 @@ from pathlib import Path
 import ents
 from anyts.testing import Pages
 
-PAGES = Pages(ents, Path("docs"), modules={"extractors": "ents.extractors"})
+DOCS = Path(__file__).parents[1] / "docs"
+PAGES = Pages(ents, DOCS, modules={"document": "ents.utils", "extractors": "ents.extractors"})
 
 
 def test_signatures():
@@ -46,11 +47,11 @@ def test_signatures():
 example_errors(text, *, tabs=('Code', 'Result'))
 ```
 
-Runs the Python blocks of a page one after another in one namespace, as a reader does, and gives those that fail and those of a tab with code whose output differs from the tab with the result after it. The output is what an interpreter prints, whatever the line breaks; a table of `pandas` may be shown whole, and a traceback cut to its last line.
+Runs the Python blocks of a page one after another in one namespace, as a reader does, and gives those that fail and those of a tab with code whose output differs from the tab with the result after it. The output is what an interpreter prints to the standard output, whatever the line breaks; a table of `pandas` may be shown whole, and a traceback cut to its last line. A block that has no end or stands in a tab of another name is an error too.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `text` | `str` | - | Text of the page, that of `Pages.text` for one with sections of anyTS |
+| `text` | `str` | - | Text of the page |
 | `tabs` | `tuple[str, str]` | `('Code', 'Result')` | Names of the tabs of the code and of its result |
 <!-- --8<-- [end:example_errors] -->
 
@@ -71,18 +72,35 @@ Runs the Python blocks of a page one after another in one namespace, as a reader
     []
     ```
 
+The blocks do all a reader would have them do: they write their files into the current directory and download the datasets, so the test of a library gives each page a directory of its own:
+
+``` {.python .fragment}
+import matplotlib
+import pytest
+from anyts.testing import example_errors
+
+matplotlib.use("Agg")
+
+
+@pytest.mark.parametrize("page", PAGES.pages, ids=str)
+def test_examples(page, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert example_errors(page.read_text(encoding="utf-8")) == []
+```
+
 ## Examples of a README { #doctest_errors }
 
 <!-- --8<-- [start:doctest_errors] -->
 ``` {.python .signature}
-doctest_errors(path)
+doctest_errors(path, *, need_datasets=False)
 ```
 
-Runs the examples after `>>>` in the Python blocks of a page, such as `README.md`, one block after another in one namespace, and gives the reports of `doctest` for those that print something else. A line that downloads a dataset is left out, a block that needs a dataset not downloaded is not checked, and long floats are compared to nine digits, since the last ones differ between versions of numpy.
+Runs the examples after `>>>` in the Python blocks of a page, such as `README.md`, each block in a namespace of its own, and gives the reports of `doctest` for those that print something else. A line that downloads a dataset is left out, and long floats are compared to nine digits, since the last ones differ between versions of numpy.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `path` | `Path` | - | Page with the examples |
+| `need_datasets` | `bool` | `False` | Whether a block that needs a dataset not downloaded is an error; by default it is not checked |
 <!-- --8<-- [end:doctest_errors] -->
 
 The same examples in docstrings are run by `pytest --doctest-modules`. The plugin of the module, named in the `conftest.py` of the root folder, skips one that needs a dataset not downloaded:

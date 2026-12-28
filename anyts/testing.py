@@ -226,17 +226,18 @@ class _FloatChecker(doctest.OutputChecker):
         return super().check_output(want, _LONG_FLOAT.sub(close, got), optionflags)
 
 
-def doctest_errors(path: Path) -> list[str]:
+def doctest_errors(path: Path, *, need_datasets: bool = False) -> list[str]:
     """
     Running the examples after >>> in the Python blocks of a page, such as README.md
 
     Description:
-        The blocks run one after another in one namespace. A line that downloads a dataset is
-        left out, and a block that needs a dataset not downloaded is not checked. Long floats
-        are compared to nine digits
+        Each block runs in a namespace of its own, as a reader copies it. A line that downloads
+        a dataset is left out. Long floats are compared to nine digits
 
     Arguments:
         path (Path): Page with the examples
+        need_datasets (bool): Whether a block that needs a dataset not downloaded is an error;
+            by default it is not checked
 
     Returns:
         list[str]: Reports of the blocks that print something else
@@ -246,23 +247,22 @@ def doctest_errors(path: Path) -> list[str]:
     runner = doctest.DocTestRunner(
         _FloatChecker(), optionflags=doctest.NORMALIZE_WHITESPACE | doctest.ELLIPSIS
     )
-    namespace: dict[str, Any] = {}
     errors = []
     for block in re.finditer(r"```\s?python\n(.*?)```", text, re.DOTALL):
         line = text.count("\n", 0, block.start(1))
-        test = parser.get_doctest(block[1], namespace, path.name, str(path), line)
+        test = parser.get_doctest(block[1], {}, path.name, str(path), line)
         test.examples = [item for item in test.examples if ".download(" not in item.source]
         report: list[str] = []
-        failed = runner.run(test, out=report.append, clear_globs=False).failed
-        namespace = test.globs
-        if failed and not any(DatasetNotFoundError.__name__ in part for part in report):
+        failed = runner.run(test, out=report.append).failed
+        missing = any(DatasetNotFoundError.__name__ in part for part in report)
+        if failed and (need_datasets or not missing):
             errors.append("".join(report))
     return errors
 
 
 def _blocks(text: str, tabs: tuple[str, str]) -> list[tuple[str, str, str, int]]:
-    """Fenced blocks of a page: the tab they are in (code, result or none), their language,
-    their text and their line"""
+    """Fenced blocks of a page: the tab they are in (code, result, other or none), their
+    language, their text and their line; a block without an end is open"""
     kinds = dict(zip(tabs, ("code", "result"), strict=True))
     found = []
     lines = text.split("\n")
@@ -271,14 +271,16 @@ def _blocks(text: str, tabs: tuple[str, str]) -> list[tuple[str, str, str, int]]
     while index < len(lines):
         line = lines[index]
         if match := _TAB.match(line):
-            tab = (kinds.get(match[2], "none"), len(match[1]))
+            tab = (kinds.get(match[2], "other"), len(match[1]))
         elif match := _FENCE.match(line):
             indent, info = match[1], match[2].strip()
             end = index + 1
-            while not re.match(rf"^{indent}```\s*$", lines[end]):
+            while end < len(lines) and not re.match(rf"^{indent}```\s*$", lines[end]):
                 end += 1
             body = "\n".join(row[len(indent) :] for row in lines[index + 1 : end])
             kind = tab[0] if tab and len(indent) > tab[1] else "none"
+            if end == len(lines):
+                kind = "open"
             found.append((kind, info, body, index + 1))
             index = end
         elif line.strip() and not line.startswith((" ", "\t")):
@@ -291,7 +293,11 @@ def _run(code: str, namespace: dict[str, Any]) -> list[tuple[str, Any]]:
     """Outputs of the statements of a block, one after another as in an interpreter: the
     printed text, the values of the expressions and the errors by their last line"""
     outputs: list[tuple[str, Any]] = []
-    for statement in ast.parse(code).body:
+    try:
+        statements = ast.parse(code).body
+    except SyntaxError as error:
+        return [("error", f"SyntaxError: {error}")]
+    for statement in statements:
         printed = io.StringIO()
         value = None
         try:
@@ -317,8 +323,9 @@ def _run(code: str, namespace: dict[str, Any]) -> list[tuple[str, Any]]:
 
 
 def _spaced(text: str) -> str:
-    """A text with each run of whitespace as one space"""
-    return re.sub(r"\s+", " ", text).strip()
+    """A text with each run of whitespace as one space, and the parts pprint breaks a long
+    string into as one string"""
+    return re.sub(r"(['\"]) \1", "", re.sub(r"\s+", " ", text).strip())
 
 
 def _matches(outputs: list[tuple[str, Any]], expected: str) -> bool:
@@ -326,9 +333,8 @@ def _matches(outputs: list[tuple[str, Any]], expected: str) -> bool:
     values"""
     wanted = _spaced(_TRACEBACK.sub("", expected))
     forms: tuple[Callable[[Any], str], ...] = (
-        repr,
         lambda value: pprint.pformat(value, sort_dicts=False),
-        # A wide table of pandas, which repr cuts to the width of the terminal
+        # A wide table of pandas whole: repr and pprint cut it to the width of the terminal
         lambda value: value.to_string() if hasattr(value, "to_string") else repr(value),
     )
     return any(
@@ -343,7 +349,8 @@ def example_errors(text: str, *, tabs: tuple[str, str] = ("Code", "Result")) -> 
     Running the Python blocks of a page and comparing their output with the results
 
     Description:
-        The blocks run one after another in one namespace, as a reader runs them. The line
+        The blocks run one after another in one namespace, as a reader runs them, with all
+        they do: the files go to the current directory, the datasets are downloaded. The line
         breaks of a result do not matter, and a traceback may be cut to its last line
 
     Arguments:
@@ -357,6 +364,12 @@ def example_errors(text: str, *, tabs: tuple[str, str] = ("Code", "Result")) -> 
     errors = []
     items = _blocks(text, tabs)
     for index, (kind, language, body, line) in enumerate(items):
+        if kind == "open":
+            errors.append(f"line {line}: a block without an end")
+            continue
+        if kind == "other":
+            errors.append(f"line {line}: a block in a tab that is neither {' nor '.join(tabs)}")
+            continue
         if kind == "result":
             if not index or items[index - 1][:2] != ("code", "python"):
                 errors.append(f"line {line}: a Result without a Python Code block")
