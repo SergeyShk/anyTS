@@ -10,6 +10,7 @@ import pytest
 
 from anyts.basic_stats import BasicStats
 from anyts.constants import (
+    LEVEL_NORM_BANDS,
     LIX_LEVELS,
     READABILITY_PRESETS,
     READABILITY_STATS_DESC,
@@ -32,8 +33,10 @@ from anyts.readability_stats import (
     calc_reading_time,
     calc_rix,
     calc_smog_index,
+    describe_level_norm,
     flesch_reading_ease_to_grade,
     grade_to_age,
+    level_norms,
     scale_level,
 )
 
@@ -681,6 +684,67 @@ def test_grade_to_age_levels():
     levels = ((1, 3, "early", "6-9"), (4, 6, "late", "9-12"))
     assert grade_to_age(3.4, levels=levels, above=("adult", "12+")) == "early (6-9)"
     assert grade_to_age(6.5, levels=levels, above=("adult", "12+")) == "adult (12+)"
+
+
+NORMS = {
+    "fiction": {
+        1: {"words_per_sent": (8.5, 15.0), "mtld": (55, 86)},
+        9: {"words_per_sent": (14.2, 26.2)},
+    },
+    "essays": {6: {"words_per_sent": (17.0, 24.0)}},
+}
+
+
+def test_level_norms():
+    assert level_norms(3, NORMS, "fiction") == NORMS["fiction"][1]
+    # The grade is rounded half up, as in grade_to_age; one below the first stage is in it
+    assert level_norms(5.4, NORMS, "fiction") == level_norms(-2, NORMS, "fiction")
+    assert level_norms(5.5, NORMS, "fiction") is None
+    assert level_norms(8.5, NORMS, "fiction") == NORMS["fiction"][9]
+    assert level_norms(13, NORMS, "fiction") is level_norms(20, NORMS, "fiction") is None
+    assert level_norms(6, NORMS, "essays") == {"words_per_sent": (17.0, 24.0)}
+    levels = ((1, 8, "early", "6-14"), (9, 9, "late", "15"))
+    assert level_norms(7, NORMS, "fiction", levels=levels) == NORMS["fiction"][1]
+    # The table of the library is not changed through the norms
+    level_norms(3, NORMS, "fiction").clear()
+    assert NORMS["fiction"][1]
+
+
+def test_describe_level_norm():
+    def read(value, grade=3, stat="words_per_sent", **params):
+        return describe_level_norm(stat, value, grade, NORMS, "fiction", **params)
+
+    below, within, above = LEVEL_NORM_BANDS
+    assert [read(value) for value in (8.4, 8.5, 15, 15.1, float("inf"))] == [
+        below,
+        within,
+        within,
+        above,
+        above,
+    ]
+    assert read(8.4, bands=("low", "usual", "high")) == "low"
+    assert read(10, 9) == below
+    assert read(10, 9, levels=((1, 10, "early", "6-16"),)) == within
+    # No stage, no norm of the feature in the stage, no value
+    assert read(10, 7) is read(60, 9, "mtld") is read(float("nan")) is None
+
+
+@pytest.mark.parametrize(
+    ("stat", "value", "grade", "genre", "error", "message"),
+    [
+        ("mean", 1, 3, "fiction", UnknownStatError, "Unknown statistic: mean. Available stat"),
+        ("mean", 1, 7, "fiction", UnknownStatError, r"\('words_per_sent', 'mtld'\)$"),
+        (["mtld"], 1, 3, "fiction", UnknownStatError, "Unknown statistic"),
+        ("mtld", "60", 3, "fiction", ParameterError, "The value must be a finite number, not str"),
+        ("mtld", True, 3, "fiction", ParameterError, "The value must be a finite number"),
+        ("mtld", 60, float("nan"), "fiction", ParameterError, "The grade must be a finite"),
+        ("mtld", 60, 3, "drama", ParameterError, "Unknown genre: drama. Available genres: fict"),
+        ("mtld", 60, 3, ["essays"], ParameterError, "Unknown genre"),
+    ],
+)
+def test_errors_of_the_norms(stat, value, grade, genre, error, message):
+    with pytest.raises(error, match=message):
+        describe_level_norm(stat, value, grade, NORMS, genre)
 
 
 def test_calc_reading_time():

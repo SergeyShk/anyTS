@@ -15,12 +15,11 @@ from .exceptions import ParameterError
 from .readability_stats import (
     _basic_parse,
     _check_class_attributes,
-    _check_counts,
     _read_basic_stats,
     _word_letters,
 )
 from .stats import Stats
-from .utils import _messages, check_bool, check_integer, safe_divide
+from .utils import _messages, check_bool, check_count_params, check_integer, safe_divide
 
 if TYPE_CHECKING:
     from anyseg import Document
@@ -250,7 +249,9 @@ def calc_forcast(
         >>> calc_forcast(100, 150)
         10.0
     """
-    _check_counts(messages, n_monosyllable_words=n_monosyllable_words, n_words=n_words)
+    check_count_params(
+        messages=messages, n_monosyllable_words=n_monosyllable_words, n_words=n_words
+    )
     if n_monosyllable_words > n_words:
         raise ParameterError(_messages(messages)["monosyllable_words"])
     return safe_divide(20 * n_words - 15 * n_monosyllable_words, n_words, default=nan)
@@ -296,7 +297,9 @@ def calc_linsear_write(
         >>> calc_linsear_write(80, 20, 5)
         14.0
     """
-    _check_counts(messages, n_easy_words=n_easy_words, n_hard_words=n_hard_words, n_sents=n_sents)
+    check_count_params(
+        messages=messages, n_easy_words=n_easy_words, n_hard_words=n_hard_words, n_sents=n_sents
+    )
     score = safe_divide(n_easy_words + 3 * n_hard_words, n_sents, default=nan)
     return score / 2 if score > 20 else (score - 2) / 2
 
@@ -328,7 +331,9 @@ def calc_powers_sumner_kearl(
         >>> round(calc_powers_sumner_kearl(130, 100, 10), 4)
         4.4901
     """
-    _check_counts(messages, n_syllables=n_syllables, n_words=n_words, n_sents=n_sents)
+    check_count_params(
+        messages=messages, n_syllables=n_syllables, n_words=n_words, n_sents=n_sents
+    )
     if not n_words or not n_sents:
         return nan
     return 0.0778 * n_words / n_sents + 4.55 * n_syllables / n_words - 2.2029
@@ -362,7 +367,9 @@ def calc_eflaw(
         >>> calc_eflaw(40, 100, 5)
         28.0
     """
-    _check_counts(messages, n_mini_words=n_mini_words, n_words=n_words, n_sents=n_sents)
+    check_count_params(
+        messages=messages, n_mini_words=n_mini_words, n_words=n_words, n_sents=n_sents
+    )
     return safe_divide(n_words + n_mini_words, n_sents, default=nan)
 
 
@@ -414,8 +421,8 @@ def calc_wiener_sachtextformel(
     check_integer(variant, "variant", message=messages["integer_param"])
     if variant not in _WIENER_COEFFICIENTS:
         raise ParameterError(messages["wiener_variant"].format(variant=variant))
-    _check_counts(
-        messages,
+    check_count_params(
+        messages=messages,
         n_complex=n_complex,
         n_long_words=n_long_words,
         n_monosyllable_words=n_monosyllable_words,
@@ -471,7 +478,9 @@ def calc_dickes_steiwer(
         >>> round(calc_dickes_steiwer(500, 100, 8, 60), 2)
         42.4
     """
-    _check_counts(messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents, n_types=n_types)
+    check_count_params(
+        messages=messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents, n_types=n_types
+    )
     if not n_words or not n_sents:
         return nan
     return (
@@ -511,7 +520,7 @@ def calc_gulpease(
         >>> calc_gulpease(500, 100, 8)
         63.0
     """
-    _check_counts(messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents)
+    check_count_params(messages=messages, n_letters=n_letters, n_words=n_words, n_sents=n_sents)
     return safe_divide(89 * n_words + 300 * n_sents - 10 * n_letters, n_words, default=nan)
 
 
@@ -542,7 +551,7 @@ def calc_fucks(
         >>> calc_fucks(150, 10)
         15.0
     """
-    _check_counts(messages, n_syllables=n_syllables, n_sents=n_sents)
+    check_count_params(messages=messages, n_syllables=n_syllables, n_sents=n_sents)
     return safe_divide(n_syllables, n_sents, default=nan)
 
 
@@ -573,7 +582,7 @@ def calc_strain_index(
         >>> calc_strain_index(150, 10)
         4.5
     """
-    _check_counts(messages, n_syllables=n_syllables, n_sents=n_sents)
+    check_count_params(messages=messages, n_syllables=n_syllables, n_sents=n_sents)
     return safe_divide(3 * n_syllables, 10 * n_sents, default=nan)
 
 
@@ -609,8 +618,11 @@ def calc_elf(
         >>> calc_elf(150, 100, 10)
         5.0
     """
-    _check_counts(
-        messages, n_syllables=n_syllables, n_syllabic_words=n_syllabic_words, n_sents=n_sents
+    check_count_params(
+        messages=messages,
+        n_syllables=n_syllables,
+        n_syllabic_words=n_syllabic_words,
+        n_sents=n_sents,
     )
     return safe_divide(n_syllables - n_syllabic_words, n_sents, default=nan)
 
@@ -642,5 +654,7 @@ def calc_wheeler_smith(
         >>> calc_wheeler_smith(40, 10)
         40.0
     """
-    _check_counts(messages, n_polysyllable_words=n_polysyllable_words, n_sents=n_sents)
+    check_count_params(
+        messages=messages, n_polysyllable_words=n_polysyllable_words, n_sents=n_sents
+    )
     return safe_divide(10 * n_polysyllable_words, n_sents, default=nan)

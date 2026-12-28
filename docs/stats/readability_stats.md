@@ -560,6 +560,64 @@ The default stages are those of the United States (`anyts.constants.GRADE_AGE_LE
 | `above` | `tuple[str, str]` | `POSTGRADUATE_LEVEL` | Stage and age above the last stage |
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 
+### Norms of a school stage { #level_norms }
+
+<!-- --8<-- [start:level_norms] -->
+``` {.python .signature}
+level_norms(grade, norms, genre, *, levels=((1, 5, 'elementary school, grades 1-5', '6-11 years'), (6, 8, 'middle school, grades 6-8', '11-14 years'), (9, 12, 'high school, grades 9-12', '14-18 years'), (13, 16, 'college', '18-22 years')), messages=None)
+```
+
+The norms of the features of a text for the school stage of a grade, found as by `grade_to_age`: a copy of the ranges of `norms` for the genre and the stage, `None` for a stage without norms. The norms are measured on texts for the readers of the stage, such as the quartiles of their features.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `grade` | `float` | - | Grade of the reader |
+| `norms` | `dict[str, dict[int, dict[str, tuple[float, float]]]]` | - | Genre - the first year of a stage of `levels` - the feature - its lower and upper norm |
+| `genre` | `str` | - | Genre of the norms |
+| `levels` | `list[tuple[int, int, str, str]]` | `GRADE_AGE_LEVELS` | Stages, as in `grade_to_age` |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+
+A grade that is not a finite number, a genre out of the norms and wrong stages raise `ParameterError`.
+<!-- --8<-- [end:level_norms] -->
+
+<!-- --8<-- [start:describe_level_norm] -->
+``` {.python .signature}
+describe_level_norm(stat, value, grade, norms, genre, *, bands=('below the norm of the stage', 'within the norm of the stage', 'above the norm of the stage'), levels=((1, 5, 'elementary school, grades 1-5', '6-11 years'), (6, 8, 'middle school, grades 6-8', '11-14 years'), (9, 12, 'high school, grades 9-12', '14-18 years'), (13, 16, 'college', '18-22 years')), messages=None)
+```
+
+Reads a feature of a text by these norms: below the lower one, between them or above the upper one; `None` for a stage without a norm of the feature or an undefined value.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `stat` | `str` | - | Name of a feature of the norms |
+| `value` | `float` | - | Value of the feature |
+| `grade` | `float` | - | Grade of the reader |
+| `norms` | `dict[str, dict[int, dict[str, tuple[float, float]]]]` | - | Norms, as in `level_norms` |
+| `genre` | `str` | - | Genre of the norms |
+| `bands` | `tuple[str, str, str]` | `LEVEL_NORM_BANDS` | Readings below, within and above the norm |
+| `levels` | `list[tuple[int, int, str, str]]` | `GRADE_AGE_LEVELS` | Stages, as in `grade_to_age` |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+
+A feature that no stage has a norm of raises `UnknownStatError`, a value that is not a number and a wrong parameter of `level_norms` `ParameterError`.
+<!-- --8<-- [end:describe_level_norm] -->
+
+=== "Code"
+
+    ``` python
+    from anyts.readability_stats import describe_level_norm, level_norms
+
+    norms = {"fiction": {1: {"words_per_sent": (8.5, 15.0)}}}
+    level_norms(3, norms, "fiction"), level_norms(7, norms, "fiction")
+    describe_level_norm("words_per_sent", 6.0, 3, norms, "fiction")
+    ```
+
+=== "Result"
+
+    ```
+    ({'words_per_sent': (8.5, 15.0)}, None)
+    'below the norm of the stage'
+    ```
+
 ### Band of a scale { #scale_level }
 
 <!-- --8<-- [start:scale_level] -->

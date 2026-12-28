@@ -306,6 +306,24 @@ The layer `split_predicates`: a fragment for every pair of a light verb and its 
 | `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
 <!-- --8<-- [end:find_split_predicate_highlights] -->
 
+### Chains of modifiers { #find_chain_highlights }
+
+<!-- --8<-- [start:find_chain_highlights] -->
+``` {.python .signature}
+find_chain_highlights(words, is_modifier, layer, *, note=None, messages=None)
+```
+
+A layer of the chains of nested modifiers of a language, those `calc_modifier_chains` counts: a fragment covers the head of the chain and all its modifiers, *the growth of the efficiency of the use of resources*; by default the note reads the length of the chain.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `words` | `list[TreeWord]` | - | Words of the tree of a document |
+| `is_modifier` | `Callable[[TreeWord], bool]` | - | Whether a word is a modifier of the chain |
+| `layer` | `str` | - | Name of the layer |
+| `note` | `Callable[[int], str]` | `None` | Note of a chain by its length |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+<!-- --8<-- [end:find_chain_highlights] -->
+
 ### Runs of alliteration { #calc_alliteration_runs }
 
 <!-- --8<-- [start:calc_alliteration_runs] -->

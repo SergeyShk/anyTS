@@ -9,6 +9,7 @@ from anyseg import Document
 from anyts.cohesion_stats import ConnectorMatcher
 from anyts.document import get_tree, to_document
 from anyts.exceptions import ParameterError, SourceError, SourceTypeError
+from anyts.syntax_stats import calc_modifier_chains
 from anyts.visualizers import Highlight, HighlightedText
 from anyts.visualizers.highlight import (
     Sent,
@@ -16,6 +17,7 @@ from anyts.visualizers.highlight import (
     calc_alliteration_runs,
     check_params,
     find_alliteration,
+    find_chain_highlights,
     find_complex_words,
     find_connector_highlights,
     find_long_sents,
@@ -589,6 +591,44 @@ def test_find_connector_highlights_blocked():
     assert len(find_connector_highlights(words, None, matcher, blocked=lambda w: False)) == 2
     with pytest.raises(SourceTypeError, match=r"^The blocked must be callable, not bool$"):
         find_connector_highlights(words, None, matcher, blocked=True)
+
+
+def test_find_chain_highlights():
+    document = parsed(
+        ["use", "water", "river", "town", "color", ",", "roof", "house", "door"],
+        [0, 0, 1, 1, 0, 0, 5, 6, 7],
+        ["ROOT", "nmod", "nmod", "nmod", "conj", "punct", "nmod", "nmod", "nmod"],
+    )
+    words = get_tree(document).words
+
+    def is_modifier(word):
+        return word.deprel == "nmod"
+
+    # The branches of a chain are all in its fragment; one under a mark starts at its first link
+    found = find_chain_highlights(words, is_modifier, "chains")
+    assert found == [
+        Highlight(0, 20, "chains", "chain of 2 modifiers"),
+        Highlight(29, 44, "chains", "chain of 3 modifiers"),
+    ]
+    assert document.text[0:20] == "use water river town"
+    assert document.text[29:44] == "roof house door"
+    lengths = [
+        highlight.note for highlight in find_chain_highlights(words, is_modifier, "x", note=str)
+    ]
+    assert lengths == list(map(str, calc_modifier_chains(words, is_modifier)))
+    # One word alone is no chain, and one from the root of a sentence has no head to cover
+    assert find_chain_highlights(words, lambda word: word.form == "use", "chains") == []
+    everything = find_chain_highlights(words, lambda word: True, "chains")
+    assert [(found.start, found.end) for found in everything] == [(0, 26), (29, 44)]
+
+
+@pytest.mark.parametrize(
+    ("words", "is_modifier", "note"),
+    [(["cat"], bool, None), ([], "nmod", None), ([], bool, "chain")],
+)
+def test_checks_of_find_chain_highlights(words, is_modifier, note):
+    with pytest.raises(SourceTypeError):
+        find_chain_highlights(words, is_modifier, "chains", note=note)
 
 
 def test_find_split_predicate_highlights():

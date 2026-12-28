@@ -21,6 +21,7 @@ from anyts.utils import (
     _PUNCTUATION_CATEGORIES,
     check_bool,
     check_callable,
+    check_count_params,
     check_counts,
     check_integer,
     check_number,
@@ -650,3 +651,12 @@ def test_unchecked():
     with pytest.raises(AttributeError):
         unchecked(base_dep)("cat")
     assert unchecked(len) is len
+
+
+def test_check_count_params():
+    assert check_count_params(n_words=0, n_sents=np.int64(3)) is None
+    with pytest.raises(ParameterError, match=r"^The n_sents cannot be negative$"):
+        check_count_params(n_words=2, n_sents=-1)
+    for count in (2.0, "2", True, None):
+        with pytest.raises(ParameterError, match=r"^The n_words must be an integer, not "):
+            check_count_params(n_words=count)

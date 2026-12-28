@@ -2594,19 +2594,24 @@ def calc_modifier_chains(
             is not callable
     """
     check_callable(is_modifier, "is_modifier", message=_messages(messages)["callable_param"])
-    chains = []
+    return [length for _, length in _modifier_chains(words, is_modifier)]
+
+
+_calc_modifier_chains = unchecked(calc_modifier_chains)
+
+
+def _modifier_chains(
+    words: Iterable[TreeWord], is_modifier: Callable[[TreeWord], bool]
+) -> Iterator[tuple[list[TreeWord], int]]:
+    """Modifiers of every chain of calc_modifier_chains, the first one first, and its length"""
     for word in _get_words(words):
         if not is_modifier(word):
             continue
         parent = _chain_parent(word)
-        if not (parent is not None and is_modifier(parent)):
-            length = _chain_len(word, is_modifier)
+        if parent is None or not is_modifier(parent):
+            chain, length = _chain_from(word, is_modifier)
             if length >= 2:
-                chains.append(length)
-    return chains
-
-
-_calc_modifier_chains = unchecked(calc_modifier_chains)
+                yield chain, length
 
 
 def _chain_parent(word: TreeWord) -> TreeWord | None:
@@ -2615,17 +2620,21 @@ def _chain_parent(word: TreeWord) -> TreeWord | None:
     return head if head is not None and _is_word(head) else None
 
 
-def _chain_len(word: TreeWord, is_modifier: Callable[[TreeWord], bool]) -> int:
-    """Number of the modifiers in the longest branch of a chain from a word, without recursion
+def _chain_from(
+    word: TreeWord, is_modifier: Callable[[TreeWord], bool]
+) -> tuple[list[TreeWord], int]:
+    """Modifiers of a chain from a word and their number in its longest branch, without recursion
     for a chain of any depth"""
+    chain = []
     longest = 0
     stack = [(word, 1)]
     seen = {word.index}
     while stack:
         current, depth = stack.pop()
+        chain.append(current)
         longest = max(longest, depth)
         for child in _get_children(current):
             if child.index not in seen and is_modifier(child):
                 seen.add(child.index)
                 stack.append((child, depth + 1))
-    return longest
+    return chain, longest

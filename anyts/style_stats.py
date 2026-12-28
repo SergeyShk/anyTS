@@ -20,6 +20,8 @@ from .utils import (
     find_phrases,
     fold_form,
     in_order,
+    is_document,
+    is_punctuation,
     safe_divide,
 )
 
@@ -76,7 +78,7 @@ class StyleStats(Stats):
         style. The services publish no formulas, so the common definitions are
         taken (see the functions). A language library subclasses the class and
         sets its hooks: the lists of phrases, the stopwords, the spelling of
-        phrases, the nouns and the norms of the services (level_scales)
+        phrases, the verbal nouns and the norms of the services (level_scales)
         The words are those of the document of parse folded by fold_form (doc_words),
         or those of an extractor given on its text. The markers are counted on
         the words of the document (forms), whatever the extractor. The flags of
@@ -120,6 +122,7 @@ class StyleStats(Stats):
         is_parenthetical: Whether a word is a parenthetical expression by itself
         expand_phrases: Variants of phrases in the forms of a text
         is_phrase_match: Whether an occurrence of a phrase counts in its context
+        parenthetical_spans: Bounds of the parenthetical expressions in the forms
         nouns: Nouns of the text with their lemmas
         is_verbal_noun: Whether the lemma of a noun is a verbal noun
         keyword_density: Density of keywords and phrases
@@ -130,6 +133,9 @@ class StyleStats(Stats):
         compound_prepositions_list (tuple[str]): Compound prepositions
         parentheticals_list (tuple[str]): Parenthetical expressions
         cliches_list (tuple[str]): Cliches
+        annotations (tuple[str, ...]): Columns of the document that nouns, and doc_flags if
+            overridden, read: the parts of speech and the lemmas; the language annotates
+            them on the first use
         stats_desc (dict[str, str]): Metrics of get_stats and their descriptions for
             print_stats
 
@@ -145,6 +151,7 @@ class StyleStats(Stats):
     compound_prepositions_list: ClassVar[tuple[str, ...]] = ()
     parentheticals_list: ClassVar[tuple[str, ...]] = ()
     cliches_list: tuple[str, ...] = ()
+    annotations: ClassVar[tuple[str, ...]] = ("upos", "lemma")
     stats_desc: ClassVar[Mapping[str, str]] = STYLE_STATS_DESC
     stats_headers: ClassVar[tuple[str, str]] = ("Metric", "Value")
 
@@ -179,7 +186,9 @@ class StyleStats(Stats):
         self.words = words_extractor.extract(document.text) if words_extractor else self.forms
         if not self.words:
             raise SourceError(messages["no_words"])
-        self._flags_document = document
+        self._flags_document: Document | None = document
+        annotated = self.language is not None and self.annotations
+        self._nouns_document: Document | None = document if annotated else None
         self._extracted = words_extractor is not None
         self.stopwords = in_order(stopwords) if stopwords is not None else None
         self.nausea_stopwords = (
@@ -188,6 +197,49 @@ class StyleStats(Stats):
         self.top_n = top_n
         if cliches is not None:
             self.cliches_list = in_order(cliches)
+
+    def parse(self, source: str | Document, /) -> Document:
+        """
+        Getting the document of a data source
+
+        Description:
+            That of Stats without the columns of annotations, which are annotated on the
+            first use
+
+        Arguments:
+            source (str|Document): Data source
+
+        Returns:
+            Document: Document of anySeg
+        """
+        if self.language is None:
+            return super().parse(source)
+        return self.language.get_document(source)
+
+    @classmethod
+    def parts_document(cls, source: str | Document, /, **params: Any) -> Document:
+        """
+        Getting the document whose parts by_parts counts
+
+        Description:
+            That of Stats with the columns of annotations, so that the nouns of a part are
+            those of the whole text
+
+        Arguments:
+            source (str|Document): Data source
+            **params: Parameters of the class
+
+        Returns:
+            Document: Document of anySeg
+        """
+        return cls._annotated(super().parts_document(source, **params))
+
+    @classmethod
+    def _annotated(cls, document: Document) -> Document:
+        """The document with the columns of annotations by the language, as it is without one"""
+        if cls.language is None:
+            return document
+        return cls.language.get_document(document, annotations=cls.annotations)
 
     def normalize(self, word: str, /) -> str:
         """
@@ -231,7 +283,7 @@ class StyleStats(Stats):
             a parse in context gives them by position, for the words of doc_words
 
         Arguments:
-            document (Document): Document of anySeg
+            document (Document): Document of anySeg with the columns of annotations
 
         Returns:
             WordFlags: Flags of the words, read on the first use of a metric that needs them
@@ -327,13 +379,15 @@ class StyleStats(Stats):
         Getting the nouns of the text with their lemmas
 
         Description:
-            None by default, so the share of the verbal nouns is nan; a library
-            gives them by its parser or its morphology
+            The words tagged NOUN of the document, which the language annotates when they are
+            first read (find_nouns); none without a language or with empty annotations, so the
+            share of the verbal nouns is nan
 
         Returns:
-            list[tuple[str, str]]: Word forms of the nouns in lower case with their lemmas
+            list[tuple[str, str]]: Word forms of the nouns folded by fold_form with their
+                lemmas
         """
-        return []
+        return list(self._nouns)
 
     def is_verbal_noun(self, lemma: str, /) -> bool:
         """
@@ -348,10 +402,26 @@ class StyleStats(Stats):
         return False
 
     @cached_property
+    def _nouns(self) -> tuple[tuple[str, str], ...]:
+        """Nouns of nouns, on first use; the document is dropped then"""
+        document = self._nouns_document
+        if document is not None:
+            # Stored before the document is dropped, for the other threads
+            self._nouns = tuple(find_nouns(self._annotated(document), messages=self.messages))
+            self._nouns_document = None
+        nouns: tuple[tuple[str, str], ...] = vars(self).get("_nouns", ())
+        return nouns
+
+    @cached_property
     def _flags(self) -> WordFlags:
         """Flags of the forms from doc_flags, on first use; the document is dropped then"""
-        flags = _hook_flags(self, self.doc_flags(self._flags_document), len(self.forms))
-        del self._flags_document
+        document = self._flags_document
+        if document is not None:
+            if type(self).doc_flags is not StyleStats.doc_flags:
+                document = self._annotated(document)
+            self._flags = _hook_flags(self, self.doc_flags(document), len(self.forms))
+            self._flags_document = None
+        flags: WordFlags = vars(self)["_flags"]
         return flags
 
     @property
@@ -420,8 +490,17 @@ class StyleStats(Stats):
         variants = self.expand_phrases(self.forms, phrases)
         return _matched_phrases(self.forms, variants, self.normalize, self.is_phrase_match)
 
-    def _parenthetical_spans(self) -> list[tuple[int, int]]:
-        """Bounds of the parenthetical expressions in the forms (find_parentheticals)"""
+    def parenthetical_spans(self) -> list[tuple[int, int]]:
+        """
+        Getting the bounds of the parenthetical expressions in the forms
+
+        Description:
+            find_parentheticals with the list and the hooks of the class; a library overrides
+            it when is_phrase_match, which is not told the list of a phrase, does not serve
+
+        Returns:
+            list[tuple[int, int]]: Bounds of the expressions as slices of the forms, in order
+        """
         return find_parentheticals(
             self.forms,
             phrases=self.parentheticals_list,
@@ -431,6 +510,10 @@ class StyleStats(Stats):
             normalize=self.normalize,
             is_match=self.is_phrase_match,
         )
+
+    def _parenthetical_spans(self) -> list[tuple[int, int]]:
+        """The name of parenthetical_spans in the core 1.0, which enTS 1.0 overrides"""
+        return self.parenthetical_spans()
 
     def keyword_density(self, *keywords: str) -> dict[str, float]:
         """
@@ -496,6 +579,45 @@ class StyleStats(Stats):
                 for name, spans in found.items()
             },
         }
+
+
+def find_nouns(
+    document: Document, *, messages: Mapping[str, str] | None = None
+) -> list[tuple[str, str]]:
+    """
+    Finding the nouns of an annotated document with their lemmas
+
+    Description:
+        The words tagged NOUN; a mark or a symbol so tagged (%) is no noun
+
+    Arguments:
+        document (Document): Document with parts of speech and lemmas
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
+
+    Returns:
+        list[tuple[str, str]]: Word forms of the nouns folded by fold_form with their lemmas,
+            an empty string for a noun without one
+
+    Raises:
+        SourceTypeError: If the document is not a Document
+        SourceError: If the words of the document have no parts of speech or no lemmas
+
+    Example:
+        >>> from anyts.document import to_document
+        >>> from anyts.style_stats import find_nouns
+        >>> document = to_document("The decisions matter")
+        >>> document.set_columns(upos=["DET", "NOUN", "VERB"], lemma=["the", "decision", "matter"])
+        >>> find_nouns(document)
+        [('decisions', 'decision')]
+    """
+    messages = _messages(messages)
+    if not is_document(document):
+        raise SourceTypeError(messages["tree_document_type"].format(type=type(document).__name__))
+    words = [word for word in document.words if not is_punctuation(word.form)]
+    for column, key in (("upos", "no_pos"), ("lemma", "no_lemmas")):
+        if words and not any(getattr(word, column) for word in words):
+            raise SourceError(messages[key])
+    return [(fold_form(word.form), word.lemma or "") for word in words if word.upos == "NOUN"]
 
 
 def calc_classic_nausea(

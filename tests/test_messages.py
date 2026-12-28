@@ -13,12 +13,13 @@ from unittest import mock
 
 import pandas as pd
 import pytest
+from anyseg import Segmenter
 
 import anyts
 from anyts import CharNgramsExtractor, SentsExtractor, WordsExtractor, datasets
 from anyts.basic_stats import BasicStats, count_punctuations, dash_pattern
 from anyts.cohesion_stats import CohesionStats, ConnectorMatcher, count_given, read_connectors
-from anyts.constants import MESSAGES, RETIRED_MESSAGES
+from anyts.constants import GRADE_AGE_LEVELS, MESSAGES, RETIRED_MESSAGES
 from anyts.corpus import (
     FrequencyReference,
     Keyword,
@@ -74,6 +75,7 @@ from anyts.exceptions import (
     UnknownStatError,
 )
 from anyts.extractors import iter_part_sents
+from anyts.language import Language
 from anyts.lexical_stats import LexicalStats, LexicalWord, calc_surprisal
 from anyts.morph_stats import MorphStats
 from anyts.phon_stats import PhonStats
@@ -81,6 +83,7 @@ from anyts.readability_stats import (
     ReadabilityStats,
     calc_consensus_grade,
     calc_reading_time,
+    describe_level_norm,
     grade_to_age,
 )
 from anyts.report import Report
@@ -194,6 +197,22 @@ class CharNgrams(CharNgramsExtractor):
 
 class Matcher(ConnectorMatcher):
     messages = OWN
+
+
+class Untagged:
+    """An analyzer and a parser that annotate nothing"""
+
+    def annotate(self, document):
+        pass
+
+
+UNTAGGED = Language(Segmenter("es"), Untagged, Untagged)
+
+
+def norm(stat="mtld", value=60, grade=3, genre="fiction", levels=GRADE_AGE_LEVELS):
+    """The reading of a statistic by the norms of one stage"""
+    norms = {"fiction": {1: {"mtld": (55, 86)}}}
+    return describe_level_norm(stat, value, grade, norms, genre, levels=levels, messages=OWN)
 
 
 class Style(StyleStats):
@@ -909,6 +928,12 @@ CASES = [
     ),
     ("above_level", ParameterError, lambda: grade_to_age(5, above="x", messages=OWN)),
     ("no_grades", ParameterError, lambda: calc_consensus_grade([], messages=OWN)),
+    ("unknown_genre", ParameterError, lambda: norm(genre="drama")),
+    ("unknown_stat", UnknownStatError, lambda: norm(stat="mean")),
+    ("number_param", ParameterError, lambda: norm(value="60")),
+    ("number_param", ParameterError, lambda: norm(grade="3")),
+    ("levels_order", ParameterError, lambda: norm(levels=[(6, 8, "b", "c"), (1, 5, "a", "b")])),
+    ("no_pos", SourceError, lambda: hooked(Style, language=UNTAGGED)(TEXT).nouns()),
     (
         "burstiness_min_freq",
         ParameterError,
@@ -1149,8 +1174,8 @@ CASES = [
 
 
 # Functions whose messages are the subject of their check or the axes and the dependency of a
-# plot, the decorators, and the helpers of the highlighting that take the units the core builds
-# itself
+# plot, the decorators, the helpers of the highlighting that take the units the core builds
+# itself, and the functions of the norms, which take the table of a library
 TAKE_NO_DATA = {
     "check_messages",
     "source_type_error",
@@ -1159,6 +1184,8 @@ TAKE_NO_DATA = {
     "find_long_sents",
     "find_connector_highlights",
     "find_split_predicate_highlights",
+    "level_norms",
+    "describe_level_norm",
     "takes_word",
     "takes_words",
 }

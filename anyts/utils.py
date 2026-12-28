@@ -1191,6 +1191,31 @@ def check_number(value: object, what: str, *, message: str | None = None) -> Non
         )
 
 
+def check_count_params(*, messages: Mapping[str, str] | None = None, **counts: int) -> None:
+    """
+    Checking that the counts a formula takes are integers and not negative
+
+    Arguments:
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
+        **counts: Counts by the names of their parameters
+
+    Raises:
+        ParameterError: If a count is not an integer or is negative
+
+    Example:
+        >>> from anyts.utils import check_count_params
+        >>> check_count_params(n_words=100, n_sents=-1)
+        Traceback (most recent call last):
+        ...
+        anyts.exceptions.ParameterError: The n_sents cannot be negative
+    """
+    messages = _messages(messages)
+    for what, count in counts.items():
+        check_integer(count, what, message=messages["integer_param"])
+        if count < 0:
+            raise ParameterError(messages["negative_param"].format(param=what))
+
+
 def check_callable(value: object, what: str, *, message: str | None = None) -> None:
     """
     Checking that an argument is a function, such as a hook passed as a parameter

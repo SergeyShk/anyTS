@@ -1169,6 +1169,12 @@ GRADE_AGE_LEVELS: tuple[tuple[int, int, str, str], ...] = (
     (13, 16, "college", "18-22 years"),
 )
 POSTGRADUATE_LEVEL = ("graduate school", "over 22 years")
+# Readings of a feature by the norms of a school stage (describe_level_norm)
+LEVEL_NORM_BANDS = (
+    "below the norm of the stage",
+    "within the norm of the stage",
+    "above the norm of the stage",
+)
 # Silent reading speed of adults in English, words per minute, and the speeds (aloud,
 # silent) of the norms: Brysbaert (2019)
 READING_SPEED_WPM = 238
