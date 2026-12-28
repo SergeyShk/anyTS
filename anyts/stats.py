@@ -15,11 +15,13 @@ from .exceptions import (
     SourceTypeError,
     UnknownStatError,
 )
-from .utils import _messages, check_bool, check_messages, check_number
+from .utils import _messages, _unknown_columns, check_bool, check_messages, check_number
 
 if TYPE_CHECKING:
     from anyseg import Document
     from pandas import DataFrame
+
+    from .language import Language
 
 Band = TypeVar("Band")
 # The statistics of an object read once (get_stats), with its class, which flattens them
@@ -55,11 +57,15 @@ class Stats:
         messages (dict[str, str]): Messages of the errors by key (MESSAGES)
         part_kinds (tuple[str, ...]): Parts of by_parts the class counts, the first by
             default: sentences, lines and paragraphs
+        language (Language|None): Input of the language, which gives parse the document of a
+            source; None by default
+        annotations (tuple[str, ...]): Columns of the document the class reads (upos, lemma,
+            feats, deprel...), which the language annotates
 
     Raises:
         ParameterError: When a class is defined, if its messages are incomplete,
-            or its scales are not pairs of a finite lower bound and a band with
-            the bounds descending
+            its annotations are not a list of columns of a document, or its scales
+            are not pairs of a finite lower bound and a band with the bounds descending
 
     Example:
         >>> from anyts.stats import Stats
@@ -82,21 +88,25 @@ class Stats:
     level_scales: ClassVar[Mapping[str, tuple[tuple[float, str], ...]]] = {}
     messages: ClassVar[Mapping[str, str]] = MESSAGES
     part_kinds: ClassVar[tuple[str, ...]] = ("sentences", "lines", "paragraphs")
+    language: ClassVar[Language[Any, Any] | None] = None
+    annotations: ClassVar[tuple[str, ...]] = ()
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         check_messages(cls.messages)
         _check_scales(cls.level_scales, f"level_scales of {cls.__name__}")
+        unknown = _unknown_columns(cls.annotations)
+        if unknown:
+            raise ParameterError(cls.messages["annotations"].format(columns=unknown))
 
     def parse(self, source: str | Document, /) -> Document:
         """
         Getting the document of a data source
 
         Description:
-            to_document by default: a Document as it is, a string split into
-            words of \\w, punctuation marks and the sentences of SentsExtractor. A
-            language library overrides it to segment and annotate a string in its
-            language
+            The document of language with the columns of annotations (get_document);
+            without a language to_document: a Document as it is, a string split into
+            words of \\w, punctuation marks and the sentences of SentsExtractor
 
         Arguments:
             source (str|Document): Data source
@@ -107,6 +117,8 @@ class Stats:
         Raises:
             SourceTypeError: If the source is neither a string nor a Document object
         """
+        if self.language is not None:
+            return self.language.get_document(source, annotations=_read_columns([type(self)]))
         from .document import to_document
 
         return to_document(source, messages=self.messages)
@@ -416,6 +428,25 @@ def _print_table(rows: Iterable[tuple[str, Any]], headers: tuple[str, str]) -> N
 def _format(value: Any) -> str:
     """Value for _print_table, a float with two decimals"""
     return f"{value:.2f}" if isinstance(value, float) else str(value)
+
+
+def _read_columns(classes: Iterable[type[Stats]]) -> frozenset[str]:
+    """The columns of a document the classes read (annotations), those of the basic statistics of
+    a class of readability among them"""
+    columns: set[str] = set()
+    for cls in classes:
+        basic: type[Stats] | None = getattr(cls, "basic_stats_class", None)
+        columns.update(cls.annotations, () if basic is None else basic.annotations)
+    return frozenset(columns)
+
+
+def _shared_language(
+    language: Language[Any, Any] | None, classes: Iterable[type[Stats]]
+) -> Language[Any, Any] | None:
+    """The language of a report or of a command: its own, or without it that of its classes"""
+    if language is not None:
+        return language
+    return next((cls.language for cls in classes if cls.language is not None), None)
 
 
 def _check_scales(scales: object, what: str) -> None:

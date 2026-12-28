@@ -684,6 +684,7 @@ class CohesionStats(Stats):
             or its connector_matcher_class is not a subclass of ConnectorMatcher
     """
 
+    annotations: ClassVar[tuple[str, ...]] = ("upos", "lemma", "feats")
     connector_matcher_class: ClassVar[type[ConnectorMatcher]] = ConnectorMatcher
     requires_pos: ClassVar[bool] = True
     requires_lemmas: ClassVar[bool] = True

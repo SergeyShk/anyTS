@@ -13,6 +13,7 @@ from anyts.exceptions import ParameterError, SourceError
 from anyts.morph_stats import MorphStats
 from anyts.readability_stats import ReadabilityStats
 from anyts.report import Report, escape
+from anyts.stats import Stats
 from anyts.style_stats import StyleStats
 from anyts.visualizers import sentence_lengths
 from anyts.visualizers.highlight import Highlight, HighlightedText
@@ -60,12 +61,12 @@ def rows(page, heading):
 def test_statistics_are_those_of_the_classes():
     report = VowelsReport(TEXT)
     page = report.to_html()
-    found = {cells[0]: cells[1:] for cells in rows(page, "<h3>basic</h3>")}
+    found = {cells[0]: cells[1:] for cells in rows(page, "<h3>Basic statistics</h3>")}
     basic = report.stats["basic"]
     assert found[escape(basic.stats_desc["n_words"])] == [str(basic.n_words), ""]
     assert found[escape(basic.stats_desc["letters_entropy"])][0] == f"{basic.letters_entropy:.2f}"
     readability = report.stats["readability"]
-    found_grade = {cells[0]: cells[1:] for cells in rows(page, "<h3>readability</h3>")}
+    found_grade = {cells[0]: cells[1:] for cells in rows(page, "<h3>Readability metrics</h3>")}
     stat = "flesch_kincaid_grade"
     assert found_grade[escape(readability.stats_desc[stat])] == [
         f"{getattr(readability, stat):.2f}",
@@ -126,7 +127,7 @@ def test_a_report_of_a_library():
     page = Own(TEXT, stats_classes={"basic": Vowels}).to_html()
     assert '<html lang="ru">' in page and "<h2>Статистики</h2>" in page
     assert page.index("<p>") < page.index("<h2>Статистики</h2>")
-    assert "<h3>readability</h3>" not in page
+    assert "<h3>Readability metrics</h3>" not in page
     with pytest.raises(ParameterError, match="lack the keys"):
         type("Partial", (Report,), {"texts": {"title": "Отчёт"}})
 
@@ -157,7 +158,7 @@ def test_report_command(tmp_path, capsys, monkeypatch):
     )
     page = output.read_text(encoding="utf-8")
     assert "<title>Text</title>" in page
-    assert "<h3>basic</h3>" in page and "<h3>readability</h3>" not in page
+    assert "<h3>Basic statistics</h3>" in page and "<h3>Readability metrics</h3>" not in page
     monkeypatch.setattr(sys, "stdin", TextIOWrapper(BytesIO(b"The cat sleeps.")))
     assert Prototype().run(["report"]) == 0
     assert capsys.readouterr().out.startswith("<!DOCTYPE html>")
@@ -185,7 +186,9 @@ def test_values_are_those_of_get_stats():
         stats_classes: ClassVar[dict[str, type]] = {"morph": MorphStats}
 
     report = Morph(document)
-    found = {cells[0]: cells[1] for cells in rows(report.to_html(), "<h3>morph</h3>")}
+    found = {
+        cells[0]: cells[1] for cells in rows(report.to_html(), "<h3>Morphological statistics</h3>")
+    }
     stats = report.stats["morph"]
     # The values from the most frequent, described as print_stats describes them
     desc = stats.value_desc
@@ -266,7 +269,7 @@ def test_report_command_leaves_out_a_class(tmp_path, capsys):
     assert Partly().run(["report", str(source), "-o", str(output)]) == 1
     assert capsys.readouterr().err == f"proto: {source}, fussy: Too few words\n"
     page = output.read_text(encoding="utf-8")
-    assert "<h3>basic</h3>" in page and "<h3>fussy</h3>" not in page
+    assert "<h3>Basic statistics</h3>" in page and "<h3>fussy</h3>" not in page
 
 
 def test_report_command_writes_utf_8(tmp_path):
@@ -502,7 +505,7 @@ def test_the_other_classes_count_only_the_sentences_shown():
 def test_a_report_of_no_class_names_them():
     """A report whose classes all failed names them in the section of the statistics"""
     page = Report("*** --- ***", stats_classes={"basic": Vowels}, skip_errors=True).to_html()
-    assert REPORT_TEXTS["left_out"].format(names="basic") in page
+    assert REPORT_TEXTS["left_out"].format(names="Basic statistics") in page
 
 
 def test_a_class_that_counts_no_sentence_fails_the_table():
@@ -639,3 +642,22 @@ def test_the_statistics_of_a_report_keep_their_tree():
     report = Trees(document)
     cats, sleep = report.stats["syntax"].sents[0]
     assert cats.head is sleep
+
+
+def test_a_sentence_statistic_the_class_has_not():
+    """The default columns leave out what a class of the name does not count"""
+
+    class Size(Stats):
+        stats_desc: ClassVar[dict[str, str]] = {"n_words": "Words", "n_tokens": "Tokens"}
+
+        def __init__(self, source):
+            document = self.parse(source)
+            self.n_words, self.n_tokens = len(document.words), len(document.tokens)
+
+    page = Report(TEXT, stats_classes={"basic": Size}).to_html()
+    head = page[page.index(REPORT_TEXTS["sentences"]) :]
+    assert head[: head.index("</tr>")].count("<th>") == 3
+    assert (
+        REPORT_TEXTS["sentences"]
+        not in Report(TEXT, stats_classes={"readability": Size}).to_html()
+    )

@@ -1,13 +1,20 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from copy import copy
 from functools import lru_cache
 from typing import TYPE_CHECKING, Generic, Protocol, TypeVar
 
 from .document import get_tree, to_document
-from .exceptions import SourceError
-from .utils import _messages, check_callable, check_word, is_punctuation, load_once
+from .exceptions import ParameterError, SourceError
+from .utils import (
+    _messages,
+    _unknown_columns,
+    check_callable,
+    check_word,
+    is_punctuation,
+    load_once,
+)
 
 if TYPE_CHECKING:
     from anyseg import Document, Segmenter
@@ -19,6 +26,13 @@ class _Annotator(Protocol):
     """A morphological analyzer or a dependency parser of Language"""
 
     def annotate(self, document: Document, /) -> Document | None: ...
+
+
+# The columns of a document the parser fills
+_TREE_COLUMNS = frozenset(("head", "deprel", "deps"))
+
+# The columns the analyzer fills for every word
+_MORPHOLOGY = ("upos", "lemma")
 
 
 AnalyzerT = TypeVar("AnalyzerT", bound=_Annotator)
@@ -204,22 +218,40 @@ class Language(Generic[AnalyzerT, ParserT]):
         check_word(text, "text", message=self.messages["text_type"])
         return ((span.start, span.end, span.text) for span in self.segmenter.sentenize(text))
 
-    def get_document(self, source: str | Document) -> Document:
+    def get_document(
+        self, source: str | Document, *, annotations: Collection[str] = ()
+    ) -> Document:
         """
         Getting the document of a data source
 
         Description:
-            A string is segmented, a Document is returned as it is
+            A string is segmented, a Document is returned as it is. With annotations, a
+            string is parsed for a column of the tree (head, deprel, deps) and annotated
+            for the others. A Document is returned as it is with a tree in the first case,
+            and in the second with those of the parts of speech and the lemmas that are
+            read (the parts of speech for the features alone); one without them is annotated
+            as by parse_document or annotate_document
 
         Arguments:
             source (str|Document): Data source
+            annotations (list[str]): Columns of the document that are read, as those of
+                Stats.annotations
 
         Returns:
             Document: Document of anySeg
 
         Raises:
             SourceTypeError: If the source is neither a string nor a Document
+            ParameterError: If the annotations are not a list of columns of a document
         """
+        unknown = _unknown_columns(annotations)
+        if unknown:
+            raise ParameterError(self.messages["annotations"].format(columns=unknown))
+        if not _TREE_COLUMNS.isdisjoint(annotations):
+            return self.parse_document(source)
+        if annotations:
+            columns = [column for column in _MORPHOLOGY if column in annotations]
+            return self._with_morphology(source, columns or ["upos"])
         if isinstance(source, str):
             return self.segmenter.segment(source)
         return to_document(source, messages=self.messages)
@@ -243,12 +275,7 @@ class Language(Generic[AnalyzerT, ParserT]):
         Raises:
             SourceTypeError: If the source is neither a string nor a Document
         """
-        document = self.get_document(source)
-        if isinstance(source, str):
-            return self._annotated(document)
-        if any(document.column("upos")) and any(document.column("lemma")):
-            return document
-        return self._annotated_copy(document)
+        return self._with_morphology(source, _MORPHOLOGY)
 
     def parse_document(self, source: str | Document) -> Document:
         """
@@ -297,6 +324,14 @@ class Language(Generic[AnalyzerT, ParserT]):
         if tree.words and not any(document.column("deprel")):
             raise SourceError(self.messages["no_parse"])
         return tree
+
+    def _with_morphology(self, source: str | Document, columns: Iterable[str]) -> Document:
+        document = self.get_document(source)
+        if isinstance(source, str):
+            return self._annotated(document)
+        if all(any(document.column(column)) for column in columns):
+            return document
+        return self._annotated_copy(document)
 
     def _annotated(self, document: Document) -> Document:
         annotated = self.analyzer.annotate(document)

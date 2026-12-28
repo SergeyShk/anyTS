@@ -309,6 +309,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "unknown_layer": "Unknown layer of the highlighting: {layer}. Available layers: {available}",
         "layer_unavailable": "The layer {layer} is not available",
         "layer_annotations": "The layer {layer} needs a document with the annotations: {annotations}",
+        "annotations": "The annotations must be a list of columns of a document, not {columns}",
         "layer_columns": "The layer {layer} of {cls} needs columns a document has not: {columns}",
         "fragment_layer": "A fragment of the layer {found} is found for {layer}",
         "fragment_outside": (
@@ -720,6 +721,22 @@ CLI_TEXTS: Mapping[str, str] = MappingProxyType(
             "the output {output} is also the text {source}, which a table would replace before "
             "it is read: name another output"
         ),
+    }
+)
+# Headings of the classes of statistics in the report by the name of the class
+STATS_TITLES: Mapping[str, str] = MappingProxyType(
+    {
+        "basic": "Basic statistics",
+        "readability": "Readability metrics",
+        "unadapted_readability": "Formulas of other languages",
+        "diversity": "Lexical diversity metrics",
+        "morph": "Morphological statistics",
+        "lexical": "Lexical sophistication statistics",
+        "style": "Style metrics",
+        "phon": "Phonostatistics",
+        "cohesion": "Cohesion statistics",
+        "syntax": "Syntactic statistics",
+        "verse": "Verse statistics",
     }
 )
 # Headings and labels of the HTML report of a text by key; a language library passes its own

@@ -9,9 +9,9 @@ from math import isfinite
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from .constants import MESSAGES, REPORT_TEXTS
+from .constants import MESSAGES, REPORT_TEXTS, STATS_TITLES
 from .exceptions import AnyTSError, MissingDependencyError, ParameterError
-from .stats import Stats, _parts_dataframe
+from .stats import Stats, _parts_dataframe, _read_columns, _shared_language
 from .utils import check_bool, check_messages
 from .visualizers._axes import check_viz
 
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
     from pandas import DataFrame
 
+    from .language import Language
     from .visualizers.highlight import HighlightedText
 
 # Sentences a plot of their lengths marks one by one; a longer text has its curve alone
@@ -71,14 +72,19 @@ class Report:
 
     Class attributes:
         stats_classes (dict[str, type[Stats]]): Classes of statistics by name
-        titles (dict[str, str]): Headings of the classes by name; the names by default
+        titles (dict[str, str]): Headings of the classes by name; STATS_TITLES by default,
+            and the name of a class without one
+        language (Language|None): Input of the language, which gives parse the document of
+            the source; that of the classes by default
         sentence_columns (tuple[tuple[str, str], ...]): Statistics of every sentence in
             the table of the sentences, as names of a class and of a statistic, a key
-            of its flat statistics among them
+            of its flat statistics among them; those the classes of the report count. The
+            characters, the words, the syllables, the reading ease and the water by default
         max_sentences (int): Sentences of the table, those with the highest values of
             its first statistic for a longer text; 100 by default
         highlight_class (type[HighlightedText]): Highlighting of the text, with its
             default layers; none by default
+        highlight_params (dict[str, Any]): Parameters of highlight_class
         visualizer_labels (dict[str, dict[str, str]]): Labels of the plots by visualizer,
             over VISUALIZER_LABELS
         texts (dict[str, str]): Headings and labels by key (REPORT_TEXTS), complete as
@@ -108,10 +114,20 @@ class Report:
     """
 
     stats_classes: ClassVar[Mapping[str, type[Stats]]] = {}
-    titles: ClassVar[Mapping[str, str]] = {}
-    sentence_columns: ClassVar[Sequence[tuple[str, str]]] = ()
+    titles: ClassVar[Mapping[str, str]] = STATS_TITLES
+    language: ClassVar[Language[Any, Any] | None] = None
+    # The first column picks the hard sentences: characters are closer than words to how
+    # readers rate them
+    sentence_columns: ClassVar[Sequence[tuple[str, str]]] = (
+        ("basic", "n_chars"),
+        ("basic", "n_words"),
+        ("basic", "n_syllables"),
+        ("readability", "flesch_reading_ease"),
+        ("style", "water"),
+    )
     max_sentences: ClassVar[int] = 100
     highlight_class: ClassVar[type[HighlightedText] | None] = None
+    highlight_params: ClassVar[Mapping[str, Any]] = {}
     visualizer_labels: ClassVar[Mapping[str, Mapping[str, str]]] = {}
     texts: ClassVar[Mapping[str, str]] = REPORT_TEXTS
     messages: ClassVar[Mapping[str, str]] = MESSAGES
@@ -163,9 +179,9 @@ class Report:
         Getting the document of a data source, once for all the sections
 
         Description:
-            to_document by default; a language library overrides it with the
-            parse of its classes, and may read classes, the classes of the
-            report, to annotate only what they need
+            The document of language with the columns the classes of the report
+            (annotations) and the layers of the highlighted text read; without a
+            language to_document
 
         Arguments:
             source (str|Document): Data source
@@ -173,6 +189,13 @@ class Report:
         Returns:
             Document: Document of anySeg
         """
+        language = _shared_language(self.language, self.classes.values())
+        if language is not None:
+            columns = _read_columns(self.classes.values())
+            if self.highlight_class is not None and "highlight" in self.sections:
+                layers = self.highlight_class._layer_names(self.highlight_params.get("layers"))
+                columns |= self.highlight_class._layer_columns(layers)
+            return language.get_document(source, annotations=columns)
         from .document import to_document
 
         return to_document(source)
@@ -292,7 +315,11 @@ class Report:
             str: Fragment of HTML
         """
         texts = self.texts
-        columns = [(name, stat) for name, stat in self.sentence_columns if name in self.stats]
+        columns = [
+            (name, stat)
+            for name, stat in self.sentence_columns
+            if name in self.stats and stat in self.stats[name]._flat(self._values[name])
+        ]
         if not columns:
             return ""
         first_name = columns[0][0]
@@ -379,9 +406,8 @@ class Report:
         """
         if self.highlight_class is None:
             return ""
-        return _section(
-            self.texts["highlight"], self.highlight_class(self.document).to_html(css=False)
-        )
+        text = self.highlight_class(self.document, **self.highlight_params)
+        return _section(self.texts["highlight"], text.to_html(css=False))
 
     def section_plots(self) -> str:
         """

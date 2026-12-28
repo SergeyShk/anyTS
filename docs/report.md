@@ -97,16 +97,18 @@ A report of a library subclasses `Report`:
 | Hook | Kind | Description |
 | :--- | :--- | :---------- |
 | `stats_classes` | class attribute | Classes of statistics by name; none by default |
-| `titles` | class attribute | Headings of the classes by name; the names by default |
-| `sentence_columns` | class attribute | Statistics of every sentence, as pairs of the name of a class and of a statistic, a key of its flat statistics among them; none by default |
+| `titles` | class attribute | Headings of the classes by name, `STATS_TITLES` by default; a class without one has its name |
+| `sentence_columns` | class attribute | Statistics of every sentence, as pairs of the name of a class and of a statistic, a key of its flat statistics among them; those the classes of the report count; by default the characters, the words, the syllables, the reading ease and the water |
 | `max_sentences` | class attribute | Sentences of the table at most, those with the highest values of its first statistic for a longer text; 100 by default |
 | `highlight_class` | class attribute | Highlighting of the text (`HighlightedText`), with its default layers; none by default |
+| `highlight_params` | class attribute | Parameters of `highlight_class`, `dict[str, Any]`; none by default |
+| `language` | class attribute | [Input of the language](https://sergeyshk.github.io/anyTS/language/) that segments and annotates a source; that of the classes by default |
 | `visualizer_labels` | class attribute | Labels of the plots by visualizer, over `VISUALIZER_LABELS`; none by default |
 | `texts` | class attribute | Headings and labels by key, `REPORT_TEXTS` by default, the language of the page `lang` among them: complete, as the messages of a class of statistics |
 | `messages` | class attribute | Messages of the errors of the report by key, `MESSAGES` by default: complete |
 | `sections` | class attribute | Sections in their order; `("statistics", "sentences", "highlight", "plots")` by default |
 | `section_<name>()` | method | Fragment of HTML of a section; a library overrides one or adds its own and names it in `sections` |
-| `parse(source)` | method | Document of a source, once for all the sections; `to_document` by default. It may read `classes`, set before it, to annotate only what the classes of the report need |
+| `parse(source)` | method | Document of a source, once for all the sections: that of `language` with the columns the classes and the highlighted layers read, or `to_document` without a language. An override may read `classes`, set before it |
 | `compute(stats_class, document)` | class method | Statistics of a class of the document or of its sentence; `DiversityStats` of the words of the document (`document_words`). `compute` of `Command` is that of its report, so that the command counts alike |
 | `plots()` | method | Captions and figures of matplotlib of the section `plots`, made on a `Figure`, not with `pyplot`, so that a command chooses no interactive backend; not called without matplotlib |
 <!-- --8<-- [end:Report-hooks] -->

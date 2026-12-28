@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from .constants import CLI_TEXTS
 from .exceptions import AnyTSError, ParameterError
 from .report import Report
-from .stats import Stats, StatsRow, _stats_row
+from .stats import Stats, StatsRow, _read_columns, _shared_language, _stats_row
 from .utils import check_messages
 
 if TYPE_CHECKING:
@@ -131,12 +131,11 @@ class Command:
         Getting the document of a text, once for all the classes
 
         Description:
-            to_document by default; a language library overrides it with the
-            parse of its classes, so that a text is segmented and annotated once,
-            and may read the arguments (args) and the classes of the command
-            (names), as to parse with a model only for the classes that need it.
-            A text it cannot parse raises SourceError, so that the other texts are
-            counted
+            The document of the language of report_class, or of that of the classes,
+            with the columns the classes of the command (names) read, so that a text is
+            segmented and annotated once; the report annotates its document itself.
+            Without a language to_document. A text it cannot parse raises SourceError,
+            so that the other texts are counted
 
         Arguments:
             text (str): Text
@@ -144,6 +143,11 @@ class Command:
         Returns:
             Document: Document of anySeg
         """
+        language = _shared_language(self.report_class.language, self.stats_classes.values())
+        if language is not None:
+            names = () if self.args.command == "report" else self.names
+            columns = _read_columns(self.stats_classes[name] for name in names)
+            return language.get_document(text, annotations=columns)
         from .document import to_document
 
         return to_document(text)

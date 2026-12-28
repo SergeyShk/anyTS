@@ -903,7 +903,7 @@ A language library subclasses `SyntaxStats`. The hooks of a word get a `TreeWord
 
 | Hook | Kind | Description |
 | :--- | :--- | :---------- |
-| `parse(source)` | method | Document of the source, from `Stats`; a library sets it to parse and annotate a string in its language |
+| `parse(source)` | method | Document of the source, from `Stats`: `language` annotates a string |
 | `is_clause_head(word)` | method | Whether a word heads a clause; by default `is_clause_head` of the module with the hooks `is_infinitive_periphrasis` and `verb_form` |
 | `is_infinitive_periphrasis(word)` | method | Whether an infinitive or a finite form under `xcomp`, an infinitive conjunct or an infinitive subject (`csubj`) of a modal word makes one predicate with its head, a modal or phasal verb (*can leave*, *begins to leave*): one clause and one verb phrase, and no coordinate phrase; none by default |
 | `verb_form(word)` | method | Verb form the checks of predicates and clauses read for a word and its auxiliaries (`predicate_form`, `is_predicate`, `is_participle_clause`): by default the feature `VerbForm`; an empty string is no verb form |

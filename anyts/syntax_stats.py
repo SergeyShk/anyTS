@@ -212,6 +212,7 @@ class SyntaxStats(Stats):
             lemmas when requires_lemmas, or no words
     """
 
+    annotations: ClassVar[tuple[str, ...]] = ("deprel", "upos", "lemma", "feats")
     requires_lemmas: ClassVar[bool] = False
     negation_words: ClassVar[frozenset[str]] = frozenset()
     subordinating_marks: ClassVar[frozenset[str]] = frozenset()
