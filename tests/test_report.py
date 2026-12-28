@@ -200,6 +200,26 @@ def test_values_are_those_of_get_stats():
     )
 
 
+def test_a_column_of_a_statistic_with_values():
+    """A column of the sentences may be a value of a statistic, by its name in to_dataframe"""
+    document = parsed(
+        ["Cats", "sleep", ".", "They", "run", "."],
+        pos=["NOUN", "VERB", "PUNCT", "PRON", "VERB", "PUNCT"],
+        sent_starts=[True, False, False, True, False, False],
+    )
+
+    class Morph(Report):
+        stats_classes: ClassVar[dict[str, type]] = {"morph": MorphStats}
+        sentence_columns: ClassVar[tuple[tuple[str, str], ...]] = (
+            ("morph", "pos_NOUN"),
+            ("morph", "pos_ADJ"),
+        )
+
+    table = rows(Morph(document).section_sentences(), "<table>")
+    # The adjectives, none in the text, have no column
+    assert [row[2:] for row in table] == [["1"], ["0"]]
+
+
 def test_the_statistics_are_read_once_for_the_sentences():
     """The statistics of every sentence are read once, and none of the whole text"""
     reads = []

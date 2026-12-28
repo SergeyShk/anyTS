@@ -3,11 +3,14 @@ import io
 import tarfile
 import zipfile
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 
 from anyts import datasets
+from anyts.constants import MESSAGES
 from anyts.datasets import (
+    ArchiveDataset,
     Dataset,
     check_limit,
     download_file,
@@ -20,8 +23,15 @@ from anyts.datasets import (
     sha256,
     substring_filter,
     to_path,
+    year_filters,
 )
-from anyts.exceptions import DataFileError, DownloadError, ParameterError, SourceTypeError
+from anyts.exceptions import (
+    DataFileError,
+    DatasetNotFoundError,
+    DownloadError,
+    ParameterError,
+    SourceTypeError,
+)
 
 
 class IncompleteDataset(Dataset):
@@ -278,6 +288,38 @@ def test_length_filters():
 def test_length_filters_errors(min_len, max_len):
     with pytest.raises(ParameterError):
         length_filters(min_len, max_len)
+
+
+def test_year_filters():
+    records = [
+        {"year_from": 1880, "year_to": 1882},
+        {"year_from": 1890, "year_to": 1890},
+        {"year_from": None, "year_to": None},
+    ]
+
+    def kept(year_from, year_to):
+        filters = year_filters(year_from, year_to)
+        return [record["year_from"] for record in records if all(f(record) for f in filters)]
+
+    assert kept(None, None) == [1880, 1890, None]
+    assert kept(1881, None) == [1890]
+    assert kept(None, 1882) == [1880]
+    assert kept(None, 1881) == []
+    assert kept(1880, 1890) == [1880, 1890]
+    assert kept(1890, 1890) == [1890]
+
+
+@pytest.mark.parametrize(
+    ("years", "message"),
+    [
+        ((1890, 1880), "^The earliest year is greater than the latest one$"),
+        (("1880", None), "^The year_from must be an integer, not str$"),
+        ((None, 1880.0), "^The year_to must be an integer, not float$"),
+    ],
+)
+def test_year_filters_errors(years, message):
+    with pytest.raises(ParameterError, match=message):
+        year_filters(*years)
 
 
 def test_to_path():
@@ -866,7 +908,7 @@ def remote(tmp_path, monkeypatch):
     archive = _tar(source, MEMBERS)
     calls = []
 
-    def fake_download(url, dirpath, filename=None, force=False, user_agent=None):
+    def fake_download(url, dirpath, filename=None, force=False, user_agent=None, messages=None):
         calls.append((force, user_agent))
         path = Path(dirpath) / filename
         if path.is_file() and not force:
@@ -1051,3 +1093,135 @@ def test_fetch_archive_interrupted_extraction(remote, monkeypatch):
 def test_substring_filter_checks_the_folding():
     with pytest.raises(SourceTypeError, match=r"^The fold must be callable, not str$"):
         substring_filter("author", "galdos", fold="lower")
+
+
+class Corpus(ArchiveDataset):
+    """A dataset of one file, its archive that of the fixture remote"""
+
+    name = "corpus"
+    meta = {"license": "CC BY 4.0"}  # noqa: RUF012
+    url = "https://example.com/corpus_v1.tar.xz"
+    archive = "corpus_v1.tar.xz"
+    filename = "a.txt"
+    user_agent = "library"
+
+    def __iter__(self):
+        yield {"text": (self.dirpath / self.filename).read_text(encoding="utf-8")}
+
+    def get_records(self):
+        return iter(self)
+
+    def get_texts(self):
+        return (record["text"] for record in self)
+
+
+class Files(Corpus):
+    """The same archive as a dataset of many files"""
+
+    filename = ""
+
+    def is_complete(self):
+        return (self.dirpath / "b" / "c.txt").is_file()
+
+
+def test_archive_dataset(remote, monkeypatch):
+    filepath, checksum, _, calls = remote
+    monkeypatch.setattr(Corpus, "checksum", checksum)
+    corpus = Corpus(data_dir=str(filepath.parent))
+    assert repr(corpus) == "Dataset('corpus')"
+    assert corpus.info == {"name": "corpus", "license": "CC BY 4.0"}
+    assert corpus.data_dir == filepath.parent.resolve()
+    assert corpus.dirpath == corpus.data_dir / "corpus_v1"
+    assert corpus.filepath is None
+    corpus.download()
+    corpus.download()
+    assert calls == [(False, "library")]
+    assert corpus.check_data()
+    assert corpus.filepath == str(corpus.dirpath / "a.txt")
+    assert list(corpus.get_texts()) == ["first"]
+    corpus.download(force=True)
+    assert calls == [(False, "library"), (True, "library")]
+
+
+def test_archive_dataset_of_many_files(remote, monkeypatch):
+    filepath, checksum, _, _ = remote
+    monkeypatch.setattr(Files, "checksum", checksum)
+    files = Files(data_dir=filepath.parent)
+    assert files.filepath is None
+    files.download()
+    assert files.filepath == str(files.dirpath)
+    (files.dirpath / "b" / "c.txt").unlink()
+    assert files.filepath is None
+    with pytest.raises(DatasetNotFoundError, match="not found"):
+        files.check_data()
+    files.download()
+    assert files.filepath == str(files.dirpath)
+
+
+def test_archive_without_the_files_of_the_dataset(remote, monkeypatch):
+    filepath, checksum, _, _ = remote
+    monkeypatch.setattr(Corpus, "checksum", checksum)
+    monkeypatch.setattr(Corpus, "filename", "other.txt")
+    with pytest.raises(DatasetNotFoundError):
+        Corpus(data_dir=filepath.parent).download()
+
+
+def test_dataset_not_found(tmp_path, monkeypatch):
+    data_dir = tmp_path.resolve()
+    how = f"Download it in Python:\n>>> from {__name__} import Corpus\n>>> Corpus"
+    corpus = Corpus(data_dir=data_dir)
+    with pytest.raises(DatasetNotFoundError) as error:
+        corpus.check_data()
+    missing = f"The dataset corpus is not found or is incomplete in {data_dir}"
+    assert str(error.value) == f"{missing}\n{how}(data_dir={str(data_dir)!r}).download()"
+    # The default directory is not named, and the command downloads into it alone
+    monkeypatch.setattr(Corpus, "default_dir", tmp_path)
+    with pytest.raises(DatasetNotFoundError) as error:
+        Corpus().check_data()
+    assert str(error.value) == f"{missing}\n{how}().download()"
+    monkeypatch.setattr(Corpus, "command", "library download corpus")
+    with pytest.raises(DatasetNotFoundError) as error:
+        Corpus().check_data()
+    command = "Download it with the command library download corpus or in Python:\n"
+    assert str(error.value) == f"{missing}\n{command}{how.partition(chr(10))[2]}().download()"
+    with pytest.raises(DatasetNotFoundError) as error:
+        Corpus(data_dir=tmp_path / "other").check_data()
+    assert "library download" not in str(error.value)
+    # A relative directory of the library is the same one
+    monkeypatch.chdir(tmp_path.parent)
+    monkeypatch.setattr(Corpus, "default_dir", Path(tmp_path.name))
+    with pytest.raises(DatasetNotFoundError, match="command library download corpus"):
+        Corpus().check_data()
+
+
+def test_dataset_of_another_version(tmp_path):
+    for version in (3, 2):
+        (tmp_path / f"corpus_v{version}").mkdir()
+        (tmp_path / f"corpus_v{version}" / "a.txt").write_text("other", encoding="utf-8")
+    message = "\nThe directory has corpus_v2, corpus_v3, but this version of the library reads corpus_v1\n"
+    with pytest.raises(DatasetNotFoundError, match=message):
+        Corpus(data_dir=tmp_path).check_data()
+    # The versions are told by the file, which a dataset of many files does not name
+    with pytest.raises(DatasetNotFoundError) as error:
+        Files(data_dir=tmp_path).check_data()
+    assert "corpus_v2" not in str(error.value)
+
+
+def test_archive_without_a_version(tmp_path, monkeypatch):
+    monkeypatch.setattr(Corpus, "archive", "Corpus2011.zip")
+    (tmp_path / "corpus_v2").mkdir()
+    (tmp_path / "corpus_v2" / "a.txt").write_text("other", encoding="utf-8")
+    with pytest.raises(DatasetNotFoundError) as error:
+        Corpus(data_dir=tmp_path).check_data()
+    assert "corpus_v2" not in str(error.value)
+
+
+def test_archive_dataset_checks():
+    with pytest.raises(SourceTypeError, match="not NoneType"):
+        Corpus()
+    with pytest.raises(SourceTypeError, match="not int"):
+        Corpus(data_dir=5)
+    with pytest.raises(ParameterError):
+
+        class Untranslated(Corpus):
+            messages: ClassVar = dict(list(MESSAGES.items())[1:])

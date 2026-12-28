@@ -144,6 +144,32 @@ def test_hooks_of_the_keys_and_the_list():
         keyed.band_coverage(bands=[20001])
 
 
+def test_words_out_of_the_bands():
+    """The bands leave out the words of in_bands from both the ranked words and all of them"""
+
+    class Bands(English):
+        def in_bands(self, word, rank, /):
+            assert rank == self.rank(self.lemmas[self.words.index(word)])
+            return word != "." and len(word) > 2
+
+    stats = Bands("The cat of the cat sat on it", freq_dict=Dictionary())
+    counted = [
+        lemma for word, lemma in zip(stats.words, stats.lemmas, strict=True) if len(word) > 2
+    ]
+    assert len(counted) == 5 < stats.n_words
+    for bands, unique, lemmas in (((1, 1000), False, counted), ((1, 1000), True, set(counted))):
+        assert stats.band_coverage(bands=bands, unique=unique) == {
+            band: sum((stats.rank(lemma) or 10**6) <= band for lemma in lemmas) / len(lemmas)
+            for band in bands
+        }
+    assert stats.p_top1000 == stats.band_coverage(bands=[1000])[1000]
+    # A line of initials has no word of the bands
+    initials = Bands("J. B.", freq_dict=Dictionary())
+    assert isnan(initials.p_top1000)
+    assert isnan(initials.p_beyond_top10000)
+    assert isnan(initials.band_coverage(bands=[1000], unique=True)[1000])
+
+
 def test_source_of_a_document():
     document = parsed(["The", "cats", "sat"])
     assert English(document).lemmas == ("the", "cat", "sit")

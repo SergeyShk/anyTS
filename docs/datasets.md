@@ -1,6 +1,6 @@
 # Datasets
 
-The base of a dataset and the functions that download, verify and extract its archive and filter its records.
+The bases of the datasets - of any one, of a dataset in one archive, of a frequency dictionary and of a collection of literature - and the functions that download, verify and extract an archive and filter the records.
 
 ## Dataset
 
@@ -16,6 +16,105 @@ An abstract dataset: a name, a dictionary of reference information `meta` and th
 | `name` | `str` | - | Name of the dataset |
 | `meta` | `dict` | `None` | Reference information about the dataset |
 <!-- --8<-- [end:Dataset] -->
+
+## Dataset in an archive { #ArchiveDataset }
+
+``` {.python .signature}
+ArchiveDataset(*, data_dir=None)
+```
+
+<!-- --8<-- [start:ArchiveDataset] -->
+The base of a dataset that a library keeps in one archive. `download(force=False)` downloads the archive into the data directory, verifies its checksum and extracts it into the directory of its name without the extensions ([`fetch_archive`](#fetch_archive)); `check_data()` returns `True` when the files are in place and raises `DatasetNotFoundError` otherwise, with the versions of the dataset the directory has and the way to download the one the library reads. The attribute `data_dir` is the directory of the data, the property `dirpath` that of the extracted files, and `filepath` the path to the file of the dataset as a string, `None` before the download.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `data_dir` | `str` / `Path` | `None` | Directory of the data; the directory of the library by default |
+
+A directory that is neither a string nor a `Path` raises `SourceTypeError`.
+<!-- --8<-- [end:ArchiveDataset] -->
+
+## Frequency dictionary { #FreqDict }
+
+``` {.python .signature}
+FreqDict(*, data_dir=None)
+```
+
+<!-- --8<-- [start:FreqDict] -->
+The base of a frequency dictionary of lemmas, the [`ArchiveDataset`](#ArchiveDataset) of a table: lemma, part of speech, frequency per million words, range, dispersion and number of texts. Iterating over it gives a record (`dict`) for every row; for a lookup the parts of speech of a lemma are merged into an `Entry`, the frequencies summed and the range, the dispersion and the number of texts the greatest ones. The table is read once for all the objects of a class, so making a dictionary for every text is cheap.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `data_dir` | `str` / `Path` | `None` | Directory of the dictionary; the directory of the library by default |
+
+| Attribute | Type | Description |
+| :-------- | :--- | :---------- |
+| `entries` | `Mapping[str, Entry]` | Entries by lemma |
+| `min_ipm` | `float` | Minimum frequency of an entry |
+| `word_ipm` | `Mapping[str, float]` | Frequencies by the key a word form reaches without a part of speech, the reference of `keyness` |
+
+| Method | Description |
+| :----- | :---------- |
+| `lookup(lemma)` | `Entry(lemma, pos, ipm, range, dispersion, docs)` of a lemma in any case, `None` for one out of the dictionary; `in` and `len` count the entries |
+| `ipm(lemma)` | Frequency of a lemma, 0 for one out of the dictionary |
+| `get_records(*, pos=None, min_ipm=None, limit=None)` | Records of a part of speech (one of `pos_tags`), with the least frequency `min_ipm`, at most `limit` |
+| `get_texts(*, pos=None, min_ipm=None, limit=None)` | Lemmas of these records |
+
+A lemma that is not a string raises `SourceTypeError`, an unknown part of speech, a frequency that is not a number and a `limit` that is not a non-negative integer `ParameterError`, and reading a dictionary that is not downloaded `DatasetNotFoundError`.
+<!-- --8<-- [end:FreqDict] -->
+
+=== "Code"
+
+    ``` python
+    from pathlib import Path
+    from tempfile import mkdtemp
+
+    from anyts.datasets.freq_dict import FreqDict
+
+
+    class Words(FreqDict):
+        name = "words"
+        archive = "words_v1.tar.xz"
+        filename = "words.tsv"
+        pos_tags = ("NOUN", "VERB")
+
+
+    words = Words(data_dir=mkdtemp())
+    words.dirpath.mkdir()
+    _ = Path(words.dirpath, words.filename).write_text(
+        "lemma\tpos\tipm\trange\tdispersion\tdocs\n"
+        "run\tVERB\t310.5\t100\t97\t5120\n"
+        "run\tNOUN\t45.25\t98\t91\t2017\n"
+        "cat\tNOUN\t46.6\t99\t90\t1318\n",
+        encoding="utf-8",
+    )
+    words.lookup("Run")
+    words.ipm("cat"), words.ipm("ran")
+    list(words.get_texts(pos="NOUN"))
+    ```
+
+=== "Result"
+
+    ```
+    Entry(lemma='run', pos=('VERB', 'NOUN'), ipm=355.75, range=100, dispersion=97, docs=5120)
+    (46.6, 0.0)
+    ['run', 'cat']
+    ```
+
+## Collection of literature { #Literature }
+
+``` {.python .signature}
+Literature(*, data_dir=None)
+```
+
+<!-- --8<-- [start:Literature] -->
+The base of a collection of literary works, an [`ArchiveDataset`](#ArchiveDataset) whose directory has the list of the works, `metadata.tsv`, and the text of every work in its file; `filepath` is that directory. Iterating over it gives the records in the order of the list, a text read when its record is reached; a record is a `dict` with the keys `id`, `genre`, `author`, `title`, `year_from`, `year_to`, `country`, `text` and `file`. The attributes `genres` and `authors` are the genres and the names of the authors by the names of their folders.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `data_dir` | `str` / `Path` | `None` | Directory of the data; the directory of the library by default |
+
+`get_records` and `get_texts` give the records and the texts alone, filtered by keyword: `genre` - one of `genres`; `author` - words of the name, such as the surname alone, or the name with initials; `title` and `country` - a substring, regardless of case, accents and punctuation; `year_from` and `year_to` - bounds of the years of the first publication; `min_len` and `max_len` - bounds of the length of the text in characters; `limit` - the number of records. An unknown genre and a filter of a wrong type or with its bounds in the wrong order raise `ParameterError`, and reading a collection that is not downloaded `DatasetNotFoundError`.
+<!-- --8<-- [end:Literature] -->
 
 ## Fetching an archive { #fetch_archive }
 
@@ -166,6 +265,22 @@ Returns the predicates that keep the records whose field `text` is at least `min
 A bound that is not an integer or is below one, or a minimum greater than the maximum, raises `ParameterError`.
 <!-- --8<-- [end:length_filters] -->
 
+<!-- --8<-- [start:year_filters] -->
+``` {.python .signature}
+year_filters(year_from, year_to, *, messages=None)
+```
+
+Returns the predicates that keep the records whose field `year_from` is at least `year_from` and whose field `year_to` is at most `year_to`; a record without a year (`None`) passes no bound.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `year_from` | `int` | - | Earliest year; `None` - no bound |
+| `year_to` | `int` | - | Latest year; `None` - no bound |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+
+A year that is not an integer, or an earliest year greater than the latest one, raises `ParameterError`.
+<!-- --8<-- [end:year_filters] -->
+
 ``` {.python .signature}
 substring_filter(field, value, *, fold=fold_diacritics, messages=None)
 ```
@@ -242,5 +357,35 @@ The class attributes `repr_name` and `name_key` are the name of the class in `re
 <!-- --8<-- [end:Dataset-hooks] -->
 
 In the core `repr_name` is `"Dataset"` and `name_key` is `"name"`.
+
+<!-- --8<-- [start:ArchiveDataset-hooks] -->
+A subclass of `ArchiveDataset` describes its archive and reads the files (`__iter__`, `get_records` and `get_texts`):
+
+| Hook | Kind | Description |
+| :--- | :--- | :---------- |
+| `name`, `meta` | class attribute | Name of the dataset and the reference information about it |
+| `url`, `archive`, `checksum` | class attribute | Address, name and SHA-256 checksum of the archive; the archive of a dataset with versions is `<name>_v<N>` with an extension |
+| `filename` | class attribute | Name of the file of the dataset in its directory; empty by default, for a dataset of many files, whose `filepath` is the directory |
+| `dirpath` | property | Directory the files are read from, that of the extracted archive by default; a library returns another one for the files its earlier version left there |
+| `is_complete()` | method | Whether the files are in place: the file `filename` of `dirpath` by default |
+| `default_dir` | class attribute | Directory of the data by default; without it `data_dir` must be given |
+| `command` | class attribute | Command that downloads the dataset into the default directory, for the message of `DatasetNotFoundError`; none by default |
+| `user_agent` | class attribute | User-Agent header of the request, the name of the library |
+| `messages` | class attribute | Messages of the errors by key; `MESSAGES` by default |
+<!-- --8<-- [end:ArchiveDataset-hooks] -->
+
+<!-- --8<-- [start:FreqDict-hooks] -->
+Besides those of `ArchiveDataset`, a subclass of `FreqDict` sets:
+
+| Hook | Kind | Description |
+| :--- | :--- | :---------- |
+| `pos_tags` | class attribute | Parts of speech of the table |
+| `fold(lemma)` | class method | Folding of a lemma for its lookup; `fold_form` of `anyts.utils` by default |
+| `word_key(lemma, pos)` | class method | Key of `word_ipm` for a row: the lemma by default, or the key a form reaches without a part of speech, for a table that keeps the form of a proper noun |
+<!-- --8<-- [end:FreqDict-hooks] -->
+
+<!-- --8<-- [start:Literature-hooks] -->
+Besides those of `ArchiveDataset`, a subclass of `Literature` sets the class attributes `genres`, `authors` and `skip_middle_names`, whether a second name of the author asked for may be absent from the record (`skip_middle` of `name_filter`), as it is by default. The list of the works is a UTF-8 table with a heading, separated by tabs: `file`, the path of the text in the directory, `genre`, `author`, `title`, `year_from`, `year_to` and `country`.
+<!-- --8<-- [end:Literature-hooks] -->
 
 </details>

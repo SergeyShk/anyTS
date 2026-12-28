@@ -50,7 +50,10 @@ from anyts.datasets import (
     sha256,
     substring_filter,
     to_path,
+    year_filters,
 )
+from anyts.datasets.freq_dict import FreqDict
+from anyts.datasets.literature import Literature
 from anyts.diversity_stats import (
     DiversityStats,
     calc_burstiness,
@@ -62,6 +65,7 @@ from anyts.document import document_part, get_tree, to_document
 from anyts.exceptions import (
     AnyTSError,
     DataFileError,
+    DatasetNotFoundError,
     DownloadError,
     MissingDependencyError,
     ParameterError,
@@ -296,6 +300,33 @@ def zip_archive(members: dict[str, str], name: str = "data.zip") -> Path:
 def fetched(archive: Path, checksum: str) -> None:
     """The archive fetched by its file address into a new directory"""
     fetch_archive(archive.as_uri(), scratch() / archive.name, checksum, True, messages=OWN)
+
+
+class Dictionary(FreqDict):
+    name = "own"
+    archive = "own_v1.zip"
+    filename = "own.tsv"
+    pos_tags = ("NOUN",)
+    messages = OWN
+
+
+class Works(Literature):
+    genres = ("prose",)
+    messages = OWN
+
+
+def not_downloaded(first: int, last: int | None = None, command: str = "") -> None:
+    """The lines of the error of a dataset that is not downloaded, next to its other version"""
+    data_dir = scratch()
+    (data_dir / "own_v2").mkdir()
+    (data_dir / "own_v2" / Dictionary.filename).write_text("x")
+    try:
+        if command:
+            hooked(Dictionary, default_dir=data_dir, command=command)().check_data()
+        Dictionary(data_dir=data_dir).check_data()
+    except DatasetNotFoundError as error:
+        lines = str(error).split("\n")[first:last]
+        raise DatasetNotFoundError("\n".join(lines)) from error
 
 
 def cannot_replace() -> None:
@@ -916,6 +947,17 @@ CASES = [
     ("replace_directory", DataFileError, cannot_replace),
     ("filter_value", ParameterError, lambda: substring_filter("author", 5, messages=OWN)),
     ("text_len_order", ParameterError, lambda: length_filters(5, 2, messages=OWN)),
+    ("year_order", ParameterError, lambda: year_filters(1900, 1800, messages=OWN)),
+    ("unknown_pos", ParameterError, lambda: list(Dictionary(data_dir=".").get_records(pos="X"))),
+    (
+        "unknown_genre",
+        ParameterError,
+        lambda: list(Works(data_dir=".").get_records(genre="novel")),
+    ),
+    ("no_dataset", DatasetNotFoundError, lambda: not_downloaded(0, 1)),
+    ("dataset_versions", DatasetNotFoundError, lambda: not_downloaded(1, 2)),
+    ("dataset_download", DatasetNotFoundError, lambda: not_downloaded(2)),
+    ("dataset_command", DatasetNotFoundError, lambda: not_downloaded(2, command="own download")),
     ("path_type", SourceTypeError, lambda: to_path(5, messages=OWN)),
     (
         "create_directory",
@@ -1224,6 +1266,32 @@ def test_every_message_is_raised():
         if path.name != "constants.py"
     )
     assert {key for key in MESSAGES if f'"{key}"' in code} == set(MESSAGES)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: Dictionary(data_dir=5),
+        lambda: hooked(Dictionary, archive="own")(data_dir=scratch()).download(),
+        lambda: Dictionary(data_dir=".").lookup(5),
+        lambda: list(Dictionary(data_dir=".").get_records(min_ipm="1")),
+        lambda: list(Dictionary(data_dir=".").get_records(limit=-1)),
+        *(
+            lambda wrong=wrong: list(Works(data_dir=".").get_records(**wrong))
+            for wrong in (
+                {"author": 5},
+                {"title": 5},
+                {"country": 5},
+                {"year_from": "1884"},
+                {"min_len": 0},
+                {"limit": -1},
+            )
+        ),
+    ],
+)
+def test_datasets_raise_the_messages_of_a_library(call):
+    with pytest.raises((ParameterError, SourceTypeError), match=r"^Own: "):
+        call()
 
 
 @pytest.mark.parametrize(

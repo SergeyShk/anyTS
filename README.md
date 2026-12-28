@@ -29,7 +29,7 @@
 * **[Visualization](https://sergeyshk.github.io/anyTS/visualizers/zipf/)** - Zipf's law, vocabulary growth and frequency spectrum, sentence lengths, rhythm of the lines of a verse, literature fingerprinting, word tree, corpus and stylometric plots, the labels of the plots as a parameter; the highlighting of a text by layers
 * **[Command line](https://sergeyshk.github.io/anyTS/cli/)** - the frame of the command of a language library over its classes: the statistics of texts as a table, JSON or CSV, by text or by part, and the report of a text
 * **[HTML report](https://sergeyshk.github.io/anyTS/report/)** - the statistics of a text with their readings, the statistics of its sentences, the highlighted text and plots in one HTML file that needs nothing outside it
-* **[Datasets](https://sergeyshk.github.io/anyTS/datasets/)** - the base of a dataset: downloading an archive with a checksum, safe extraction and filters of the records
+* **[Datasets](https://sergeyshk.github.io/anyTS/datasets/)** - the bases of a dataset, a frequency dictionary and a collection of literature: downloading an archive with a checksum, safe extraction and filters of the records
 * **[Exceptions](https://sergeyshk.github.io/anyTS/exceptions/)** - one hierarchy whose classes are also built-in exceptions
 
 The reference of every function is a named section that the libraries include in their own documentation, so a formula is described in one place.

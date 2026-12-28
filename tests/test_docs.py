@@ -50,6 +50,9 @@ VISUALIZER_MODULES = [
         "zipf",
     )
 ]
+DATASET_MODULES = [
+    importlib.import_module(f"anyts.datasets.{name}") for name in ("freq_dict", "literature")
+]
 PAGES = sorted(DOCS.rglob("*.md"))
 # The marker and the name rule of pymdownx.snippets
 MARKER = re.compile(r"-{1,}8<-{1,}[ \t]+\[[ \t]*(start|end)[ \t]*:[ \t]*([^\]\s]*)[ \t]*\]")
@@ -146,7 +149,9 @@ def test_public_api_has_sections():
         *public_names(unadapted_readability_stats),
         "BasicStats",
         "Dataset",
+        "ArchiveDataset",
         *(name for module in CORPUS_MODULES for name in public_names(module)),
+        *(name for module in DATASET_MODULES for name in public_names(module)),
         *(name for module in VISUALIZER_MODULES for name in public_names(module)),
     }
     assert public_names(exceptions) == []
@@ -188,6 +193,7 @@ MODULES = [
     unadapted_readability_stats,
     utils,
     *CORPUS_MODULES,
+    *DATASET_MODULES,
     *VISUALIZER_MODULES,
 ]
 # A signature block of a page: ``` {.python .signature} with one call on one line

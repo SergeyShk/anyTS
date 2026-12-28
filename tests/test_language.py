@@ -325,6 +325,17 @@ def test_annotations_of_a_readability(library, language, readability, annotated,
         assert language.analyzer.calls == 1
 
 
+def test_own_language_of_a_report(library, language):
+    """The language of a report comes before that of its classes, which is for one without it"""
+    own = Language(Segmenter("es"), Analyzer, Parser)
+    classes = {"morph": library.stats_classes["morph"]}
+    for page_language, annotated, idle in ((own, own, language), (None, language, own)):
+        own.analyzer.calls = language.analyzer.calls = 0
+        page = type("Page", (Report,), {"stats_classes": classes, "language": page_language})
+        assert set(page(TEXT).stats["morph"].pos) == {"X"}
+        assert (annotated.analyzer.calls, idle.analyzer.calls) == (1, 0)
+
+
 @pytest.mark.parametrize(
     ("layers", "counts", "calls"),
     [

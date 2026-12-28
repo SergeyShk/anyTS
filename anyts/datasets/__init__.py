@@ -16,8 +16,15 @@ from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, ClassVar
 
-from .exceptions import DataFileError, DownloadError, ParameterError, SourceTypeError
-from .utils import _messages, check_callable, check_integer
+from ..constants import MESSAGES
+from ..exceptions import (
+    DataFileError,
+    DatasetNotFoundError,
+    DownloadError,
+    ParameterError,
+    SourceTypeError,
+)
+from ..utils import _messages, check_callable, check_integer, check_messages
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +101,164 @@ class Dataset(metaclass=ABCMeta):
     @abstractmethod
     def download(self, *, force: bool = False) -> None:
         raise NotImplementedError
+
+
+class ArchiveDataset(Dataset):
+    """
+    Base of a dataset that a library keeps in one archive
+
+    Description:
+        The archive is downloaded into the data directory, verified and extracted into the
+        directory of its name without the extensions. A subclass describes the archive with
+        the class attributes and reads the files: __iter__, get_texts and get_records
+
+    Arguments:
+        data_dir (str|Path): Directory of the data; default_dir by default
+
+    Attributes:
+        data_dir (Path): Directory of the data
+        dirpath (Path): Directory of the extracted files
+        filepath (str|None): Path to the file of the dataset, None before the download
+
+    Methods:
+        is_complete: Whether the files of the dataset are in place
+        check_data: Checking that the files of the dataset are in place
+        download: Downloading the archive and extracting the files
+
+    Class attributes:
+        name (str): Name of the dataset
+        meta (dict[str, str]): Reference information about the dataset
+        url (str): Address of the archive
+        archive (str): Name of the archive; that of a dataset with versions is
+            <name>_v<N> with an extension
+        checksum (str): SHA-256 checksum of the archive
+        filename (str): Name of the file of the dataset in its directory; empty for a
+            dataset of many files
+        default_dir (Path): Directory of the data by default
+        command (str): Command that downloads the dataset into the default directory, for
+            the message of the error
+        user_agent (str): User-Agent header of the request
+        messages (dict[str, str]): Messages of the errors by key (MESSAGES)
+
+    Raises:
+        SourceTypeError: If the directory of the data is neither a string nor a Path
+        ParameterError: When a class is defined, if its messages are incomplete
+    """
+
+    name: str = ""
+    meta: dict[str, str] = {}  # noqa: RUF012
+    url: ClassVar[str] = ""
+    archive: ClassVar[str] = ""
+    checksum: ClassVar[str] = ""
+    filename: ClassVar[str] = ""
+    default_dir: ClassVar[Path | None] = None
+    command: ClassVar[str] = ""
+    user_agent: ClassVar[str] = USER_AGENT
+    messages: ClassVar[Mapping[str, str]] = MESSAGES
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        check_messages(cls.messages)
+
+    def __init__(self, *, data_dir: str | Path | None = None) -> None:
+        super().__init__(self.name, meta=self.meta)
+        path: Any = self.default_dir if data_dir is None else data_dir
+        self.data_dir = to_path(path, messages=self.messages).resolve()
+
+    @property
+    def dirpath(self) -> Path:
+        """
+        Directory the files are read from: that of the extracted archive; a library may override
+        it for the files an earlier version of the library left elsewhere
+        """
+        return self.data_dir / _stem(self.archive)
+
+    @property
+    def filepath(self) -> str | None:
+        """
+        Path to the file of the dataset, or to the directory of a dataset of many files; None
+        before the download
+        """
+        return str(self.dirpath / self.filename) if self.is_complete() else None
+
+    def is_complete(self) -> bool:
+        """
+        Checking whether the files of the dataset are in place
+
+        Returns:
+            bool: Whether the file filename is in the directory; a dataset of many files
+                overrides it
+        """
+        return (self.dirpath / self.filename).exists()
+
+    def check_data(self) -> bool:
+        """
+        Checking that the files of the dataset are in place
+
+        Description:
+            The error names the versions of the dataset in the directory that the library
+            does not read, and how to download its own
+
+        Returns:
+            bool: Result of the check
+
+        Raises:
+            DatasetNotFoundError: If the dataset is not found
+        """
+        if self.is_complete():
+            return True
+        messages, cls = self.messages, type(self)
+        lines = [messages["no_dataset"].format(name=self.name, path=self.data_dir)]
+        version = self.dirpath.name.removeprefix(f"{self.name}_v")
+        if self.filename and version.isdecimal():
+            others = other_versions(self.data_dir, self.name, int(version), self.filename)
+            if others:
+                lines.append(
+                    messages["dataset_versions"].format(
+                        found=", ".join(others), expected=self.dirpath.name
+                    )
+                )
+        default = (
+            self.default_dir is not None and self.data_dir == to_path(self.default_dir).resolve()
+        )
+        key = "dataset_command" if default and self.command else "dataset_download"
+        lines.append(
+            messages[key].format(
+                command=self.command,
+                module=cls.__module__,
+                cls=cls.__name__,
+                arguments="" if default else f"data_dir={str(self.data_dir)!r}",
+            )
+        )
+        raise DatasetNotFoundError("\n".join(lines))
+
+    def download(self, *, force: bool = False) -> None:
+        """
+        Downloading the archive of the dataset and extracting the files
+
+        Description:
+            The archive is verified against its SHA-256 checksum and downloaded again once
+            if it fails, and removed once the files are in place (fetch_archive); missing
+            files are downloaded again
+
+        Arguments:
+            force (bool): Download the dataset even if it is already downloaded
+
+        Raises:
+            DownloadError: If the archive cannot be downloaded or fails the checksum
+            DataFileError: If the archive cannot be extracted
+            DatasetNotFoundError: If the archive lacks the files of the dataset
+        """
+        fetch_archive(
+            self.url,
+            self.data_dir / self.archive,
+            self.checksum,
+            not self.is_complete(),
+            force=force,
+            user_agent=self.user_agent,
+            messages=self.messages,
+        )
+        self.check_data()
 
 
 def fetch_archive(
@@ -502,6 +667,45 @@ def length_filters(
         filters.append(lambda record: len(record["text"]) <= max_len)
     if min_len is not None and max_len is not None and min_len > max_len:
         raise ParameterError(messages["text_len_order"])
+    return filters
+
+
+def year_filters(
+    year_from: int | None, year_to: int | None, *, messages: Mapping[str, str] | None = None
+) -> Filters:
+    """
+    Filters of the records by the years of a work
+
+    Description:
+        The first year of a record is its field year_from and the last one year_to; a record
+        without them passes no bound
+
+    Arguments:
+        year_from (int): Earliest year; None - no bound
+        year_to (int): Latest year; None - no bound
+        messages (dict[str, str]): Messages of the errors by key, in place of those of
+            the library
+
+    Returns:
+        Filters: List of predicates on a record
+
+    Raises:
+        ParameterError: If a year is not an integer, or the earliest year is greater than
+            the latest one
+    """
+    messages = _messages(messages)
+    filters: Filters = []
+    for value, param in ((year_from, "year_from"), (year_to, "year_to")):
+        if value is not None:
+            check_integer(value, param, message=messages["integer_param"])
+    if year_from is not None:
+        filters.append(
+            lambda record: (year := record["year_from"]) is not None and year >= year_from
+        )
+    if year_to is not None:
+        filters.append(lambda record: (year := record["year_to"]) is not None and year <= year_to)
+    if year_from is not None and year_to is not None and year_from > year_to:
+        raise ParameterError(messages["year_order"])
     return filters
 
 
