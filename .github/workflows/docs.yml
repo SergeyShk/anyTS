@@ -1,7 +1,7 @@
 name: docs
 
-# The site describes the released package: it is deployed from a release, and by hand for a fix
-# of the docs of the release
+# The site describes the released package: it is deployed from a release, and by hand from the tag
+# or the branch of a release - a run on master puts the pages of the next version on the site
 on:
   release:
     types: [published]

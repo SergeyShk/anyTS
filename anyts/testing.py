@@ -40,6 +40,7 @@ _FENCE = re.compile(r"^(\s*)```(.*)$")
 _TAB = re.compile(r'^(\s*)=== "([^"]+)"')
 # The lines of a traceback that a Result abridges
 _TRACEBACK = re.compile(r"^\s*(Traceback \(most recent call last\):|\.\.\.)\s*$", re.MULTILINE)
+_FLOAT = re.compile(r"-?\d+\.\d+")
 _LONG_FLOAT = re.compile(r"-?\d+\.\d{11,}")
 
 
@@ -328,6 +329,21 @@ def _spaced(text: str) -> str:
     return re.sub(r"(['\"]) \1", "", re.sub(r"\s+", " ", text).strip())
 
 
+def _same(found: str, wanted: str) -> bool:
+    """Whether two texts are the same but for the last digits of long floats, which depend on the
+    machine and on the version of numpy"""
+    if _FLOAT.sub("#", found) != _FLOAT.sub("#", wanted):
+        return False
+    return all(
+        one == other
+        or (
+            (_LONG_FLOAT.fullmatch(one) or _LONG_FLOAT.fullmatch(other)) is not None
+            and math.isclose(float(one), float(other))
+        )
+        for one, other in zip(_FLOAT.findall(found), _FLOAT.findall(wanted), strict=True)
+    )
+
+
 def _matches(outputs: list[tuple[str, Any]], expected: str) -> bool:
     """Whether the outputs give the Result, whatever the breaks of the lines and the form of the
     values"""
@@ -338,8 +354,10 @@ def _matches(outputs: list[tuple[str, Any]], expected: str) -> bool:
         lambda value: value.to_string() if hasattr(value, "to_string") else repr(value),
     )
     return any(
-        _spaced("\n".join(form(item) if kind == "value" else item for kind, item in outputs))
-        == wanted
+        _same(
+            _spaced("\n".join(form(item) if kind == "value" else item for kind, item in outputs)),
+            wanted,
+        )
         for form in forms
     )
 
@@ -351,7 +369,8 @@ def example_errors(text: str, *, tabs: tuple[str, str] = ("Code", "Result")) -> 
     Description:
         The blocks run one after another in one namespace, as a reader runs them, with all
         they do: the files go to the current directory, the datasets are downloaded. The line
-        breaks of a result do not matter, and a traceback may be cut to its last line
+        breaks of a result do not matter, long floats are compared to nine digits, and a
+        traceback may be cut to its last line
 
     Arguments:
         text (str): Text of the page

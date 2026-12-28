@@ -397,6 +397,23 @@ def test_forms_of_a_value(value, result):
     assert example_errors(tabs(repr(value), result.replace("house", "yard", 1))) != []
 
 
+@pytest.mark.parametrize(
+    ("result", "same"),
+    [
+        ("{'mean': 0.30000000000000004, 'share': 0.25}", True),
+        ("{'mean': 0.3, 'share': 0.25}", True),
+        ("{'mean': 0.3000000001, 'share': 0.25}", True),
+        ("{'mean': 0.300000003, 'share': 0.25}", False),
+        ("{'mean': 0.30000000000000004, 'share': 0.2500000001}", False),
+        ("{'mean': 0.30000000000000004}", False),
+    ],
+)
+def test_long_floats_of_a_page(result, same):
+    """The last digits of a long float depend on the machine, a short one is shown as it is"""
+    code = "{'mean': 0.1 + 0.2, 'share': 0.25}"
+    assert (example_errors(tabs(code, result)) == []) is same
+
+
 def test_wide_table_of_a_page():
     """A page shows a table as repr does, cut to the width of the terminal, or whole"""
     code = "import pandas as pd\n\npd.DataFrame([[0.5] * 20], columns=['column'] * 20)"
