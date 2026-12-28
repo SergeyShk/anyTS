@@ -47,7 +47,7 @@ def test_signatures():
 example_errors(text, *, tabs=('Code', 'Result'))
 ```
 
-Runs the Python blocks of a page one after another in one namespace, as a reader does, and gives those that fail and those of a tab with code whose output differs from the tab with the result after it. The output is what an interpreter prints to the standard output, whatever the line breaks; a table of `pandas` may be shown whole, and a traceback cut to its last line. A block that has no end or stands in a tab of another name is an error too.
+Runs the Python blocks of a page one after another in one namespace, as a reader does, and gives those that fail and those of a tab with code whose output differs from the tab with the result after it. The output is what an interpreter prints to the standard output, whatever the line breaks and the digits of a long float after the ninth, which differ between machines; a table of `pandas` may be shown whole, and a traceback cut to its last line. A block that has no end or stands in a tab of another name is an error too.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |

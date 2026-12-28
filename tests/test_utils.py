@@ -599,6 +599,30 @@ def test_load_once():
     assert load("a") is not first
 
 
+def test_load_once_during_another_load():
+    # What is loaded comes back at once while another thread loads
+    from anyts.utils import load_once
+
+    started, go = threading.Event(), threading.Event()
+
+    @load_once
+    def load(name):
+        if name == "slow":
+            started.set()
+            go.wait(10)
+        return [name]
+
+    fast = load("fast")
+    with ThreadPoolExecutor(2) as pool:
+        slow = pool.submit(load, "slow")
+        started.wait(10)
+        try:
+            assert pool.submit(load, "fast").result(5) is fast
+        finally:
+            go.set()
+        assert slow.result(10) == ["slow"]
+
+
 def test_load_once_calls_itself():
     from anyts.utils import load_once
 

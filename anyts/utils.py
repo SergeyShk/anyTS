@@ -8,7 +8,7 @@ import threading
 import unicodedata
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence, Set, Sized
 from contextlib import contextmanager
-from functools import lru_cache, wraps
+from functools import cache, lru_cache, wraps
 from importlib import import_module
 from itertools import repeat
 from numbers import Integral, Real
@@ -697,23 +697,24 @@ def load_once(function: Callable[_Params, _Resource]) -> _Loader[_Params, _Resou
         loading
         True
     """
-    loaded: dict[Any, _Resource] = {}
+    loaded = cache(function)
     # By process: a lock taken during a fork stays taken in the child
     locks: dict[int, threading.RLock] = {}
 
+    # The outer cache answers without the lock, the inner one under it
+    @cache
     @wraps(function, updated=())
-    def load(*args: _Params.args, **kwargs: _Params.kwargs) -> _Resource:
-        key = args, tuple(sorted(kwargs.items()))
-        try:
-            return loaded[key]
-        except KeyError:
-            pass
+    def load(*args: Any, **kwargs: Any) -> _Resource:
         with locks.setdefault(os.getpid(), threading.RLock()):
-            if key not in loaded:
-                loaded[key] = function(*args, **kwargs)
-            return loaded[key]
+            return loaded(*args, **kwargs)
 
-    load.cache_clear = loaded.clear  # type: ignore[attr-defined]
+    clear = load.cache_clear
+
+    def cache_clear() -> None:
+        loaded.cache_clear()
+        clear()
+
+    load.cache_clear = cache_clear  # type: ignore[method-assign]
     return cast("_Loader[_Params, _Resource]", load)
 
 

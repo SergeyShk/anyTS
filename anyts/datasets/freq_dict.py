@@ -71,7 +71,8 @@ class FreqDict(ArchiveDataset):
 
     def __init__(self, *, data_dir: str | Path | None = None) -> None:
         super().__init__(data_dir=data_dir)
-        self._path: Path | None = None
+        # A string: the hash of a Path would be computed at every lookup
+        self._path: str | None = None
 
     @classmethod
     def fold(cls, lemma: str, /) -> str:
@@ -228,11 +229,11 @@ class FreqDict(ArchiveDataset):
         """
         return _load_word_ipm(type(self), self._file())
 
-    def _file(self) -> Path:
+    def _file(self) -> str:
         """Path to the file of the dictionary, checked on the first reading"""
         if self._path is None:
             self.check_data()
-            self._path = self.dirpath / self.filename
+            self._path = str(self.dirpath / self.filename)
         return self._path
 
     def lookup(self, lemma: str) -> Entry | None:
@@ -279,16 +280,16 @@ class FreqDict(ArchiveDataset):
         return isinstance(lemma, str) and self.fold(lemma) in self.entries
 
 
-def _rows(filepath: Path) -> Iterator[list[str]]:
+def _rows(filepath: str | Path) -> Iterator[list[str]]:
     """Rows of the file of a dictionary after its heading"""
-    with filepath.open(encoding="utf-8", newline="") as file:
+    with Path(filepath).open(encoding="utf-8", newline="") as file:
         reader = csv.reader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
         next(reader)
         yield from reader
 
 
 @load_once
-def _load_entries(cls: type[FreqDict], filepath: Path) -> Mapping[str, Entry]:
+def _load_entries(cls: type[FreqDict], filepath: str) -> Mapping[str, Entry]:
     """Entries of the file of a dictionary by lemma"""
     entries: dict[str, Entry] = {}
     for lemma, pos, ipm, range_, dispersion, docs in _rows(filepath):
@@ -309,13 +310,13 @@ def _load_entries(cls: type[FreqDict], filepath: Path) -> Mapping[str, Entry]:
 
 
 @load_once
-def _load_min_ipm(cls: type[FreqDict], filepath: Path) -> float:
+def _load_min_ipm(cls: type[FreqDict], filepath: str) -> float:
     """Minimum frequency of an entry of the file of a dictionary"""
     return min(entry.ipm for entry in _load_entries(cls, filepath).values())
 
 
 @load_once
-def _load_word_ipm(cls: type[FreqDict], filepath: Path) -> Mapping[str, float]:
+def _load_word_ipm(cls: type[FreqDict], filepath: str) -> Mapping[str, float]:
     """Frequencies of the file of a dictionary by the keys of word_key, summed over the rows"""
     ipm: dict[str, float] = {}
     for lemma, pos, value, *_ in _rows(filepath):
