@@ -95,8 +95,7 @@ jobs:
   libraries:
     # The tests of the language libraries on the core of this branch. Tests marked core_sync
     # compare the pages and messages of a library with its released core, so the library
-    # follows a change of the core in them when it moves onto that core; they are skipped here,
-    # as the examples of its pages, which a job of the library runs
+    # follows a change of the core in them when it moves onto that core; they are skipped here
     name: libraries (${{ matrix.library }})
     runs-on: ubuntu-latest
     # A library moves onto a new minor of the core after its release: until then (pending) its
@@ -134,7 +133,7 @@ jobs:
           uv pip install ../anyTS
       - name: Run tests
         working-directory: library
-        run: uv run --no-sync pytest -m "not network and not core_sync and not examples"
+        run: uv run --no-sync pytest -m "not network and not core_sync"
 
   examples:
     runs-on: ubuntu-latest
