@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import os
 import re
 import sys
 import threading
@@ -15,7 +16,7 @@ from re import Pattern
 from statistics import StatisticsError, fmean
 from string import Formatter
 from types import FrameType, ModuleType
-from typing import TYPE_CHECKING, Any, TypeGuard, TypeVar, cast
+from typing import TYPE_CHECKING, Any, ParamSpec, Protocol, TypeGuard, TypeVar, cast
 
 from .constants import MESSAGES, RETIRED_MESSAGES
 from .exceptions import ParameterError, SourceError, SourceTypeError
@@ -26,6 +27,8 @@ if TYPE_CHECKING:
     from .document import TreeWord
 
 _WordFunction = TypeVar("_WordFunction", bound=Callable[..., Any])
+_Params = ParamSpec("_Params")
+_Resource = TypeVar("_Resource", covariant=True)
 _WHITESPACE = re.compile(r"\s")
 
 # Punctuation, symbols, combining marks, invisible format characters and lone surrogates
@@ -501,36 +504,205 @@ def is_document(value: object) -> TypeGuard[Document]:
     return document is not None and isinstance(value, document)
 
 
-def _takes_word(function: _WordFunction) -> _WordFunction:
-    """A function of a word: a value that is no TreeWord raises SourceTypeError; the module
-    calls the unchecked function (unchecked) on the words of its trees"""
+def _messages(messages: Mapping[str, str] | None) -> Mapping[str, str]:
+    """Messages of the errors of a function: MESSAGES with those given over them, the given ones
+    as they are when complete, as those of a class"""
+    if messages is None:
+        return MESSAGES
+    if not isinstance(messages, Mapping) or MESSAGES.keys() <= messages.keys():
+        return messages
+    return {**MESSAGES, **messages}
+
+
+def _call_message(key: str, params: Mapping[str, Any], own: Mapping[str, str]) -> str:
+    """Message of a key: that of the argument messages of a call, or of own without it"""
+    message: str = (params.get("messages") or own).get(key, own[key])
+    return message
+
+
+def takes_word(
+    function: _WordFunction, *, messages: Mapping[str, str] | None = None
+) -> _WordFunction:
+    """
+    Decorator of a function of a word of the tree that checks the word
+
+    Description:
+        A first argument that is not a TreeWord raises SourceTypeError. The function
+        without the check is that of unchecked, for the words a module takes from a tree itself
+
+    Arguments:
+        function (Callable): Function whose first argument is a word of the tree
+        messages (dict[str, str]): Messages of the errors by key; those of an argument
+            messages of the function take precedence, MESSAGES by default
+
+    Returns:
+        Callable: Function with the check
+
+    Example:
+        >>> from anyts.utils import takes_word
+        >>> @takes_word
+        ... def is_noun(word):
+        ...     return word.upos == "NOUN"
+        >>> is_noun("cat")
+        Traceback (most recent call last):
+        ...
+        anyts.exceptions.SourceTypeError: A TreeWord is expected, not str
+    """
+
+    own = _messages(messages)
 
     @wraps(function)
     def checked(word: object, *args: Any, **kwargs: Any) -> Any:
-        check_tree_word(word, message=_messages(kwargs.get("messages"))["tree_word_type"])
+        check_tree_word(word, message=_call_message("tree_word_type", kwargs, own))
         return function(word, *args, **kwargs)
 
     checked.__unchecked__ = function  # type: ignore[attr-defined]
     return cast(_WordFunction, checked)
 
 
-def _takes_words(function: _WordFunction) -> _WordFunction:
-    """A function of a sequence of words: a value that is not iterable or an item that is no
-    TreeWord raises SourceTypeError, and an iterator is read once"""
+def takes_words(
+    function: _WordFunction, *, messages: Mapping[str, str] | None = None
+) -> _WordFunction:
+    """
+    Decorator of a function of a sequence of words of the tree that checks the words
+
+    Description:
+        A first argument that is not iterable or an item of it that is not a TreeWord raises
+        SourceTypeError; an iterator is read once, and the function gets a list
+
+    Arguments:
+        function (Callable): Function whose first argument is words of the tree
+        messages (dict[str, str]): Messages of the errors by key, as in takes_word
+
+    Returns:
+        Callable: Function with the check
+
+    Example:
+        >>> from anyts.utils import takes_words
+        >>> @takes_words
+        ... def count_nouns(words):
+        ...     return sum(word.upos == "NOUN" for word in words)
+        >>> count_nouns(["cat"])
+        Traceback (most recent call last):
+        ...
+        anyts.exceptions.SourceTypeError: A TreeWord is expected, not str
+    """
+
+    own = _messages(messages)
 
     @wraps(function)
     def checked(words: object, *args: Any, **kwargs: Any) -> Any:
-        messages = _messages(kwargs.get("messages"))
         if not isinstance(words, Iterable):
             kind = type(words).__name__
-            raise SourceTypeError(messages["list_param"].format(param="words", type=kind))
+            message = _call_message("list_param", kwargs, own)
+            raise SourceTypeError(message.format(param="words", type=kind))
         items = list(words)
+        message = _call_message("tree_word_type", kwargs, own)
         for word in items:
-            check_tree_word(word, message=messages["tree_word_type"])
+            check_tree_word(word, message=message)
         return function(items, *args, **kwargs)
 
     checked.__unchecked__ = function  # type: ignore[attr-defined]
     return cast(_WordFunction, checked)
+
+
+def word_cache(
+    maxsize: int, *, message: str | None = None
+) -> Callable[[_WordFunction], _WordFunction]:
+    """
+    Decorator of a function of a word that keeps its results
+
+    Description:
+        The cache of functools.lru_cache that checks the word first: a word that is not a
+        string raises SourceTypeError rather than the TypeError of hashing it. cache_info
+        and cache_clear are those of the cache
+
+    Arguments:
+        maxsize (int): Number of results kept
+        message (str): Message of the error with the fields {type} and {param}, as in check_word
+
+    Returns:
+        Callable: Decorator
+
+    Example:
+        >>> from anyts.utils import word_cache
+        >>> @word_cache(1024)
+        ... def ending(word, *, size=2):
+        ...     return word[-size:]
+        >>> ending("walking", size=3), ending("walking", size=3), ending.cache_info().hits
+        ('ing', 'ing', 1)
+        >>> ending(["walking"])
+        Traceback (most recent call last):
+        ...
+        anyts.exceptions.SourceTypeError: The word must be a string, not list
+    """
+
+    def decorate(function: _WordFunction) -> _WordFunction:
+        cached = lru_cache(maxsize=maxsize)(function)
+
+        @wraps(function)
+        def checked(word: object, *args: Any, **kwargs: Any) -> Any:
+            check_word(word, message=message)
+            return cached(word, *args, **kwargs)
+
+        checked.cache_info = cached.cache_info  # type: ignore[attr-defined]
+        checked.cache_clear = cached.cache_clear  # type: ignore[attr-defined]
+        return cast(_WordFunction, checked)
+
+    return decorate
+
+
+class _Loader(Protocol[_Params, _Resource]):
+    """A function of load_once"""
+
+    def __call__(self, *args: _Params.args, **kwargs: _Params.kwargs) -> _Resource: ...
+
+    def cache_clear(self) -> None: ...
+
+
+def load_once(function: Callable[_Params, _Resource]) -> _Loader[_Params, _Resource]:
+    """
+    Decorator of a loader of a resource that keeps what it has loaded
+
+    Description:
+        The cache of functools.cache for a heavy resource, such as a dictionary or an
+        analyzer: threads that meet its first use wait for one load rather than each load
+        their own. cache_clear drops what is loaded
+
+    Arguments:
+        function (Callable): Function that loads the resource; its arguments are hashable
+
+    Returns:
+        Callable: Function that gives the resource loaded
+
+    Example:
+        >>> from anyts.utils import load_once
+        >>> @load_once
+        ... def load_words():
+        ...     print("loading")
+        ...     return {"cat", "dog"}
+        >>> load_words() is load_words()
+        loading
+        True
+    """
+    loaded: dict[Any, _Resource] = {}
+    # By process: a lock taken during a fork stays taken in the child
+    locks: dict[int, threading.RLock] = {}
+
+    @wraps(function, updated=())
+    def load(*args: _Params.args, **kwargs: _Params.kwargs) -> _Resource:
+        key = args, tuple(sorted(kwargs.items()))
+        try:
+            return loaded[key]
+        except KeyError:
+            pass
+        with locks.setdefault(os.getpid(), threading.RLock()):
+            if key not in loaded:
+                loaded[key] = function(*args, **kwargs)
+            return loaded[key]
+
+    load.cache_clear = loaded.clear  # type: ignore[attr-defined]
+    return cast("_Loader[_Params, _Resource]", load)
 
 
 def unchecked(function: _WordFunction) -> _WordFunction:
@@ -557,7 +729,7 @@ def unchecked(function: _WordFunction) -> _WordFunction:
     return cast(_WordFunction, getattr(function, "__unchecked__", function))
 
 
-@_takes_word
+@takes_word
 def has_feature(
     word: TreeWord, field: str, value: str, *, messages: Mapping[str, str] | None = None
 ) -> bool:
@@ -583,7 +755,7 @@ def has_feature(
 _has_feature = unchecked(has_feature)
 
 
-@_takes_word
+@takes_word
 def is_finite_verb(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is a finite form of a verb
@@ -604,7 +776,7 @@ def is_finite_verb(word: TreeWord, *, messages: Mapping[str, str] | None = None)
 _is_finite_verb = unchecked(is_finite_verb)
 
 
-@_takes_word
+@takes_word
 def is_infinitive(word: TreeWord, *, messages: Mapping[str, str] | None = None) -> bool:
     """
     Checking whether a word is an infinitive
@@ -1354,16 +1526,6 @@ def make_lazy(name: str, modules: Mapping[str, str]) -> None:
             )
     vars(package)["_MODULES"] = dict(modules)
     package.__class__ = LazyPackage
-
-
-def _messages(messages: Mapping[str, str] | None) -> Mapping[str, str]:
-    """Messages of the errors of a function: MESSAGES with those given over them, the given ones
-    as they are when complete, as those of a class"""
-    if messages is None:
-        return MESSAGES
-    if not isinstance(messages, Mapping) or MESSAGES.keys() <= messages.keys():
-        return messages
-    return {**MESSAGES, **messages}
 
 
 def _check_word_list(

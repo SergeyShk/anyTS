@@ -19,6 +19,7 @@ coverage.xml
 .ipynb_checkpoints
 
 # Documentation
+.cache
 site/
 
 # Editors and OS

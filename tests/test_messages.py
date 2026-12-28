@@ -1091,7 +1091,8 @@ CASES = [
 
 
 # Functions whose messages are the subject of their check or the axes and the dependency of a
-# plot, and the helpers of the highlighting that take the units the core builds itself
+# plot, the decorators, and the helpers of the highlighting that take the units the core builds
+# itself
 TAKE_NO_DATA = {
     "check_messages",
     "source_type_error",
@@ -1100,6 +1101,8 @@ TAKE_NO_DATA = {
     "find_long_sents",
     "find_connector_highlights",
     "find_split_predicate_highlights",
+    "takes_word",
+    "takes_words",
 }
 
 

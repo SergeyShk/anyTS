@@ -8,6 +8,7 @@ nav:
       - About: index.md
       - Installation: installation.md
       - Document model: document.md
+      - Input of a language: language.md
       - Exceptions: exceptions.md
       - Versions and compatibility: versions.md
       - Authors: authors.md
@@ -54,6 +55,7 @@ nav:
       - Arithmetic: utils/arithmetic.md
       - Input checks: utils/checks.md
       - Labels and messages: utils/messages.md
+      - Caches and loaders: utils/caches.md
       - Lazy packages: utils/packages.md
 
 theme:
@@ -89,6 +91,13 @@ validation:
 
 plugins:
   - search
+  # Link cards; off locally - they need the system library cairo
+  - social:
+      enabled: !ENV [CI, false]
+      cards_layout_options:
+        background_color: "#ffffff"
+        color: "#00796b"
+        font_family: Source Sans 3
 
 extra:
   social:
