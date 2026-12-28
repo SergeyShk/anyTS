@@ -1,5 +1,5 @@
 """Checks a language library runs in its tests: the pages of its documentation against its code,
-the examples, the signatures; as a plugin of pytest, the skip of the examples without a dataset"""
+the examples, the signatures; as a plugin of pytest, the skip of the examples that cannot run"""
 
 import ast
 import contextlib
@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 
 import anyts
-from anyts.exceptions import DatasetNotFoundError
+from anyts.exceptions import DatasetNotFoundError, MissingDependencyError
 
 # A line of a page that includes a section of a page of anyTS
 _INCLUDE = re.compile(r'^--8<-- "([\w/.-]+\.md:[\w-]+)"$', re.MULTILINE)
@@ -447,11 +447,11 @@ def positional_options(
     return positional
 
 
-def _needs_dataset(error: BaseException) -> bool:
-    """Whether an example of a docstring failed for a dataset that is not downloaded"""
+def _cannot_run(error: BaseException) -> bool:
+    """Whether an example of a docstring failed for want of a dataset or of an extra"""
     return any(
         isinstance(failure, doctest.UnexpectedException)
-        and isinstance(failure.exc_info[1], DatasetNotFoundError)
+        and isinstance(failure.exc_info[1], (DatasetNotFoundError, MissingDependencyError))
         # With --doctest-continue-on-failure pytest raises the failures of a docstring together
         for failure in getattr(error, "failures", [error])
     )
@@ -461,9 +461,10 @@ def _needs_dataset(error: BaseException) -> bool:
 def pytest_runtest_makereport(
     item: pytest.Item, call: pytest.CallInfo[None]
 ) -> Generator[None, pytest.TestReport, pytest.TestReport]:
-    """Skips an example of a docstring that needs a dataset not downloaded"""
+    """Skips an example of a docstring that needs a dataset not downloaded or an extra not
+    installed"""
     report = yield
-    if call.excinfo is not None and _needs_dataset(call.excinfo.value):
+    if call.excinfo is not None and _cannot_run(call.excinfo.value):
         report.outcome = "skipped"
-        report.longrepr = (str(item.path), item.reportinfo()[1] or 0, "a dataset is missing")
+        report.longrepr = (str(item.path), item.reportinfo()[1] or 0, "no dataset or extra")
     return report

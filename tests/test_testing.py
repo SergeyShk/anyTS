@@ -447,17 +447,23 @@ def test_positional_options(package):
     assert positional_options(package, data={"sample.stats.calc_mean": {"digits"}}) == found
 
 
-def test_doctests_without_a_dataset_are_skipped(pytester):
+def test_doctests_without_a_dataset_or_an_extra_are_skipped(pytester):
     pytester.makeconftest('pytest_plugins = ["anyts.testing"]')
     pytester.makepyfile(
         '''
-        from anyts.exceptions import DatasetNotFoundError
+        from anyts.exceptions import DatasetNotFoundError, MissingDependencyError
 
         def read():
             """
             >>> read()
             """
             raise DatasetNotFoundError("no dataset")
+
+        def draw():
+            """
+            >>> draw()
+            """
+            raise MissingDependencyError("no extra")
 
         def fail():
             """
@@ -476,7 +482,7 @@ def test_doctests_without_a_dataset_are_skipped(pytester):
         '''
     )
     result = pytester.runpytest("--doctest-modules", "-rs")
-    result.assert_outcomes(skipped=1, failed=3)
-    result.stdout.fnmatch_lines(["SKIPPED * a dataset is missing"])
+    result.assert_outcomes(skipped=2, failed=3)
+    result.stdout.fnmatch_lines(["SKIPPED * no dataset or extra"])
     result = pytester.runpytest("--doctest-modules", "--doctest-continue-on-failure")
-    result.assert_outcomes(skipped=1, failed=3)
+    result.assert_outcomes(skipped=2, failed=3)

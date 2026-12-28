@@ -103,7 +103,7 @@ Runs the examples after `>>>` in the Python blocks of a page, such as `README.md
 | `need_datasets` | `bool` | `False` | Whether a block that needs a dataset not downloaded is an error; by default it is not checked |
 <!-- --8<-- [end:doctest_errors] -->
 
-The same examples in docstrings are run by `pytest --doctest-modules`. The plugin of the module, named in the `conftest.py` of the root folder, skips one that needs a dataset not downloaded:
+The same examples in docstrings are run by `pytest --doctest-modules`. The plugin of the module, named in the `conftest.py` of the root folder, skips one that needs a dataset not downloaded or an extra not installed:
 
 ``` {.python .fragment}
 pytest_plugins = ["anyts.testing"]
