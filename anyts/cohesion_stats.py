@@ -6,7 +6,9 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from itertools import pairwise
 from math import fsum, nan
 from operator import attrgetter
+from pathlib import Path
 from statistics import fmean
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 import numpy as np
@@ -22,7 +24,7 @@ from .constants import (
     TEMPORAL_FEATURES,
 )
 from .document import Tree, TreeWord, _tree_once
-from .exceptions import ParameterError, SourceError, SourceTypeError
+from .exceptions import DataFileError, ParameterError, SourceError, SourceTypeError
 from .extractors import SentsExtractor
 from .stats import Stats
 from .utils import (
@@ -520,6 +522,47 @@ class ConnectorMatcher:
         if tag in self.start_only_pos:
             return position == 0
         return tag in self.pos_tags or tag in self.pos_extra.get(word, ())
+
+
+def read_connectors(
+    path: str | Path, *, messages: Mapping[str, str] | None = None
+) -> Mapping[str, tuple[str, str]]:
+    """
+    Reading a dictionary of connectors from a table
+
+    Description:
+        The lines of a UTF-8 file after its heading: a connector, its class and its
+        kind, separated by tabs
+
+    Arguments:
+        path (str|Path): Path to the file
+        messages (dict[str, str]): Messages of the errors by key; MESSAGES by default
+
+    Returns:
+        Mapping[str, tuple[str, str]]: Class and kind by connector, read-only
+
+    Raises:
+        SourceTypeError: If the path is neither a string nor a Path
+        DataFileError: If a line has other than three columns
+
+    Example:
+        >>> from anyts.cohesion_stats import read_connectors
+        >>> connectors = read_connectors("connectors.tsv")  # doctest: +SKIP
+        >>> connectors["however"]  # doctest: +SKIP
+        ('adversative', 'secondary')
+    """
+    messages = _messages(messages)
+    if not isinstance(path, str | Path):
+        raise SourceTypeError(messages["path_type"].format(type=type(path).__name__))
+    connectors = {}
+    with Path(path).open(encoding="utf-8") as file:
+        next(file, None)
+        for number, line in enumerate(file, 2):
+            columns = line.rstrip("\n").split("\t")
+            if len(columns) != 3:
+                raise DataFileError(messages["connectors_line"].format(path=path, line=number))
+            connectors[columns[0]] = (columns[1], columns[2])
+    return MappingProxyType(connectors)
 
 
 class CohesionWord(NamedTuple):

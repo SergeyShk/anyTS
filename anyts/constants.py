@@ -379,6 +379,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "connector_words": "The words must be a list of strings, not {type}",
         "connector_sent_index": "The number of the sentence must be an integer, not {type}",
         "connector_pos_list": "The parts of speech must be a list, not {type}",
+        "connectors_line": "Line {line} of {path} must be a connector, its class and its kind separated by tabs",
         "connector_entry": "A connector must be a phrase with a pair of its class and kind: {connector}",
         "connector_class": "Unknown class or kind of a connector: {cls}, {kind}",
         "connector_pos_type": "A part of speech must be a string or None, not {type}",
@@ -436,7 +437,7 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "frequency_type": "The frequencies must be numbers, not {type}",
         "frequency_value": "The frequencies must be finite and not negative, not {value}",
         "keyword_type": "The keyword must be a string, not {type}",
-        "no_keyword": "The keyword is not set",
+        "no_keyword": "The keyword has no words",
         "concordances_type": "An iterable of concordances is expected, not {type}",
         "association_measure": (
             "Unknown measure of association: {measure}. Available measures: {available}"
@@ -477,6 +478,10 @@ MESSAGES: Mapping[str, str] = MappingProxyType(
         "frequency_table_type": "The table of frequencies must be a DataFrame, not {type}",
         "feature_names": "The names of the features must be distinct",
         "feature_numeric": "The feature {name} must be numeric",
+        "feature_values": "The features must give a mapping of numbers by name, not {value}",
+        "corpus_text": "An item of {param} must be a text, not {type}: give the texts as strings",
+        "no_window": "The data source has no window of {min_words} words or more: decrease {param}",
+        "corpus_error": "Corpus {name}: {error}",
         "corpus_labels": "The names of the corpora must be two strings that give distinct columns",
         "values_type": "The {param} must be a flat list of numbers",
         "texts_values": "The texts must match the values one to one: {texts} texts, {values} values",

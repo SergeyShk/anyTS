@@ -486,6 +486,23 @@ Words that are not a list of strings and parts of speech that are not a list of 
 `is_subordinator(connector, pos=None)` checks whether an occurrence of a connector ties its clause or phrase to its own sentence: a connector of `subordinators`, or a one-word connector whose part of speech `pos` is `SCONJ` or `ADP`, but none of `parcellation`. The clause of a subordinating conjunction and the phrase of a preposition belong to the sentence of the connector wherever it stands, so a subordinator opening a sentence (*when he came, ...*, *despite the rain, ...*) does not link it to the ones before. A connector that is not a `Connector` raises `SourceTypeError`.
 <!-- --8<-- [end:ConnectorMatcher-is_subordinator] -->
 
+## Dictionary from a file { #read_connectors }
+
+``` {.python .signature}
+read_connectors(path, *, messages=None)
+```
+
+<!-- --8<-- [start:read_connectors] -->
+Reads a dictionary of connectors from a table: the lines of a UTF-8 file after its heading are a connector, its class and its kind, separated by tabs. The dictionary is read-only.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `path` | `str` / `Path` | - | Path to the file |
+| `messages` | `dict[str, str]` | `None` | Messages of the errors by key, in place of those of the library |
+
+A path that is neither a string nor a `Path` raises `SourceTypeError`, a line of other than three columns `DataFileError`.
+<!-- --8<-- [end:read_connectors] -->
+
 ## For library developers { #hooks }
 
 <details class="library-hooks" markdown>

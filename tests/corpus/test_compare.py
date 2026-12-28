@@ -12,7 +12,9 @@ from anyts.corpus import (
     calc_cliff_delta,
     calc_cohen_d,
     check_comparison_params,
+    compare_corpora,
     compare_features,
+    corpus_features,
     holm_correction,
     sentence_rhythm,
     split_windows,
@@ -24,6 +26,7 @@ from anyts.corpus.compare import (
     _resampled_medians,
 )
 from anyts.exceptions import ParameterError, SourceError, SourceTypeError
+from anyts.utils import count_letters, is_number
 
 
 def test_compare_values():
@@ -593,3 +596,147 @@ def test_sentence_rhythm_of_bools_and_negative_lengths():
 def test_split_windows_checks_the_words_of_its_tokenizer(tokenize):
     with pytest.raises(SourceTypeError, match=r"^The tokenize must "):
         split_windows("one two three", window=2, tokenize=tokenize)
+
+
+CORPUS = ["One two three four five", "", "Six 7, eight", "9 10 11"]
+
+
+def lengths(text):
+    return {"letters": count_letters(text), "undefined": None}
+
+
+def test_corpus_features():
+    table = corpus_features(CORPUS, lengths, window=3)
+    assert table.index.names == ["text", "window"]
+    assert list(table.index) == [(0, 0), (2, 0), (3, 0)]
+    assert table["letters"].tolist() == [11, 8, 0]
+    assert table["undefined"].isna().all() and set(map(str, table.dtypes)) == {"float64"}
+    table = corpus_features(CORPUS, lengths, window=3, min_words=2)
+    assert list(table.index) == [(0, 0), (0, 1), (2, 0), (3, 0)]
+    assert corpus_features(CORPUS, lengths, window=None)["letters"].tolist() == [19, 8, 0]
+
+
+def test_corpus_features_skip_a_window():
+    """The windows after a skipped one keep their numbers"""
+
+    def only_numbers(window):
+        return all(is_number(word) for word in window.split())
+
+    texts = ["1 2 three four", "5 6"]
+    table = corpus_features(texts, lengths, window=2, skip=only_numbers)
+    assert list(table.index) == [(0, 1)]
+
+
+def test_corpus_features_of_a_splitter():
+    calls = []
+
+    def lines(text, *, window, min_words):
+        calls.append((window, min_words))
+        return text.splitlines()
+
+    table = corpus_features(["a b\nc", "d"], lengths, window=7, min_words=2, split=lines)
+    assert list(table.index) == [(0, 0), (0, 1), (1, 0)]
+    assert calls == [(7, 2)] * 2
+
+
+@pytest.mark.parametrize(
+    ("texts", "params", "message"),
+    [
+        ([], {}, "has no words$"),
+        (["", "..."], {}, "has no words$"),
+        (["..."], {"window": None}, "has no words$"),
+        (CORPUS, {"window": 6}, "has no window of 6 words or more: decrease window$"),
+        (
+            CORPUS,
+            {"window": 9, "min_words": 6},
+            "has no window of 6 words or more: decrease min_words$",
+        ),
+        (
+            CORPUS,
+            {"window": None, "min_words": 6},
+            "has no window of 6 words or more: decrease min_words$",
+        ),
+        (["1 2"], {"window": None, "skip": str.isascii}, "has no words$"),
+        (["1 2 3 4", "5 6"], {"window": 2, "skip": str.isascii}, "has no words$"),
+        (
+            ["1 2", "я"],
+            {"window": 2, "skip": str.isascii},
+            "has no window of 2 words or more: decrease window$",
+        ),
+    ],
+)
+def test_corpus_features_without_windows(texts, params, message):
+    with pytest.raises(SourceError, match=message):
+        corpus_features(texts, lengths, **params)
+    with pytest.raises(SourceError, match=f"^Corpus B: The data source {message}"):
+        compare_corpora(["я " * 1000], texts, lengths, **params)
+
+
+@pytest.mark.parametrize(
+    ("found", "value"), [([1], "list"), ({"a": "1"}, "'a': '1'"), ({"a": [1]}, r"'a': \[1\]")]
+)
+def test_features_that_are_no_numbers(found, value):
+    message = f"^The features must give a mapping of numbers by name, not {value}$"
+    with pytest.raises(SourceTypeError, match=message):
+        corpus_features(CORPUS, lambda text: found, window=2)
+
+
+@pytest.mark.parametrize(
+    ("args", "params", "error"),
+    [
+        (("One two", lengths), {}, SourceTypeError),
+        (([["One", "two"]], lengths), {}, SourceTypeError),
+        ((CORPUS, "letters"), {}, SourceTypeError),
+        ((CORPUS, lengths), {"split": None}, SourceTypeError),
+        ((CORPUS, lengths), {"skip": True}, SourceTypeError),
+        ((CORPUS, lengths), {"window": 0}, ParameterError),
+        ((CORPUS, lengths), {"window": 2, "min_words": 3}, ParameterError),
+    ],
+)
+def test_corpus_features_errors(args, params, error):
+    with pytest.raises(error):
+        corpus_features(*args, **params)
+
+
+def test_compare_corpora():
+    short, long = ["One two", "Three four", "Five six"], ["One two three four", "Five six seven"]
+    params = {"labels": ("short", "long"), "n_bootstrap": 50, "seed": 3}
+    result = compare_corpora(short, long, lengths, window=None, **params)
+    tables = (corpus_features(texts, lengths, window=None) for texts in (short, long))
+    pd.testing.assert_frame_equal(result, compare_features(*tables, **params))
+    assert result.loc["letters", "mean_short"] < result.loc["letters", "mean_long"]
+    result = compare_corpora(short, long, lengths, window=2, min_words=1, **params)
+    assert result.loc["letters", ["n_short", "n_long"]].tolist() == [3, 4]
+
+
+def test_compare_corpora_passes_the_hooks():
+    def halves(text, *, window, min_words):
+        return text.split(",")
+
+    texts = ["a b,c", "d,e"]
+    result = compare_corpora(texts, texts, lengths, split=halves, skip="c".__eq__, n_bootstrap=5)
+    assert result.loc["letters", ["n_A", "n_B"]].tolist() == [3, 3]
+    with pytest.raises(SourceError, match=r"^Corpus A: Нет окна$"):
+        compare_corpora(texts, texts, lengths, messages={"no_window": "Нет окна"})
+
+
+def test_a_corpus_of_words():
+    message = "^An item of {} must be a text, not list: give the texts as strings$"
+    with pytest.raises(SourceTypeError, match=message.format("texts")):
+        corpus_features([["One", "two"]], lengths)
+    with pytest.raises(SourceTypeError, match=message.format("b")):
+        compare_corpora(CORPUS, [["One", "two"]], lengths)
+
+
+def test_compare_corpora_checks_before_the_features():
+    def fails(text):
+        raise AssertionError
+
+    for args, params in (
+        ((CORPUS, "text"), {}),
+        ((CORPUS, CORPUS), {"labels": ("A", "A")}),
+        ((CORPUS, CORPUS), {"n_bootstrap": 0}),
+        ((CORPUS, CORPUS), {"window": 0}),
+    ):
+        with pytest.raises((SourceTypeError, ParameterError)):
+            compare_corpora(*args, fails, **params)
