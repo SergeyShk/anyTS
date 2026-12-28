@@ -10,6 +10,7 @@ nav:
       - Document model: document.md
       - Input of a language: language.md
       - Exceptions: exceptions.md
+      - Checks of a library: testing.md
       - Versions and compatibility: versions.md
       - Authors: authors.md
     - Extraction:
