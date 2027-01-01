@@ -1706,7 +1706,7 @@ def fit_zipf_mandelbrot(
     log_frequencies = np.log(frequencies)
 
     def model(rank: np.ndarray, log_c: float, q: float, s: float) -> np.ndarray:
-        return log_c - s * np.log(rank + q)
+        return np.asarray(log_c - s * np.log(rank + q))
 
     def residuals(params: np.ndarray) -> np.ndarray:
         log_c, q, s = (float(value) for value in params)
