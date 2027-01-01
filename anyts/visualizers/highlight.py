@@ -17,6 +17,7 @@ from ..syntax_stats import _get_words, _modifier_chains
 from ..utils import (
     LINE_BREAK,
     _check_word_list,
+    _find_phrases,
     _is_mark_gap,
     _messages,
     _unknown_columns,
@@ -25,7 +26,6 @@ from ..utils import (
     check_messages,
     check_number,
     check_words,
-    find_phrases,
     fold_form,
     has_words,
     in_order,
@@ -822,7 +822,8 @@ def find_phrase_highlights(
         phrase each stands for; of the variants that normalize alike the first
         wins. A set is read in order (in_order). A fragment covers the words
         from the first to the last, and the note reads the phrase of the list. An
-        occurrence counts where is_match accepts it, as StyleStats.is_phrase_match
+        occurrence counts where is_match accepts it, as StyleStats.is_phrase_match;
+        the words of a rejected one stay free for the other phrases
 
     Arguments:
         words (list[Word]): Words with their positions
@@ -860,14 +861,17 @@ def find_phrase_highlights(
             forms.setdefault(form, phrase)
     normalized = [normalize(word.text) for word in words]
     texts = [word.text for word in words]
-    highlights = []
-    for start, end in find_phrases(normalized, forms, normalize=str):
-        phrase = forms[" ".join(normalized[start:end])]
-        if is_match is None or is_match(texts, phrase, start, end):
-            highlights.append(
-                Highlight(words[start].start, words[end - 1].end, layer, note(phrase))
-            )
-    return highlights
+
+    def phrase_of(start: int, end: int) -> str:
+        return forms[" ".join(normalized[start:end])]
+
+    def accepts(start: int, end: int) -> bool:
+        return is_match is None or is_match(texts, phrase_of(start, end), start, end)
+
+    return [
+        Highlight(words[start].start, words[end - 1].end, layer, note(phrase_of(start, end)))
+        for start, end in _find_phrases(normalized, forms, str, accepts)
+    ]
 
 
 def find_connector_highlights(

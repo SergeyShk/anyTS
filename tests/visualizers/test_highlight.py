@@ -519,6 +519,14 @@ def test_find_phrase_highlights():
     )
     assert [h.note for h in found] == ["\u00abin front of\u00bb"]
     assert seen == [("in fact", 0, 2), ("in front of", 5, 8)]
+    # The words of a rejected occurrence are free for a phrase that shares them
+    shared = find_phrase_highlights(
+        words,
+        ["in front of", "front of the"],
+        "phrases",
+        is_match=lambda text, phrase, start, end: phrase != "in front of",
+    )
+    assert [h.note for h in shared] == ["\u00abfront of the\u00bb"]
     with pytest.raises(SourceTypeError):
         find_phrase_highlights(words, ["in fact"], "phrases", is_match=5)
 
