@@ -99,7 +99,7 @@ def zipf(
             if len(counts) > 1
             else np.zeros(1, dtype=int)
         )
-        for n in np.unique(positions):
+        for n in map(int, np.unique(positions)):
             ax.text(
                 ranks[n],
                 counts[n],

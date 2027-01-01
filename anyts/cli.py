@@ -807,9 +807,9 @@ def _table(results: Sequence[tuple[str, Mapping[str, Any]]], part: str) -> DataF
             frame.index.name = "source"
         else:
             keyed = [
-                ((text, number), *counted)
+                ((text, number), start, end, row)
                 for text, value in found.items()
-                for number, counted in enumerate(value)
+                for number, (start, end, row) in enumerate(value)
             ]
             for key, start, end, _ in keyed:
                 bounds.setdefault(key, (start, end))
