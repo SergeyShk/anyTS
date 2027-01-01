@@ -453,6 +453,7 @@ class Broken(Answer):
     [
         *(lambda code=code: status(code) for code in (429, 500, 502, 503, 504)),
         lambda: URLError(ConnectionResetError("reset")),
+        lambda: URLError(ConnectionRefusedError("refused")),
         lambda: URLError(TimeoutError("timed out")),
         lambda: URLError(ssl.SSLEOFError("EOF")),
         lambda: http.client.RemoteDisconnected("closed"),

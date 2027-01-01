@@ -760,10 +760,11 @@ def download_file(
     Description:
         A broken or cut download, shorter than the Content-Length of the
         answer, leaves no partial file, and concurrent downloads do not share
-        their partial files. The server is waited for DOWNLOAD_TIMEOUT seconds
-        at most. A download that fails for a temporary reason (the statuses 429,
-        500, 502, 503 and 504, a broken connection, a timeout, a cut file) is
-        tried again after every pause of DOWNLOAD_PAUSES
+        their partial files. Every attempt waits for the server for
+        DOWNLOAD_TIMEOUT seconds at most. A download that fails for a temporary
+        reason (the statuses 429, 500, 502, 503 and 504, a broken or refused
+        connection, a timeout, a cut file) is tried again after every pause of
+        DOWNLOAD_PAUSES
 
     Arguments:
         url (str): Address of the file
