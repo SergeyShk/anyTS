@@ -1,9 +1,15 @@
+import errno
 import hashlib
+import http.client
 import io
+import socket
+import ssl
 import tarfile
 import zipfile
+from email.message import Message
 from pathlib import Path
 from typing import ClassVar
+from urllib.error import HTTPError, URLError
 
 import pytest
 
@@ -403,7 +409,95 @@ def test_download_file_without_a_name(tmp_path, online):
     assert online == []
 
 
-def test_download_file_cut(tmp_path, monkeypatch):
+@pytest.fixture
+def pauses(monkeypatch):
+    """The pauses between the attempts of a download, recorded and not waited for"""
+    seconds = []
+    monkeypatch.setattr(datasets.time, "sleep", seconds.append)
+    return seconds
+
+
+def answers(monkeypatch, *results):
+    """The network replaced by these answers and errors in turn; the list of those left"""
+    left = list(results)
+
+    def fake_urlopen(request, timeout=None):
+        result = left.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(datasets.urllib.request, "urlopen", fake_urlopen)
+    return left
+
+
+def status(code):
+    return HTTPError("https://example.com/data.bin", code, "status", Message(), None)
+
+
+class Broken(Answer):
+    """An answer whose reading fails after its bytes"""
+
+    def __init__(self, error: Exception):
+        super().__init__(b"da", 4)
+        self.error = error
+
+    def read(self, size=-1):
+        if data := super().read(size):
+            return data
+        raise self.error
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        *(lambda code=code: status(code) for code in (429, 500, 502, 503, 504)),
+        lambda: URLError(ConnectionResetError("reset")),
+        lambda: URLError(TimeoutError("timed out")),
+        lambda: URLError(ssl.SSLEOFError("EOF")),
+        lambda: http.client.RemoteDisconnected("closed"),
+        lambda: TimeoutError("timed out"),
+        lambda: Broken(ConnectionResetError("reset")),
+        lambda: Broken(http.client.IncompleteRead(b"da", 2)),
+        lambda: Answer(b"da", 4),
+    ],
+)
+def test_download_file_again(tmp_path, monkeypatch, pauses, caplog, failure):
+    url = "https://example.com/data.bin"
+    left = answers(monkeypatch, failure(), failure(), Answer(b"data", 4))
+    assert download_file(url, tmp_path) == str(tmp_path / "data.bin")
+    assert [path.name for path in tmp_path.iterdir()] == ["data.bin"]
+    assert (tmp_path / "data.bin").read_bytes() == b"data"
+    assert (left, pauses) == ([], [1, 4])
+    assert [record.levelname for record in caplog.records] == ["WARNING", "WARNING"]
+    # The third failure is the last one
+    left = answers(monkeypatch, *(failure() for _ in range(4)))
+    with pytest.raises(DownloadError, match=r"^Cannot download the file https://example.com/"):
+        download_file(url, tmp_path, force=True)
+    assert (len(left), pauses) == (1, [1, 4, 1, 4])
+    assert (tmp_path / "data.bin").read_bytes() == b"data"
+    assert len(list(tmp_path.iterdir())) == 1
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        *(lambda code=code: status(code) for code in (403, 404, 410, 501)),
+        lambda: URLError(socket.gaierror(8, "nodename nor servname provided")),
+        lambda: URLError(ssl.SSLCertVerificationError("certificate verify failed")),
+        lambda: http.client.InvalidURL("URL can't contain control characters"),
+        lambda: Broken(OSError(errno.ENOSPC, "No space left on device")),
+    ],
+)
+def test_download_file_at_once(tmp_path, monkeypatch, pauses, failure):
+    left = answers(monkeypatch, failure(), Answer(b"data", 4))
+    with pytest.raises(DownloadError, match=r"^Cannot download the file https://example.com/"):
+        download_file("https://example.com/data.bin", tmp_path)
+    assert (len(left), pauses) == (1, [])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_file_cut(tmp_path, monkeypatch, pauses):
     # The server closes the connection before the announced length
     monkeypatch.setattr(
         datasets.urllib.request, "urlopen", lambda *args, **kwargs: Answer(b"da", 4)

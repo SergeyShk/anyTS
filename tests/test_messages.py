@@ -361,7 +361,10 @@ def cut_download() -> None:
     class Answer(io.BytesIO):
         headers: ClassVar[dict[str, str]] = {"Content-Length": "10"}
 
-    with mock.patch.object(datasets.urllib.request, "urlopen", return_value=Answer(b"abc")):
+    with (
+        mock.patch.object(datasets, "DOWNLOAD_PAUSES", ()),
+        mock.patch.object(datasets.urllib.request, "urlopen", return_value=Answer(b"abc")),
+    ):
         download_file("https://example.com/a.zip", scratch(), messages=OWN)
 
 
