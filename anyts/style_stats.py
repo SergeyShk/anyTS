@@ -3,7 +3,8 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 from functools import cached_property
-from math import nan, sqrt
+from math import log, nan, sqrt
+from statistics import pstdev
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 from .constants import MESSAGES, NAUSEA_TOP_N, STYLE_STATS_DESC
@@ -852,10 +853,11 @@ def calc_zipf_naturalness(
     Computing the naturalness of a text by Zipf's law
 
     Description:
-        The agreement of the frequencies of the most frequent words with the
-        ideal f_r = f_1 / r, f_1 being the top frequency and r the rank:
-        100 · (1 - the mean relative deviation from the ideal) over the ranks 2
-        to min(top_n, V, f_1). Negative values are cut to 0; nan without ranks
+        The agreement of the frequencies of the most frequent words with
+        f_r = C / r, r being the rank and C any constant:
+        100 · (1 - σ(ln(r · f_r)) / σ(ln r)) over the ranks 1 to
+        min(top_n, V, f_1), σ being the standard deviation. 100 is the law itself
+        and 0 equal frequencies; negative values are cut to 0; nan without ranks
         to compare: all the words hapaxes, one lexeme or top_n below 2
 
     References:
@@ -883,12 +885,12 @@ def calc_zipf_naturalness(
     n_ranks = min(top_n, len(frequencies), top_freq)
     if n_ranks < 2:
         return nan
-    # In integers: the relative deviations of exact halves would come out below 50
-    deviation = sum(
-        abs(freq * rank - top_freq) for rank, freq in enumerate(frequencies[1:n_ranks], start=2)
+    ranks = range(1, n_ranks + 1)
+    # As shares of the top frequency, equal frequencies give exactly 0
+    spread = pstdev(
+        log(rank * freq / top_freq) for rank, freq in zip(ranks, frequencies, strict=False)
     )
-    span = top_freq * (n_ranks - 1)
-    return max(0.0, 100 * (span - deviation) / span)
+    return max(0.0, 100 * (1 - spread / pstdev(log(rank) for rank in ranks)))
 
 
 def calc_keyword_density(
