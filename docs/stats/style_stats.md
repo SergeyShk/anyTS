@@ -241,7 +241,7 @@ $$
 calc_zipf_naturalness(text, *, top_n=10, messages=MESSAGES)
 ```
 
-The agreement of the frequencies of the most frequent words with Zipf's law $f_r = C / r$, where $r$ is the rank and the constant $C$ is free: under the law the products $r \cdot f_r$ are equal. The value compares the standard deviation $\sigma$ of their logarithms with the one that equal frequencies would give, over the ranks from 1 to $R = \min(\textrm{top\_n}, V, f_1)$. The law itself gives 100 and equal frequencies give 0; negative values are cut to 0. A text in Russian, Spanish or English usually gives 35-80 from about 300 words, a shorter one lower and less stable values, and a list of keywords without function words about 0. Without ranks to compare - all the words hapaxes, one lexeme or `top_n` below 2 - the value is `nan`.
+The agreement of the frequencies of the most frequent words with Zipf's law $f_r = C / r$, where $r$ is the rank and the constant $C$ is free: under the law the products $r \cdot f_r$ are equal. The value compares the standard deviation $\sigma$ of their logarithms with the one that equal frequencies would give, over the ranks from 1 to $R = \min(\textrm{top\_n}, V, f_1)$. The law itself gives 100 and equal frequencies give 0; negative values are cut to 0. A text in Russian, Spanish or English usually gives 35-80 from about 300 words; the values of a shorter one are less stable, and where $f_1 = 2$, as in one or two sentences, only 0 and 100 are possible. Without ranks to compare - all the words hapaxes, one lexeme or `top_n` below 2 - the value is `nan`.
 
 $$
 100 \cdot \left(1 - \frac{\sigma(\ln (r \cdot f_r))}{\sigma(\ln r)}\right)

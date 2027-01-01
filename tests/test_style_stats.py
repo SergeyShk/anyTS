@@ -97,7 +97,7 @@ def test_zipf_naturalness_scale():
 
     # The law with any constant, and equal frequencies
     assert value(12, 6, 4, 3) == 100.0
-    assert value(7, 7, 7, 7, 7) == 0.0
+    assert value(9, 9, 9, 9, 9) == 0.0
     # A top without one dominant word, as de, que, y, la in Spanish, is still near the law
     flat = (60, 40, 38, 35, 28, 26, 24, 20, 16, 14)
     assert 40 < value(*flat) < 60
