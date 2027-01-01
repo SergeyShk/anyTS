@@ -1,10 +1,11 @@
 from fractions import Fraction
-from math import inf, isnan, nan, sqrt
+from itertools import combinations
+from math import comb, inf, isnan, nan, sqrt
 
 import numpy as np
 import pandas as pd
 import pytest
-from scipy.stats import mannwhitneyu
+from scipy.stats import mannwhitneyu, rankdata
 
 from anyts.constants import MESSAGES
 from anyts.corpus import (
@@ -23,6 +24,7 @@ from anyts.corpus.compare import (
     COMPARISON_COLUMNS,
     _check_table,
     _compare_values,
+    _mann_whitney,
     _resampled_medians,
 )
 from anyts.exceptions import ParameterError, SourceError, SourceTypeError
@@ -37,7 +39,7 @@ def test_compare_values():
     assert values[:5] == (2.5, 4.5, 2.5, 4.5, -2.0)
     assert values[8] == pytest.approx(calc_cliff_delta(a, b))
     assert values[9] == pytest.approx(mannwhitneyu(a, b)[0] / 16)
-    assert values[11] == pytest.approx(mannwhitneyu(a, b, alternative="two-sided")[1])
+    assert values[11] == pytest.approx(10 / comb(8, 4))
     assert isnan(values[12])
     assert values[13:] == (4, 4, 4, 4)
     assert all(isnan(value) for value in _compare_values(np.array([1.0]), b)[:13])
@@ -59,6 +61,64 @@ def test_compare_values_of_lists_with_undefined_values():
     assert texts[13:] == (2, 2, 2, 2)
     with pytest.raises(ParameterError, match=r"^The texts must match the values one to one"):
         _compare_values([1.0, nan], [2.0, 3.0], texts_a=["x"])
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        ([1, 2, 0], [0] * 9),
+        ([0] * 9, [1, 2, 0]),
+        ([3, 3, 1, 2], [2, 2, 1, 0, 1, 5]),
+        ([1, 1, 1], [1, 0, 1, 1, 0, 1, 1]),
+        ([0.5, 0.5], [0.5, 1, 0.25, 0.5, 0.75, 7]),
+        ([0, 0], [1, 1]),
+    ],
+)
+def test_exact_p_value(a, b):
+    # The share of all the divisions of the values with the sum of ranks as far from its mean
+    ranks = rankdata([*a, *b])
+    mean = len(a) * ranks.mean()
+    distance = abs(ranks[: len(a)].sum() - mean)
+    far = [
+        abs(ranks[list(side)].sum() - mean) >= distance - 1e-9
+        for side in combinations(range(len(ranks)), len(a))
+    ]
+    u, p_value = _mann_whitney(np.array(a, dtype=float), np.array(b, dtype=float))
+    assert u == mannwhitneyu(a, b)[0]
+    assert p_value == pytest.approx(np.mean(far), rel=1e-12)
+
+
+def test_exact_p_value_of_rare_values():
+    zeros = np.zeros(200)
+    # Two of the three windows with a value against none of the sixty
+    assert _mann_whitney(np.array([1.0, 2.0, 0.0]), zeros[:60])[1] == pytest.approx(
+        3 / comb(63, 2)
+    )
+    # A side of more than eight windows, the values expected on it being few
+    rare = np.r_[[1.0, 1.0, 1.0], zeros[:7]]
+    assert _mann_whitney(rare, zeros)[1] == pytest.approx(comb(10, 3) / comb(210, 3))
+    assert _mann_whitney(zeros, rare)[1] == pytest.approx(comb(10, 3) / comb(210, 3))
+    assert mannwhitneyu(rare, zeros)[1] < 1e-12
+
+
+def test_approximate_p_value():
+    rng = np.random.default_rng(0)
+    frequent = rng.poisson(3, 20).astype(float), rng.poisson(3, 40).astype(float)
+    small = rng.normal(size=5), rng.normal(size=30)
+    large = rng.normal(size=20), rng.normal(size=30)
+    for a, b in (frequent, small, large):
+        assert _mann_whitney(a, b) == tuple(mannwhitneyu(a, b))
+
+
+def test_ties_of_rounding():
+    # 0.1 + 0.2 is not 0.3: the order of the additions does not break a tie
+    a, b = np.array([0.1 + 0.2, 0.5, 0.7]), np.array([0.3, 0.3, 0.4])
+    assert a[0] > b[0]
+    assert _mann_whitney(a, b) == _mann_whitney(np.array([0.3, 0.5, 0.7]), b)
+    assert calc_cliff_delta(a, b) == calc_cliff_delta([0.3, 0.5, 0.7], b)
+    assert _compare_values(a, b, 10)[8] == pytest.approx(calc_cliff_delta(a, b))
+    assert isnan(_mann_whitney(np.array([0.1 + 0.2, 0.3]), np.array([0.3, 0.3]))[1])
+    assert calc_cliff_delta([1 + 1e-9], [1.0]) == 1.0
 
 
 def test_effect_sizes():

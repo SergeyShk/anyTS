@@ -64,12 +64,14 @@ For a feature with the values $x_1 \dots x_{n_A}$ in corpus A and $y_1 \dots y_{
 | `cohen_d` | $d = (\bar{x} - \bar{y}) / s$, $s$ - the pooled standard deviation; 0.2 - a small effect, 0.5 - medium, 0.8 - large (`calc_cohen_d`) |
 | `cliff_delta` | $\delta = P(x > y) - P(x < y)$ from −1 to 1; $\lvert\delta\rvert$ < 0.147 - a negligible effect, < 0.33 - small, < 0.474 - medium, large otherwise (Romano et al. 2006; `calc_cliff_delta`) |
 | `auc` | the feature as a classifier: the share of the pairs of windows with the value in A greater than in B, ties counted as half; $\delta = 2 \cdot AUC - 1$, 0.5 - the feature does not tell the corpora apart |
-| `u`, `p_value` | the Mann-Whitney U statistic and the two-sided p-value (`scipy.stats.mannwhitneyu`); with all the values of both corpora equal there is no test, and the p-value is `nan` |
+| `u`, `p_value` | the Mann-Whitney U statistic and the two-sided p-value: exact for few windows and for rare features, the normal approximation with the correction for ties otherwise (`scipy.stats.mannwhitneyu`); with all the values of both corpora equal there is no test, and the p-value is `nan` |
 | `p_holm` | the p-value with Holm's correction for the number of features with a p-value (`holm_correction`) |
 | `n_A`, `n_B` | number of windows with a defined value |
 | `n_texts_A`, `n_texts_B` | number of texts behind those windows |
 
-The columns are `anyts.corpus.COMPARISON_COLUMNS` with the suffixes `a` and `b` replaced by the labels of the corpora. Cliff's delta and the AUC come from the same U statistic and agree; Cohen's d is sensitive to outliers and non-normality, so it is best read next to the delta.
+The columns are `anyts.corpus.COMPARISON_COLUMNS` with the suffixes `a` and `b` replaced by the labels of the corpora. Cliff's delta and the AUC come from the same U statistic and agree; Cohen's d is sensitive to outliers and non-normality, so it is best read next to the delta. Values equal to about 12 significant digits are ties.
+
+The exact p-value is the share of the divisions of the windows between the corpora that give a U at least as far from its mean ([Hothorn et al. 2008](https://doi.org/10.18637/jss.v028.i08)). It is taken when the smaller side has at most 8 windows, and with ties also when $n \cdot k / N < 5$, where $n$ is the number of windows on the smaller side, $N$ the number of all the windows and $k$ the number of those with a value other than the most frequent one. There the normal approximation fails: for a feature that is not 0 in two windows of three and is 0 in sixty others it gives 3·10⁻¹⁰, and the exact p-value is 0.0015.
 
 !!! warning "Windows of one text are not independent"
     The test and the effect sizes take the windows for independent observations, which the windows of one text are not: with few texts the p-values are too small and reflect the chosen texts as much as the corpora. The bootstrap resamples whole texts (a cluster bootstrap), so its interval covers the spread between texts; it needs at least two texts on each side and is rough with few.
@@ -98,7 +100,7 @@ A value that is neither a number nor a missing one (`None`, `NA`) and values tha
 calc_cliff_delta(values_a, values_b, *, messages=None)
 ```
 
-Cliff's delta, the share of the pairs where the first value is greater minus the share where it is smaller; `nan` for an empty set or an undefined value. Computed by sorting, in $O((n_A + n_B) \log n_B)$ time and linear memory.
+Cliff's delta, the share of the pairs where the first value is greater minus the share where it is smaller; `nan` for an empty set or an undefined value. Values equal to about 12 significant digits are ties. Computed by sorting, in $O((n_A + n_B) \log n_B)$ time and linear memory.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
