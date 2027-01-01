@@ -437,10 +437,12 @@ def _exact_p_value(side: np.ndarray, counts: np.ndarray) -> float:
     ways[0, 0] = 1
     for shift, size in zip(shifts.tolist(), sizes.tolist(), strict=True):
         for taken in range(most, 0, -1):
+            # The shifts ascend: so many of the values so far have no greater sum
+            stop = min(shift * taken, width) + 1
             for more in range(1, min(size, taken) + 1):
                 start = shift * more
-                ways[taken, start:] += (
-                    float(comb(size, more)) * ways[taken - more, : width + 1 - start]
+                ways[taken, start:stop] += (
+                    float(comb(size, more)) * ways[taken - more, : stop - start]
                 )
     p_value = 0.0
     for taken in range(most + 1):
