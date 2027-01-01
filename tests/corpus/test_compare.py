@@ -72,6 +72,8 @@ def test_compare_values_of_lists_with_undefined_values():
         ([1, 1, 1], [1, 0, 1, 1, 0, 1, 1]),
         ([0.5, 0.5], [0.5, 1, 0.25, 0.5, 0.75, 7]),
         ([0, 0], [1, 1]),
+        # Eight windows, of which six are expected with a value other than the most frequent one
+        ([0, 0, 1, 1, 2, 2, 3, 3], [1, 1, 2, 2, 3, 3, 4, 5]),
     ],
 )
 def test_exact_p_value(a, b):
@@ -104,9 +106,10 @@ def test_exact_p_value_of_rare_values():
 def test_approximate_p_value():
     rng = np.random.default_rng(0)
     frequent = rng.poisson(3, 20).astype(float), rng.poisson(3, 40).astype(float)
+    nine = rng.poisson(3, 9).astype(float), rng.poisson(3, 40).astype(float)
     small = rng.normal(size=5), rng.normal(size=30)
     large = rng.normal(size=20), rng.normal(size=30)
-    for a, b in (frequent, small, large):
+    for a, b in (frequent, nine, small, large):
         assert _mann_whitney(a, b) == tuple(mannwhitneyu(a, b))
 
 
