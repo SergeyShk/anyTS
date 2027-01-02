@@ -1,5 +1,6 @@
 import unicodedata
-from math import isnan, sqrt
+from math import isnan, log, sqrt
+from statistics import pstdev
 from typing import ClassVar
 from unittest import mock
 
@@ -69,13 +70,14 @@ def test_water():
 @pytest.mark.parametrize(
     ("words", "top_n", "expected"),
     [
+        # The products of the ranks and the frequencies: 4, 4 and 3
         (
             ["a", "a", "a", "a", "b", "b", "c"],
             10,
-            100 * (1 - (abs(2 * 2 - 4) + abs(1 * 3 - 4)) / 8),
+            100 * (1 - pstdev([log(4), log(4), log(3)]) / pstdev([0, log(2), log(3)])),
         ),
         (["a", "a", "b"], 10, 100.0),
-        (["a", "a", "a", "a", "b"], 10, 50.0),
+        (["a", "a", "a", "a", "b"], 10, 0.0),
         (["a", "b", "c"], 10, nan := float("nan")),
         (["a", "a", "a"], 10, nan),
         (["a", "a", "b", "b"], 1, nan),
@@ -86,6 +88,23 @@ def test_water():
 def test_zipf_naturalness(words, top_n, expected):
     value = calc_zipf_naturalness(words, top_n=top_n)
     assert (isnan(value) and isnan(expected)) or value == pytest.approx(expected)
+
+
+def test_zipf_naturalness_scale():
+    def value(*frequencies, top_n=10):
+        words = [str(rank) for rank, freq in enumerate(frequencies) for _ in range(freq)]
+        return calc_zipf_naturalness(words, top_n=top_n)
+
+    # The law with any constant, and equal frequencies
+    assert value(12, 6, 4, 3) == 100.0
+    assert value(9, 9, 9, 9, 9) == 0.0
+    # A top without one dominant word, as de, que, y, la in Spanish, is still near the law
+    flat = (60, 40, 38, 35, 28, 26, 24, 20, 16, 14)
+    assert 40 < value(*flat) < 60
+    # A list of words with close frequencies is not, and neither is one word over all
+    assert value(8, 7, 7, 6, 6, 6, 5, 5, 5, 5) < 30
+    assert value(900, *flat[1:]) < value(*flat)
+    assert value(90, 1, 1, 1) == 0.0
 
 
 def test_keyword_density():
