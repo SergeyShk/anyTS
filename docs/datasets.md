@@ -145,7 +145,9 @@ A name of the archive without an extension raises `ParameterError` before the do
 download_file(url, dirpath, *, filename=None, force=False, user_agent='anyTS', messages=None)
 ```
 
-Downloads a file into a directory and returns its path, or an empty string if the file is already there and `force` is off. The name of the file is the decoded last part of the path of the address; an address without one needs `filename`. The file is written under a temporary name and renamed once complete: a broken, interrupted or cut download (shorter than the announced length) leaves no partial file, and concurrent downloads do not share partial files. The server is waited for at most `DOWNLOAD_TIMEOUT` (60) seconds.
+Downloads a file into a directory and returns its path, or an empty string if the file is already there and `force` is off. The name of the file is the decoded last part of the path of the address; an address without one needs `filename`. The file is written under a temporary name and renamed once complete: a broken, interrupted or cut download (shorter than the announced length) leaves no partial file, and concurrent downloads do not share partial files. Every attempt waits for the server for at most `DOWNLOAD_TIMEOUT` (60) seconds.
+
+A download that fails for a temporary reason is tried again, twice at most, after 1 and then 4 seconds (`DOWNLOAD_PAUSES`), with a warning in the log. The temporary reasons are the statuses 429, 500, 502, 503 and 504, a broken or refused connection, a timeout and a cut file. Any other error, such as the status 404, a certificate that is not valid or no network, is raised at once.
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |

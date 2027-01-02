@@ -1,12 +1,16 @@
 import contextlib
 import errno
 import hashlib
+import http.client
 import logging
 import os
 import re
 import shutil
+import ssl
 import tarfile
+import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -33,6 +37,13 @@ Filters = list[Filter]
 
 # Seconds a download waits for the server to answer
 DOWNLOAD_TIMEOUT = 60
+
+# Seconds before every new attempt of a download that failed for a temporary reason
+DOWNLOAD_PAUSES = (1, 4)
+
+# The statuses and the errors of the network that may be gone at the next attempt
+_TEMPORARY_STATUSES = frozenset({429, 500, 502, 503, 504})
+_TEMPORARY_ERRORS = (ConnectionError, TimeoutError, http.client.IncompleteRead, ssl.SSLEOFError)
 
 # User-Agent header of the downloads
 USER_AGENT = "anyTS"
@@ -749,8 +760,11 @@ def download_file(
     Description:
         A broken or cut download, shorter than the Content-Length of the
         answer, leaves no partial file, and concurrent downloads do not share
-        their partial files; the server is waited for DOWNLOAD_TIMEOUT seconds
-        at most
+        their partial files. Every attempt waits for the server for
+        DOWNLOAD_TIMEOUT seconds at most. A download that fails for a temporary
+        reason (the statuses 429, 500, 502, 503 and 504, a broken or refused
+        connection, a timeout, a cut file) is tried again after every pause of
+        DOWNLOAD_PAUSES
 
     Arguments:
         url (str): Address of the file
@@ -767,7 +781,8 @@ def download_file(
     Raises:
         DownloadError: If the directory cannot be created, the address names no
             file and no name is given, the name is not a plain name of a file, or
-            the file cannot be downloaded
+            the file cannot be downloaded: at once for a lasting reason, after the
+            last attempt for a temporary one
     """
     messages = _messages(messages)
     dirpath = to_path(dirpath, messages=messages)
@@ -785,9 +800,26 @@ def download_file(
     if filepath.is_file() and not force:
         logger.info("The file %s is already downloaded", filepath)
         return ""
+    logger.info("Downloading the file %s", url)
+    pauses = iter(DOWNLOAD_PAUSES)
+    while True:
+        try:
+            _download(url, filepath, user_agent, messages)
+            break
+        except DownloadError as e:
+            pause = next(pauses, None)
+            if pause is None or not _is_temporary(e.__cause__):
+                raise
+            logger.warning("%s; the next attempt is in %s s", e, pause)
+        time.sleep(pause)
+    logger.info("The file is downloaded: %s", filepath)
+    return str(filepath)
+
+
+def _download(url: str, filepath: Path, user_agent: str, messages: Mapping[str, str]) -> None:
+    """One attempt of download_file"""
     partial = _partial(filepath)
     try:
-        logger.info("Downloading the file %s", url)
         request = urllib.request.Request(url, headers={"User-Agent": user_agent})
         with (
             urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT) as response,
@@ -808,8 +840,17 @@ def download_file(
         raise DownloadError(messages["download_file"].format(url=url, error=e)) from e
     finally:
         partial.unlink(missing_ok=True)
-    logger.info("The file is downloaded: %s", filepath)
-    return str(filepath)
+
+
+def _is_temporary(error: BaseException | None) -> bool:
+    """Whether the next attempt of a download may do without this error; None - a cut file"""
+    if error is None:
+        return True
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in _TEMPORARY_STATUSES
+    # An error of the connection comes as the reason of a URLError, one of the reading as itself
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    return isinstance(reason, _TEMPORARY_ERRORS)
 
 
 def _is_outside(member: str) -> bool:
