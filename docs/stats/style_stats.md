@@ -298,7 +298,7 @@ A source that is not a `Document` raises `SourceTypeError`, and words without pa
 calc_phrase_density(text, phrases, *, expand=None, normalize=fold_form, is_match=None, messages=None)
 ```
 
-The occurrences of the phrases of a list (`find_phrases`) per 100 words. The hook `expand` spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase, and an occurrence counts where `is_match` accepts it. `StyleStats` counts its compound prepositions and cliches this way, on `forms` with `expand_phrases` and `is_phrase_match`.
+The occurrences of the phrases of a list (`find_phrases`) per 100 words. The hook `expand` spells the phrases out in the forms of the text - the forms of a verb, contractions - every variant with its phrase, and an occurrence counts where `is_match` accepts it; the words of a rejected one stay free for the other phrases. `StyleStats` counts its compound prepositions and cliches this way, on `forms` with `expand_phrases` and `is_phrase_match`.
 
 $$
 100 \cdot \frac{\textrm{Number of phrases found}}{\textrm{Number of words}}

@@ -413,6 +413,17 @@ def find_phrases(
     check_words(words, message=messages["words_param"])
     check_words(phrases, "phrases", ordered=False, message=messages["words_param"])
     check_callable(normalize, "normalize", message=messages["callable_param"])
+    return _find_phrases(words, phrases, normalize)
+
+
+def _find_phrases(
+    words: Sequence[str],
+    phrases: Collection[str],
+    normalize: Callable[[str], str],
+    accepts: Callable[[int, int], bool] | None = None,
+) -> list[tuple[int, int]]:
+    """find_phrases without the checks; the words of an occurrence that accepts, given its bounds,
+    turns down stay free for the other phrases"""
     by_first: dict[str, list[list[str]]] = {}
     for pattern in sorted(
         {pattern for phrase in phrases if (pattern := tuple(normalize(phrase).split()))},
@@ -427,8 +438,11 @@ def find_phrases(
         if position < end or word not in by_first:
             continue
         for phrase_words in by_first[word]:
-            if normalized[position : position + len(phrase_words)] == phrase_words:
-                end = position + len(phrase_words)
+            stop = position + len(phrase_words)
+            if normalized[position:stop] == phrase_words and (
+                accepts is None or accepts(position, stop)
+            ):
+                end = stop
                 spans.append((position, end))
                 break
     return spans

@@ -13,6 +13,7 @@ from .exceptions import ParameterError, SourceError, SourceTypeError
 from .extractors import WordsExtractor
 from .stats import Stats
 from .utils import (
+    _find_phrases,
     _hook_words,
     _messages,
     check_callable,
@@ -965,7 +966,8 @@ def calc_phrase_density(
         The occurrences of the phrases (find_phrases) per 100 words; expand
         spells the phrases out in the forms of the text (the forms of a verb,
         contractions), every variant with its phrase. An occurrence counts where
-        is_match accepts it, as StyleStats.is_phrase_match
+        is_match accepts it, as StyleStats.is_phrase_match; the words of a
+        rejected one stay free for the other phrases
 
     Arguments:
         text (list[str]): List of words
@@ -1020,11 +1022,11 @@ def _matched_phrases(
 ) -> list[tuple[int, int]]:
     """Bounds of the variants of the phrases in the words that is_match accepts for their phrase"""
     by_words = {tuple(normalize(variant).split()): phrase for variant, phrase in variants.items()}
-    return [
-        (start, end)
-        for start, end in find_phrases(text, variants, normalize=normalize)
-        if is_match(text, by_words[tuple(map(normalize, text[start:end]))], start, end)
-    ]
+
+    def accepts(start: int, end: int) -> bool:
+        return is_match(text, by_words[tuple(map(normalize, text[start:end]))], start, end)
+
+    return _find_phrases(text, variants, normalize, accepts)
 
 
 def find_parentheticals(

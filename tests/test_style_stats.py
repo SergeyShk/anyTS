@@ -153,6 +153,20 @@ def test_phrase_density_is_match():
         calc_phrase_density(light, ["in the light of"], normalize="x", is_match=lambda *_: True)
 
 
+def test_rejected_phrase_leaves_its_words():
+    """The words of a rejected occurrence are free for a phrase inside it and for the next one"""
+    words = ["made", "up", "my", "mind", "you", "see", "it", "is", "late", "in", "fact"]
+
+    def is_match(text, phrase, start, end):
+        return phrase not in {"mind you", "in fact"}
+
+    phrases = ["mind you", "you see", "in fact", "in"]
+    assert find_parentheticals(words, phrases=phrases, is_match=is_match) == [(4, 6), (9, 10)]
+    assert find_parentheticals(words, phrases=phrases) == [(3, 5), (9, 11)]
+    density = calc_phrase_density(words, phrases, is_match=is_match)
+    assert density == pytest.approx(200 / 11)
+
+
 def test_check_params():
     check_params(1)
     with pytest.raises(ParameterError, match="greater than 0"):
