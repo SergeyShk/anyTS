@@ -1,7 +1,7 @@
 import zlib
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence, Set
 from itertools import pairwise
-from math import isnan, nan, sqrt
+from math import comb, isnan, nan, sqrt
 from numbers import Integral, Number, Real
 from typing import Any, Protocol, cast
 
@@ -71,6 +71,10 @@ REDUNDANT_FEATURES = frozenset(
         "morph_pos_SYM",
     }
 )
+# With ties the normal approximation of the U test fails on a side of few windows and on a feature
+# with few values other than the most frequent one
+_EXACT_WINDOWS = 8
+_EXACT_EXPECTED = 5
 
 
 def compare_features(
@@ -90,9 +94,14 @@ def compare_features(
         with its bootstrap interval, Cohen's d, Cliff's delta, the AUC (the
         share of the pairs of windows with A greater, ties as half; Cliff's
         delta = 2·AUC − 1), the two-sided Mann-Whitney U test and Holm's
-        correction over the features with a p-value. Undefined and infinite values are
-        dropped; with fewer than two values on a side the statistics are nan,
-        and with all the values of both corpora equal the p-values.
+        correction over the features with a p-value. Values equal to about 12
+        significant digits are ties. The p-value is exact when the smaller side
+        has at most 8 windows, or with ties when fewer than 5 of its windows
+        are expected to have a value other than the most frequent one; the
+        normal approximation with the correction for ties otherwise. Undefined
+        and infinite values are dropped; with fewer than two values on a side
+        the statistics are nan, and with all the values of both corpora equal
+        the p-values.
         Rows go by descending absolute Cliff's delta, the features that differ
         after Holm's correction (p_holm below 0.05) first and the features
         without statistics last. The test and the effect sizes take the windows as
@@ -105,6 +114,7 @@ def compare_features(
     References:
         https://doi.org/10.1037/0033-2909.114.3.494
         https://en.wikipedia.org/wiki/Mann–Whitney_U_test
+        https://doi.org/10.18637/jss.v028.i08
 
     Arguments:
         table_a (DataFrame): Features of the windows of the first corpus (rows - the windows)
@@ -285,11 +295,8 @@ def _compare_values(
     n_texts_b = n_b if texts_b is None else len(np.unique(texts_b))
     if n_a < 2 or n_b < 2:
         return (*(nan,) * 13, n_a, n_b, n_texts_a, n_texts_b)
-    u, p_value = mannwhitneyu(values_a, values_b, alternative="two-sided")
-    # All the values of both corpora equal give no test: the p-value is nan, out of Holm's correction
-    if np.all(values_a == values_a[0]) and np.all(values_b == values_a[0]):
-        p_value = nan
-    auc = float(u) / (n_a * n_b)
+    u, p_value = _mann_whitney(values_a, values_b)
+    auc = u / (n_a * n_b)
     ci_low, ci_high = bootstrap_median_diff(
         values_a, values_b, n_bootstrap=n_bootstrap, seed=rng, texts_a=texts_a, texts_b=texts_b
     )
@@ -304,8 +311,8 @@ def _compare_values(
         calc_cohen_d(values_a, values_b),
         2 * auc - 1,
         auc,
-        float(u),
-        float(p_value),
+        u,
+        p_value,
         nan,
         n_a,
         n_b,
@@ -375,6 +382,77 @@ def _check_texts(values: Values, texts: Values | None, messages: Mapping[str, st
         raise SourceTypeError(messages["texts_labels"]) from e
 
 
+def _mann_whitney(values_a: np.ndarray, values_b: np.ndarray) -> tuple[float, float]:
+    """U of the first values and its two-sided p-value, nan (out of Holm's correction) with all
+    the values equal"""
+    n_a, n_b = len(values_a), len(values_b)
+    values = _with_ties(np.concatenate([values_a, values_b]))
+    _, ties, counts = np.unique(values, return_inverse=True, return_counts=True)
+    u, p_value = mannwhitneyu(values[:n_a], values[n_a:], alternative="two-sided")
+    n, n_side, most_frequent = n_a + n_b, min(n_a, n_b), int(counts.max())
+    if most_frequent == n:
+        p_value = nan
+    elif most_frequent > 1 and (
+        n_side <= _EXACT_WINDOWS or n_side * (n - most_frequent) < _EXACT_EXPECTED * n
+    ):
+        p_value = _exact_p_value(ties[:n_a] if n_a <= n_b else ties[n_a:], counts)
+    return float(u), float(p_value)
+
+
+def _with_ties(values: np.ndarray) -> np.ndarray:
+    """Values to 40 binary (about 12 decimal) digits: equal ones that the order of the additions
+    made different are ties again"""
+    fraction, exponent = np.frexp(values)
+    rounded: np.ndarray = np.ldexp(np.rint(fraction * 2**40), exponent - 40)
+    return rounded
+
+
+def _exact_p_value(side: np.ndarray, counts: np.ndarray) -> float:
+    """
+    Exact two-sided p-value of the U test with ties
+
+    Description:
+        The share of the divisions of the values between the sides whose sum of midranks is at
+        least as far from its mean as the observed one, by the shift algorithm (Streitberg and
+        Röhmel 1986; Hothorn et al. 2008). The values of the largest tie are not gone through
+
+    Arguments:
+        side (ndarray): Numbers of the ties of the values on the smaller side
+        counts (ndarray): Sizes of the ties by ascending value, two at least
+    """
+    n, n_side, largest = int(counts.sum()), len(side), int(counts.argmax())
+    # Doubled midranks from that of the largest tie, whose values add nothing to a sum
+    scores = 2 * np.cumsum(counts) - counts
+    scores -= scores[largest]
+    mean = n_side * int(scores @ counts)
+    distance = abs(int(scores[side].sum()) * n - mean)
+    others, sizes = np.delete(scores, largest), np.delete(counts, largest)
+    base = int(others.min())
+    step = int(np.gcd.reduce(others - base)) or 1
+    shifts = (others - base) // step
+    most = min(n_side, int(sizes.sum()))
+    width = int(np.repeat(shifts, sizes)[-most:].sum())
+    # Number of the ways to take so many of the other values with such a sum of shifts
+    ways = np.zeros((most + 1, width + 1))
+    ways[0, 0] = 1
+    for shift, size in zip(shifts.tolist(), sizes.tolist(), strict=True):
+        for taken in range(most, 0, -1):
+            # The shifts ascend: so many of the values so far have no greater sum
+            stop = min(shift * taken, width) + 1
+            for more in range(1, min(size, taken) + 1):
+                start = shift * more
+                ways[taken, start:stop] += (
+                    float(comb(size, more)) * ways[taken - more, : stop - start]
+                )
+    p_value = 0.0
+    for taken in range(most + 1):
+        sums = taken * base + step * np.arange(width + 1)
+        far = np.abs(sums * n - mean) >= distance
+        rest = comb(int(counts[largest]), n_side - taken) / comb(n, n_side)
+        p_value += rest * float(ways[taken, far].sum())
+    return min(p_value, 1.0)
+
+
 def calc_cohen_d(
     values_a: Values,
     values_b: Values,
@@ -429,7 +507,8 @@ def calc_cliff_delta(
         The share of the pairs (x from A, y from B) with x > y minus the share
         of the pairs with x < y (Cliff 1993); from −1 to 1, 0 - the
         distributions do not differ; |δ| < 0.147 - a negligible effect,
-        < 0.33 - small, < 0.474 - medium, a large one otherwise (Romano et al. 2006)
+        < 0.33 - small, < 0.474 - medium, a large one otherwise (Romano et al. 2006).
+        Values equal to about 12 significant digits are ties
 
     Arguments:
         values_a (list[float]): Values in the first corpus
@@ -448,8 +527,8 @@ def calc_cliff_delta(
         0.25
     """
     messages = _messages(messages)
-    a = _as_values(values_a, "values_a", messages)
-    b = np.sort(_as_values(values_b, "values_b", messages))
+    a = _with_ties(_as_values(values_a, "values_a", messages))
+    b = np.sort(_with_ties(_as_values(values_b, "values_b", messages)))
     if not len(a) or not len(b) or np.isnan(a).any() or np.isnan(b).any():
         return nan
     greater = np.searchsorted(b, a, "left").sum()
